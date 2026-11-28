@@ -71,8 +71,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   tempVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('workVsConsumptionChart', { static: true })
   workVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('costChart', { static: true })
-  costRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyAverageChart', { static: true })
   monthlyAvgRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyTotalChart', { static: true })
@@ -547,7 +545,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.destroyCharts([
       'consumption',
       'temperature',
-      'cost',
       'tempVsConsumption',
       'workVsConsumption',
     ]);
@@ -557,14 +554,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const base = this.chartBase();
     const css = this.css;
 
-    // consumption (bags/day on the left axis, kg/day on the right)
+    // consumption (bags/day on the left axis, cost/day on the right; no second line, cost per day replaces kg/day)
     const bags = records.map(this.bagsOf);
+    const costPerDay = records.map((r) => r.costPerDay);
+    const cur = this.currency();
     const maxBags = Math.max(
       0.5,
       ...bags.filter((v): v is number => v !== null),
     );
     const step = [0.5, 1, 2, 5, 10, 20].find((s) => maxBags / s <= 6) ?? 50;
     const axisMax = Math.ceil(maxBags / step) * step;
+    // no cost series is drawn on the right axis, so its max must come from the data
+    const maxCostPerDay = Math.max(
+      0,
+      ...costPerDay.filter((v): v is number => v != null && Number.isFinite(v)),
+    );
     const axisTitle = (text: string) => ({
       display: true,
       text,
@@ -588,7 +592,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
               label: (c: any) =>
                 c.parsed.y == null
                   ? ''
-                  : `${this.fmt(c.parsed.y, 2)} ${t('bagsPerDay')} · ${this.fmt(records[c.dataIndex].kgPerDay)} ${t('kgPerDay')}`,
+                  : `${this.fmt(c.parsed.y, 2)} ${t('bagsPerDay')} · ${this.fmt(records[c.dataIndex].costPerDay, 2)} ${cur}/${t('perDay')}`,
             },
           },
         },
@@ -605,10 +609,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ...base.scales.y,
             position: 'right',
             min: 0,
-            max: axisMax * KG_PER_BAG,
-            ticks: { ...base.scales.y.ticks, stepSize: step * KG_PER_BAG },
+            max: maxCostPerDay > 0 ? maxCostPerDay : undefined,
             grid: { drawOnChartArea: false },
-            title: axisTitle(t('kgPerDay')),
+            title: axisTitle(`${cur}/${t('perDay')}`),
           },
         },
       },
@@ -700,29 +703,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       },
     );
 
-    const cur = this.currency();
-    this.charts['cost'] = new Chart(this.costRef.nativeElement, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          this.line(
-            `${cur}/${t('perDay')}`,
-            records.map((r) => r.costPerDay),
-            css('--orange'),
-            true,
-          ),
-        ],
-      },
-      options: {
-        ...base,
-        plugins: { ...base.plugins, legend: { display: false } },
-        scales: {
-          ...base.scales,
-          y: { ...base.scales.y, title: axisTitle(`${cur} ${t('perDay')}`) },
-        },
-      },
-    });
   }
 
   private renderComparisonCharts() {
