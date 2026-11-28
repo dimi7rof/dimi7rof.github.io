@@ -71,6 +71,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   tempVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('workVsConsumptionChart', { static: true })
   workVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('costPerDegreeChart', { static: true })
+  costPerDegreeRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyAverageChart', { static: true })
   monthlyAvgRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyTotalChart', { static: true })
@@ -566,6 +568,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       'temperature',
       'tempVsConsumption',
       'workVsConsumption',
+      'costPerDegree',
     ]);
     const records = this.records();
     const t = (x: string) => this.t(x);
@@ -716,6 +719,56 @@ export class DashboardComponent implements OnInit, OnDestroy {
               min: 0,
               grid: { drawOnChartArea: false },
               title: axisTitle(t('bagsPerDay')),
+            },
+          },
+        },
+      },
+    );
+
+    // cost per degree of heating: daily cost in EUR ÷ work (indoor − outdoor °C)
+    const eurCostPerDay = records.map((r) => {
+      const c = r.costPerDay;
+      if (c == null) return null;
+      return cur === 'BGN' ? c / BGN_PER_EUR : c;
+    });
+    const costPerDegree = records.map((r, i) => {
+      const degrees = work[i];
+      const cost = eurCostPerDay[i];
+      return degrees == null || cost == null || degrees <= 0
+        ? null
+        : cost / degrees;
+    });
+    this.charts['costPerDegree'] = new Chart(
+      this.costPerDegreeRef.nativeElement,
+      {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            this.line(t('perDegree'), costPerDegree, css('--green'), true),
+          ],
+        },
+        options: {
+          ...base,
+          plugins: {
+            ...base.plugins,
+            legend: { display: false },
+            tooltip: {
+              ...base.plugins.tooltip,
+              callbacks: {
+                label: (c: any) =>
+                  c.parsed.y == null
+                    ? ''
+                    : `${this.fmt(c.parsed.y, 2)} ${t('perDegree')} · ${this.fmt(eurCostPerDay[c.dataIndex], 2)} EUR ÷ ${this.fmt(work[c.dataIndex], 1)} °C`,
+              },
+            },
+          },
+          scales: {
+            ...base.scales,
+            y: {
+              ...base.scales.y,
+              min: 0,
+              title: axisTitle(t('perDegree')),
             },
           },
         },

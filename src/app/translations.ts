@@ -192,11 +192,19 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     workTelemetry: 'Работна телеметрия',
     workTelemetryDesc:
       'Разход срещу разлика между вътрешна и външна температура (°C)',
+    costPerDegree: 'Цена за градус отопление',
+    costPerDegreeDesc:
+      'EUR на 1 °C · дневна цена ÷ работа (средна вътрешна − външна температура)',
+    perDegree: 'EUR/°C',
   },
   en: {
     workTelemetry: 'Work telemetry',
     workTelemetryDesc:
       'Average work values per day for the selected season: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',
+    costPerDegree: 'Heating cost per degree',
+    costPerDegreeDesc:
+      'EUR per 1 °C · daily cost ÷ work (average indoor − outdoor temperature)',
+    perDegree: 'EUR/°C',
     refresh: 'Refresh',
     eyebrow: 'Home energy / telemetry',
     appTitle: 'Heating Monitor',
