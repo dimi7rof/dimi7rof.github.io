@@ -89,15 +89,6 @@
           </div>
           <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
         </article>
-        <article class="card chart-card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
-              <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
-            </div>
-          </div>
-          <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
-        </article>
       </div>
     </div>
 
@@ -131,23 +122,38 @@
           @else { {{ fmt(kpis().stockKg, 0) }} kg {{ t('remaining') }} · 15 kg {{ t('perBag') }} }
         </div>
         <div class="inventory-stats">
+          <!-- row above: autonomy based on last recorded consumption -->
+          <div>
+            <div class="mini-label">{{ t('autonomyLast') }}</div>
+            <div class="mini-value">{{ fmt(autonomyLastRecorded(), 0, ' ' + t('estimatedDays')) }}</div>
+          </div>
+          <div>
+            <div class="mini-label">{{ t('runOutDate') }}</div>
+            <div class="mini-value">{{ runOutDateLastRecorded() }}</div>
+          </div>
+        </div>
+        <div class="inventory-stats">
+          <!-- current autonomy kept; recentBurn replaced with runOutDate -->
           <div>
             <div class="mini-label">{{ t('autonomy') }}</div>
             <div class="mini-value">{{ fmt(kpis().estimatedDaysRemaining, 0, ' ' + t('estimatedDays')) }}</div>
           </div>
           <div>
-            <div class="mini-label">{{ t('recentBurn') }}</div>
-            <div class="mini-value">{{ fmt(kpis().latestKgPerDay, 1, ' ' + t('kgPerDay')) }}</div>
-          </div>
-          <div class="inventory-stats">
-            <!-- ...Очаквана автономност и Последен разход... -->
-            <div class="wide">
-              <div class="mini-label">{{ t('runOutDate') }}</div>
-              <div class="mini-value">{{ runOutDate() }}</div>
-            </div>
+            <div class="mini-label">{{ t('runOutDate') }}</div>
+            <div class="mini-value">{{ runOutDate() }}</div>
           </div>
         </div>
-        <div class="legend-note" style="margin-top:15px">{{ t('autonomyNote') }}</div>
+        <div class="inventory-stats">
+          <!-- row below: autonomy based on average consumption for the season -->
+          <div>
+            <div class="mini-label">{{ t('autonomyAverage') }}</div>
+            <div class="mini-value">{{ fmt(autonomySeasonAverage(), 0, ' ' + t('estimatedDays')) }}</div>
+          </div>
+          <div>
+            <div class="mini-label">{{ t('runOutDate') }}</div>
+            <div class="mini-value">{{ runOutDateSeasonAverage() }}</div>
+          </div>
+        </div>
       </article>
     </div>
 
@@ -161,11 +167,11 @@
       <article class="card chart-card">
         <div class="card-head">
           <div>
-            <div class="card-title">{{ t('temperatureHistory') }}</div>
-            <div class="card-subtitle">{{ t('temperatureHistoryDesc') }}</div>
+            <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
+            <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
           </div>
         </div>
-        <div class="chart-wrap"><canvas #temperatureChart></canvas></div>
+        <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
       </article>
       <article class="card chart-card">
         <div class="card-head">

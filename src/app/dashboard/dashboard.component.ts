@@ -67,8 +67,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   @ViewChild('consumptionChart', { static: true })
   consumptionRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('temperatureChart', { static: true })
-  temperatureRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('tempVsConsumptionChart', { static: true })
   tempVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('workVsConsumptionChart', { static: true })
@@ -275,14 +273,55 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   /** Прогнозна дата на свършване: днес + estimatedDaysRemaining */
-  runOutDate = computed(() => {
-    const days = this.kpis().estimatedDaysRemaining;
-    if (days == null || !Number.isFinite(days)) return '—';
-    return new Date(Date.now() + days * 86_400_000).toLocaleDateString(
+  runOutDate = computed(() =>
+    this.runOutDateFromDays(this.kpis().estimatedDaysRemaining ?? null),
+  );
+
+  /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */
+  autonomyLastRecorded = computed<number | null>(() => {
+    const k = this.kpis();
+    const latest = this.latest();
+    const rate =
+      (latest ? this.bagsOf(latest) : null) ??
+      (k.latestKgPerDay != null ? k.latestKgPerDay / KG_PER_BAG : null);
+    return this.autonomyFrom(this.stockBagsOf(k), rate);
+  });
+
+  autonomySeasonAverage = computed<number | null>(() => {
+    const k = this.kpis();
+    const rate =
+      k.averageBagsPerDay ??
+      (k.averageKgPerDay != null ? k.averageKgPerDay / KG_PER_BAG : null);
+    return this.autonomyFrom(this.stockBagsOf(k), rate);
+  });
+
+  runOutDateLastRecorded = computed(() =>
+    this.runOutDateFromDays(this.autonomyLastRecorded()),
+  );
+  runOutDateSeasonAverage = computed(() =>
+    this.runOutDateFromDays(this.autonomySeasonAverage()),
+  );
+
+  private stockBagsOf(k: Partial<Kpis>): number | null {
+    return k.stockBags ?? (k.stockKg != null ? k.stockKg / KG_PER_BAG : null);
+  }
+
+  private autonomyFrom(stockBags: Num, ratePerDay: Num): number | null {
+    const s = stockBags == null ? null : Number(stockBags);
+    const r = ratePerDay == null ? null : Number(ratePerDay);
+    if (s == null || r == null || !Number.isFinite(s) || !Number.isFinite(r))
+      return null;
+    if (r <= 0) return null;
+    return s / r;
+  }
+
+  private runOutDateFromDays(days: Num): string {
+    if (days == null || !Number.isFinite(Number(days))) return '—';
+    return new Date(Date.now() + Number(days) * 86_400_000).toLocaleDateString(
       this.locale(),
       { day: 'numeric', month: 'short', year: 'numeric' },
     );
-  });
+  }
 
   climate = viewChild(ClimateComponent);
 
@@ -573,41 +612,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
           },
         },
       },
-    });
-
-    this.charts['temperature'] = new Chart(this.temperatureRef.nativeElement, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          this.line(
-            t('outdoorWeb'),
-            records.map((r) => r.webAvg),
-            css('--blue'),
-          ),
-          this.line(
-            t('outdoorEsp'),
-            records.map((r) => r.espAvg),
-            css('--cyan'),
-          ),
-          this.line(
-            t('waterMax'),
-            records.map((r) => r.waterMax),
-            css('--orange'),
-          ),
-          this.line(
-            t('f1Max'),
-            records.map((r) => r.f1Max),
-            css('--green'),
-          ),
-          this.line(
-            t('f2Max'),
-            records.map((r) => r.f2Max),
-            css('--purple'),
-          ),
-        ],
-      },
-      options: base,
     });
 
     this.charts['tempVsConsumption'] = new Chart(

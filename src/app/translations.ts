@@ -71,7 +71,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     noStockValue: 'Няма отчетена наличност за този сезон.',
     remaining: 'остават',
     estimated: 'прогнозно',
-    autonomy: 'Очаквана автономност',
+    autonomy: 'Очаквана автономност · последени три записа',
+    autonomyLast: 'Очаквана автономност · последен запис',
+    autonomyAverage: 'Очаквана автономност · средно за сезона',
     recentBurn: 'Последен разход',
     autonomyNote:
       'Автономността е изчислена на база средния разход кг/ден от последните три налични измервания. Не се приема процент от капацитета на склада.',
@@ -258,7 +260,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     noStockValue: 'No inventory value recorded for this season.',
     remaining: 'remaining',
     estimated: 'estimated',
-    autonomy: 'Estimated autonomy',
+    autonomy: 'Estimated autonomy · last three readings',
+    autonomyLast: 'Estimated autonomy · last recorded',
+    autonomyAverage: 'Estimated autonomy · season average',
     recentBurn: 'Recent burn rate',
     autonomyNote:
       'Autonomy is estimated from the average kg/day of the last three available readings. No stock-capacity percentage is assumed.',
