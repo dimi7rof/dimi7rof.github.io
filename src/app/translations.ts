@@ -191,7 +191,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     noPeaksFound: 'Няма открити пикове над 45°C.',
     workTelemetry: 'Работна телеметрия',
     workTelemetryDesc:
-      'Разход срещу средна вътрешна − средна външна температура (°C)',
+      'Разход срещу разлика между вътрешна и външна температура (°C)',
   },
   en: {
     workTelemetry: 'Work telemetry',

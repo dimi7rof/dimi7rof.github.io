@@ -59,7 +59,6 @@
     <div class="section-head">
       <div>
         <h2>{{ t('seasonGlance') }}</h2>
-        <p>{{ selectedSeason() }} · {{ records().length }} {{ t('records') }}</p>
       </div>
       <span class="pill">{{ records().length }} {{ t('readings') }}</span>
     </div>
@@ -77,20 +76,20 @@
     <div class="section-head">
       <div>
         <h2>{{ t('workTelemetry') }}</h2>
-        <p>{{ t('workTelemetryDesc') }}</p>
       </div>
-      <div class="grid content-grid">
-        <article class="card chart-card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">{{ t('consumptionVsWork') }}</div>
-              <div class="card-subtitle">{{ t('consumptionVsWorkDesc') }}</div>
-            </div>
-            <span class="pill">{{ t('work') }}</span>
+    </div>
+
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">{{ t('consumptionVsWork') }}</div>
+            <div class="card-subtitle">{{ t('workTelemetryDesc') }}</div>
           </div>
-          <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
-        </article>
-      </div>
+          <span class="pill">{{ t('work') }}</span>
+        </div>
+        <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
+      </article>
     </div>
 
     <div class="section-head">
