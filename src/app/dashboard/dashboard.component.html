@@ -86,6 +86,7 @@
               <div class="card-title">{{ t('consumptionVsWork') }}</div>
               <div class="card-subtitle">{{ t('consumptionVsWorkDesc') }}</div>
             </div>
+            <span class="pill">{{ t('work') }}</span>
           </div>
           <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
         </article>
@@ -105,7 +106,7 @@
             <div class="card-title">{{ t('pelletConsumption') }}</div>
             <div class="card-subtitle">{{ t('kgDayRecorded') }}</div>
           </div>
-          <span class="pill">TREND</span>
+          <span class="pill">€</span>
         </div>
         <div class="chart-wrap"><canvas #consumptionChart></canvas></div>
       </article>
@@ -122,50 +123,47 @@
           @else { {{ fmt(kpis().stockKg, 0) }} kg {{ t('remaining') }} · 15 kg {{ t('perBag') }} }
         </div>
         <div class="inventory-stats">
-          <!-- row above: autonomy based on last recorded consumption -->
-          <div>
-            <div class="mini-label">{{ t('autonomyLast') }}</div>
-            <div class="mini-value">{{ fmt(autonomyLastRecorded(), 0, ' ' + t('estimatedDays')) }}</div>
+          <div class="stats-title">{{ t('rowLastRecorded') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('autonomyShort') }}</div>
+            <div class="mini-value">{{ fmt(autonomyLastRecorded(), 0, ' ' + t('days')) }}</div>
           </div>
-          <div>
-            <div class="mini-label">{{ t('runOutDate') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('runOutShort') }}</div>
             <div class="mini-value">{{ runOutDateLastRecorded() }}</div>
           </div>
-          <!-- third: averageConsumption foot -->
-          <div>
-            <div class="mini-label">{{ t('averageConsumption') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('consumptionShort') }}</div>
             <div class="mini-value">{{ fmt(latestConsumptionBagsPerDay(), 1, ' ' + t('bagsPerDay')) }}</div>
           </div>
         </div>
         <div class="inventory-stats">
-          <!-- current autonomy kept; recentBurn replaced with runOutDate -->
-          <div>
-            <div class="mini-label">{{ t('autonomy') }}</div>
-            <div class="mini-value">{{ fmt(kpis().estimatedDaysRemaining, 0, ' ' + t('estimatedDays')) }}</div>
+          <div class="stats-title">{{ t('rowLast3') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('autonomyShort') }}</div>
+            <div class="mini-value">{{ fmt(kpis().estimatedDaysRemaining, 0, ' ' + t('days')) }}</div>
           </div>
-          <div>
-            <div class="mini-label">{{ t('runOutDate') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('runOutShort') }}</div>
             <div class="mini-value">{{ runOutDate() }}</div>
           </div>
-          <!-- third: average of last 3 records -->
-          <div>
-            <div class="mini-label">{{ t('averageLast3') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('consumptionShort') }}</div>
             <div class="mini-value">{{ fmt(averageLast3Consumption(), 1, ' ' + t('bagsPerDay')) }}</div>
           </div>
         </div>
         <div class="inventory-stats">
-          <!-- row below: autonomy based on average consumption for the season -->
-          <div>
-            <div class="mini-label">{{ t('autonomyAverage') }}</div>
-            <div class="mini-value">{{ fmt(autonomySeasonAverage(), 0, ' ' + t('estimatedDays')) }}</div>
+          <div class="stats-title">{{ t('seasonAverage') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('autonomyShort') }}</div>
+            <div class="mini-value">{{ fmt(autonomySeasonAverage(), 0, ' ' + t('days')) }}</div>
           </div>
-          <div>
-            <div class="mini-label">{{ t('runOutDate') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('runOutShort') }}</div>
             <div class="mini-value">{{ runOutDateSeasonAverage() }}</div>
           </div>
-          <!-- third: averageConsumption value -->
-          <div>
-            <div class="mini-label">{{ t('averageConsumption') }}</div>
+          <div class="stat">
+            <div class="mini-label">{{ t('consumptionShort') }}</div>
             <div class="mini-value">{{ fmt(kpis().averageBagsPerDay, 1, ' ' + t('bagsPerDay')) }}</div>
           </div>
         </div>
@@ -185,6 +183,7 @@
             <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
             <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
           </div>
+          <span class="pill">{{ t('temperature') }}</span>
         </div>
         <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
       </article>
