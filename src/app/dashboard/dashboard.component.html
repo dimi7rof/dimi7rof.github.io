@@ -75,36 +75,6 @@
 
     <div class="section-head">
       <div>
-        <h2>{{ t('workTelemetry') }}</h2>
-      </div>
-    </div>
-    <div class="grid content-grid">
-      <article class="card chart-card">
-        <div class="card-head">
-          <div>
-            <div class="card-title">{{ t('consumptionVsWork') }}</div>
-            <div class="card-subtitle">{{ t('workTelemetryDesc') }}</div>
-          </div>
-          <span class="pill">{{ t('work') }}</span>
-        </div>
-        <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
-      </article>
-    </div>
-    <div class="grid content-grid">
-      <article class="card chart-card">
-        <div class="card-head">
-          <div>
-            <div class="card-title">{{ t('costPerDegree') }}</div>
-            <div class="card-subtitle">{{ t('costPerDegreeDesc') }}</div>
-          </div>
-          <span class="pill">{{ t('perDegree') }}</span>
-        </div>
-        <div class="chart-wrap"><canvas #costPerDegreeChart></canvas></div>
-      </article>
-    </div>
-
-    <div class="section-head">
-      <div>
         <h2>{{ t('performanceTrends') }}</h2>
         <p>{{ t('consumptionCost24') }}</p>
       </div>
@@ -190,12 +160,65 @@
       <article class="card chart-card">
         <div class="card-head">
           <div>
+            <div class="card-title">{{ t('consumptionVsWork') }}</div>
+            <div class="card-subtitle">{{ t('workTelemetryDesc') }}</div>
+          </div>
+          <span class="pill">{{ t('work') }}</span>
+        </div>
+        <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
+      </article>
+    </div>
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">{{ t('costPerDegree') }}</div>
+            <div class="card-subtitle">{{ t('costPerDegreeDesc') }}</div>
+          </div>
+          <span class="pill">{{ t('perDegree') }}</span>
+        </div>
+        <div class="chart-wrap"><canvas #costPerDegreeChart></canvas></div>
+      </article>
+    </div>
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
             <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
             <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
           </div>
           <span class="pill">{{ t('temperature') }}</span>
         </div>
         <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
+      </article>
+    </div>
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">{{ t('normConsumption') }}</div>
+            <div class="card-subtitle">{{ t('normConsumptionDesc') }}</div>
+          </div>
+        </div>
+        <div class="norm-controls">
+          <label for="baseTempSelect">
+            <span>{{ t('baseTemp') }}</span>
+            <select id="baseTempSelect" (change)="onBaseTempChange($event)">
+              @for (v of baseTempOptions; track v) {
+              <option [value]="v" [selected]="v === baseTemp()">{{ v }}°C</option>
+              }
+            </select>
+          </label>
+          <label for="refTempSelect">
+            <span>{{ t('refTemp') }}</span>
+            <select id="refTempSelect" (change)="onRefTempChange($event)">
+              @for (v of refTempOptions; track v) {
+              <option [value]="v" [selected]="v === refTemp()">{{ v }}°C</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="chart-wrap"><canvas #normalizedChart></canvas></div>
       </article>
     </div>
 

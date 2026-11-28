@@ -196,8 +196,24 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     costPerDegreeDesc:
       'EUR на 1 °C · дневна цена ÷ работа (средна вътрешна − външна температура)',
     perDegree: 'EUR/°C',
+    normConsumption: 'Нормализиран по температура разход',
+    normConsumptionDesc:
+      'кг/ден, приведени към една и съща външна температура, за да се сравняват честно настройките на горелката',
+    baseTemp: 'Базова °C',
+    refTemp: 'Еталонна външна °C',
+    normalized: 'Нормализиран',
+    rawKgDay: 'Реален кг/ден',
+    shortInterval: 'Кратък интервал (< 24 ч), по-малко надежден',
   },
   en: {
+    normConsumption: 'Weather-normalized consumption',
+    normConsumptionDesc:
+      'kg/day converted to the same outdoor temperature, so burner settings can be compared fairly',
+    baseTemp: 'Base °C',
+    refTemp: 'Reference outdoor °C',
+    normalized: 'Normalized',
+    rawKgDay: 'Actual kg/day',
+    shortInterval: 'Short interval (< 24 h), less reliable',
     workTelemetry: 'Work telemetry',
     workTelemetryDesc:
       'Average work values per day for the selected season: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',

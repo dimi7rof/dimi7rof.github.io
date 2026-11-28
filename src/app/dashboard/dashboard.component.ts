@@ -33,6 +33,10 @@ type Num = number | null | undefined;
 const BGN_PER_EUR = 1.95583;
 const KG_PER_BAG = 15; // same as bagWeightKg in the Apps Script
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
+/** Rows with (base − outdoor) below this are skipped: the division explodes near the base temperature. */
+const MIN_DEGREE_DELTA = 2;
+/** Intervals shorter than this are drawn with a different marker (noisy data). */
+const SHORT_INTERVAL_HOURS = 24;
 
 @Component({
   selector: 'app-dashboard',
@@ -79,6 +83,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   monthlyTotalRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyCostChart', { static: true })
   monthlyCostRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('normalizedChart', { static: true })
+  normalizedRef!: ElementRef<HTMLCanvasElement>;
 
   readonly palette = [
     '#36c5d8',
@@ -108,6 +114,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   updatedAt = signal('');
   private charts: Record<string, Chart | undefined> = {};
   private seasonsRequested = false;
+  baseTemp = signal(18); // heating balance point, °C
+  refTemp = signal(5); // "typical" outdoor temperature to normalize to, °C
+  readonly baseTempOptions = [15, 16, 18, 20]; // all must stay above every refTempOptions value
+  readonly refTempOptions = [0, 5, 10];
 
   // ---- derived ----
   records = computed<SeasonRecord[]>(() => this.seasonData()?.records ?? []);
@@ -407,10 +417,32 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const out = r.webAvg;
     return f1 == null || f2 == null || out == null ? null : (f1 + f2) / 2 - out;
   };
+  /** Outdoor temperature of the row: own ESP sensor first, web value as fallback (older seasons). */
+  private outdoorOf = (r: SeasonRecord): number | null =>
+    r.espAvg ?? r.webAvg ?? null;
+
+  /** Weather-normalized consumption of one row, or null when it can't be computed reliably. */
+  private normalise(r: SeasonRecord, base: number, ref: number) {
+    const temp = this.outdoorOf(r);
+    if (temp == null || r.kgPerDay == null) return null;
+    const delta = base - temp;
+    if (delta < MIN_DEGREE_DELTA) return null;
+    const kgPerDegreeDay = r.kgPerDay / delta;
+    return { temp, kgPerDegreeDay, normalized: kgPerDegreeDay * (base - ref) };
+  }
 
   // ---- actions ----
   onSeasonChange(e: Event) {
     this.loadSeason((e.target as HTMLSelectElement).value);
+  }
+  onBaseTempChange(e: Event) {
+    this.baseTemp.set(Number((e.target as HTMLSelectElement).value));
+    this.renderNormalizedChart();
+  }
+
+  onRefTempChange(e: Event) {
+    this.refTemp.set(Number((e.target as HTMLSelectElement).value));
+    this.renderNormalizedChart();
   }
 
   onLangChange(e: Event) {
@@ -774,6 +806,110 @@ export class DashboardComponent implements OnInit, OnDestroy {
         },
       },
     );
+    this.renderNormalizedChart();
+  }
+
+  private renderNormalizedChart() {
+    this.destroyCharts(['normalized']);
+    const records = this.records();
+    if (!records.length) return;
+
+    const t = (x: string) => this.t(x);
+    const css = this.css;
+    const base = this.chartBase();
+    const b = this.baseTemp();
+    const ref = this.refTemp();
+    const labels = records.map((r) => r.dateLabel);
+
+    const rows = records.map((r) => this.normalise(r, b, ref));
+    const normalized = rows.map((n) => n?.normalized ?? null);
+    const raw = records.map((r) => r.kgPerDay);
+
+    // Season average, weighted by degree-days (long intervals count more than short ones).
+    let kgSum = 0;
+    let degreeDays = 0;
+    records.forEach((r, i) => {
+      const n = rows[i];
+      if (!n || r.kg == null || !r.hours) return;
+      kgSum += r.kg;
+      degreeDays += ((b - n.temp) * r.hours) / 24;
+    });
+    const seasonAvg = degreeDays > 0 ? (kgSum / degreeDays) * (b - ref) : null;
+
+    const short = records.map((r) => (r.hours ?? 0) < SHORT_INTERVAL_HOURS);
+    const axisTitle = (text: string) => ({
+      display: true,
+      text,
+      color: css('--muted'),
+      font: { size: 9 },
+    });
+
+    const normalizedDataset = {
+      ...this.line(
+        `${t('normalized')} @ ${ref}°C`,
+        normalized,
+        css('--cyan'),
+        true,
+      ),
+      borderWidth: 2,
+      pointRadius: 3,
+      // short intervals (< 24 h) are noisy → diamond markers
+      pointStyle: short.map((s) => (s ? 'rectRot' : 'circle')),
+    };
+    const rawDataset = {
+      ...this.line(t('rawKgDay'), raw, css('--orange')),
+      borderDash: [5, 4],
+      pointRadius: 0,
+    };
+    const avgDataset = {
+      ...this.line(
+        t('seasonAverage'),
+        records.map(() => seasonAvg),
+        css('--green'),
+      ),
+      borderDash: [2, 4],
+      pointRadius: 0,
+    };
+
+    this.charts['normalized'] = new Chart(this.normalizedRef.nativeElement, {
+      type: 'line',
+      data: { labels, datasets: [normalizedDataset, rawDataset, avgDataset] },
+      options: {
+        ...base,
+        plugins: {
+          ...base.plugins,
+          tooltip: {
+            ...base.plugins.tooltip,
+            callbacks: {
+              label: (c: any) => {
+                if (c.parsed.y == null) return '';
+                const n = rows[c.dataIndex];
+                if (c.datasetIndex === 0 && n) {
+                  return `${c.dataset.label}: ${this.fmt(c.parsed.y, 1)} kg/${t('perDay')} · ${this.fmt(n.kgPerDegreeDay, 2)} kg/°C·${t('perDay')} · ${this.fmt(n.temp, 1)} °C`;
+                }
+                return `${c.dataset.label}: ${this.fmt(c.parsed.y, 1)} kg/${t('perDay')}`;
+              },
+              afterBody: (items: any[]) => {
+                const r = records[items[0].dataIndex];
+                const lines = [
+                  `${t('thBurner')}: ${this.burner(r)} · ${t('targetTemp')} ${r.targetTemp ?? '—'}°C · ${t('correction')} ${r.correction ?? '—'}`,
+                ];
+                if (short[items[0].dataIndex]) lines.push(t('shortInterval'));
+                return lines;
+              },
+            },
+          },
+        },
+        scales: {
+          ...base.scales,
+          y: {
+            ...base.scales.y,
+            min: 0,
+            title: axisTitle(`kg/${t('perDay')}`),
+          },
+        },
+      },
+    });
   }
 
   private renderComparisonCharts() {
