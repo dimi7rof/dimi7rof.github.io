@@ -174,7 +174,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     noRefill: 'Няма отчетени зареждания',
     refillIn: 'след {n}',
     refillOverdue: 'просрочено с {n}',
-    refillAvgGap: 'ср. {n} ч. за 5 чувала',
+    refillAvgGap: 'ср. {n} ч.',
     unitDay: 'д',
     unitHour: 'ч',
     runOutDate: 'Прогнозно свършване',

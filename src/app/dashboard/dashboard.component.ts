@@ -230,7 +230,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       {
         label: t('averageConsumption'),
         value: this.fmt(k.averageBagsPerDay, 1, ` ${t('bagsPerDay')}`),
-        foot: `${this.fmt(k.averageKgPerDay, 1, ` ${t('kgPerDay')}`)} · ${t('latest')}: ${this.fmt(k.latestKgPerDay, 1, ` ${t('kgPerDay')}`)}`,
+        foot: `${t('latest')}: ${this.fmt(k.latestKgPerDay! / KG_PER_BAG, 1, ` ${t('bagsPerDay')}`)}`,
         accent: 'accent-cyan',
         icon: '↗',
       },
@@ -246,9 +246,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         value:
           k.stockBags == null ? '—' : this.fmt(k.stockBags, 0, ` ${t('bags')}`),
         foot:
-          k.stockKg == null
-            ? t('noStock')
-            : `${this.fmt(k.stockKg, 0, ' kg')} · ${this.fmt(k.estimatedDaysRemaining, 0, ` ${t('estimatedDays')}`)}`,
+          k.stockKg == null ? t('noStock') : `${this.fmt(k.stockKg, 0, ' kg')}`,
         accent: 'accent-green',
         icon: '◫',
       },
