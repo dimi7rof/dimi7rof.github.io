@@ -76,6 +76,33 @@
 
     <div class="section-head">
       <div>
+        <h2>{{ t('workTelemetry') }}</h2>
+        <p>{{ t('workTelemetryDesc') }}</p>
+      </div>
+      <div class="grid content-grid">
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">{{ t('consumptionVsWork') }}</div>
+              <div class="card-subtitle">{{ t('consumptionVsWorkDesc') }}</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
+              <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div>
         <h2>{{ t('performanceTrends') }}</h2>
         <p>{{ t('consumptionCost24') }}</p>
       </div>
@@ -139,15 +166,6 @@
           </div>
         </div>
         <div class="chart-wrap"><canvas #temperatureChart></canvas></div>
-      </article>
-      <article class="card chart-card">
-        <div class="card-head">
-          <div>
-            <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
-            <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
-          </div>
-        </div>
-        <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
       </article>
       <article class="card chart-card">
         <div class="card-head">

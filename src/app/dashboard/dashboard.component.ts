@@ -71,6 +71,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   temperatureRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('tempVsConsumptionChart', { static: true })
   tempVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('workVsConsumptionChart', { static: true })
+  workVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('costChart', { static: true })
   costRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyAverageChart', { static: true })
@@ -340,6 +342,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     [r.feed, r.pause, r.fan].filter(Boolean).join(' / ') || '—';
   private bagsOf = (r: SeasonRecord) =>
     r.bagsPerDay ?? (r.kgPerDay == null ? null : r.kgPerDay / KG_PER_BAG);
+  /** Work per day: (avg floor-1 + floor-2)/2 − outdoor web avg; null when any input is missing. */
+  private workOf = (r: SeasonRecord): number | null => {
+    const f1 = r.f1Max;
+    const f2 = r.f2Max;
+    const out = r.webAvg;
+    return f1 == null || f2 == null || out == null ? null : (f1 + f2) / 2 - out;
+  };
 
   // ---- actions ----
   onSeasonChange(e: Event) {
@@ -501,6 +510,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       'temperature',
       'cost',
       'tempVsConsumption',
+      'workVsConsumption',
     ]);
     const records = this.records();
     const t = (x: string) => this.t(x);
@@ -643,6 +653,41 @@ export class DashboardComponent implements OnInit, OnDestroy {
               min: 0,
               max: 4,
               ticks: { ...base.scales.y.ticks, stepSize: step * KG_PER_BAG },
+              grid: { drawOnChartArea: false },
+              title: axisTitle(t('bagsPerDay')),
+            },
+          },
+        },
+      },
+    );
+
+    // consumption vs work: (avg floor-1 + floor-2) / 2 − outdoor web avg vs consumed bags/day
+    // floor temps come from per-day f1Max/f2Max; outside = webAvg; days missing any input are skipped
+    const work = records.map((r) => this.workOf(r));
+    const workBags = records.map((r) => this.bagsOf(r));
+    this.charts['workVsConsumption'] = new Chart(
+      this.workVsConsumptionRef.nativeElement,
+      {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            this.line(t('work'), work, css('--cyan')),
+            this.line(t('bagsPerDay'), workBags, css('--orange'), true, 'y1'),
+          ],
+        },
+        options: {
+          ...base,
+          scales: {
+            ...base.scales,
+            y: {
+              ...base.scales.y,
+              title: axisTitle(t('work')),
+            },
+            y1: {
+              ...base.scales.y,
+              position: 'right',
+              min: 0,
               grid: { drawOnChartArea: false },
               title: axisTitle(t('bagsPerDay')),
             },

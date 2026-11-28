@@ -27,6 +27,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureVsConsumption: 'Температура срещу разход на пелети',
     temperatureVsConsumptionDesc:
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
+    consumptionVsWork: 'Разход на пелети срещу работа',
+    consumptionVsWorkDesc:
+      'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
+    work: 'Работа',
     dailyHeatingCost: 'Дневна цена на отоплението',
     latestTemperatures: 'Последни температури',
     mostRecentValues: 'Последни отчетени стойности',
@@ -176,8 +180,14 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     peaks: 'пика',
     averageInterval: 'Средено',
     noPeaksFound: 'Няма открити пикове над 45°C.',
+    workTelemetry: 'Работна телеметрия',
+    workTelemetryDesc:
+      'Разход срещу средна вътрешна − средна външна температура (°C)',
   },
   en: {
+    workTelemetry: 'Work telemetry',
+    workTelemetryDesc:
+      'Average work values per day for the selected season: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',
     refresh: 'Refresh',
     eyebrow: 'Home energy / telemetry',
     appTitle: 'Heating Monitor',
@@ -204,6 +214,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureVsConsumption: 'Temperature vs. pellet consumption',
     temperatureVsConsumptionDesc:
       'Average temperatures and recorded pellet quantities by day for the selected season',
+    consumptionVsWork: 'Consumption vs. work',
+    consumptionVsWorkDesc:
+      'Consumed bags/day vs. work: (F1 max + F2 max)/2 − outdoor web avg (°C) per day',
+    work: 'Work',
     dailyHeatingCost: 'Daily heating cost',
     latestTemperatures: 'Latest temperatures',
     mostRecentValues: 'Most recent recorded values',
