@@ -293,6 +293,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.autonomyFrom(this.stockBagsOf(k), rate);
   });
 
+  /** Consumption (bags/day) from the latest recorded day. */
+  latestConsumptionBagsPerDay = computed<number | null>(() => {
+    const k = this.kpis();
+    const latest = this.latest() ?? k.latest ?? null;
+    return (
+      (latest ? this.bagsOf(latest) : null) ??
+      (k.latestKgPerDay != null ? k.latestKgPerDay / KG_PER_BAG : null)
+    );
+  });
+
+  /** Average consumption (bags/day) over the last 3 dated records. */
+  averageLast3Consumption = computed<number | null>(() => {
+    const recent = this.records()
+      .slice(-3)
+      .map((r) => this.bagsOf(r))
+      .filter((v): v is number => v != null && Number.isFinite(v));
+    return recent.length
+      ? recent.reduce((a, b) => a + b, 0) / recent.length
+      : null;
+  });
+
   runOutDateLastRecorded = computed(() =>
     this.runOutDateFromDays(this.autonomyLastRecorded()),
   );
@@ -702,7 +723,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
         },
       },
     );
-
   }
 
   private renderComparisonCharts() {

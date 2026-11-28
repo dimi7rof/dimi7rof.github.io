@@ -131,6 +131,11 @@
             <div class="mini-label">{{ t('runOutDate') }}</div>
             <div class="mini-value">{{ runOutDateLastRecorded() }}</div>
           </div>
+          <!-- third: averageConsumption foot -->
+          <div>
+            <div class="mini-label">{{ t('averageConsumption') }}</div>
+            <div class="mini-value">{{ fmt(latestConsumptionBagsPerDay(), 1, ' ' + t('bagsPerDay')) }}</div>
+          </div>
         </div>
         <div class="inventory-stats">
           <!-- current autonomy kept; recentBurn replaced with runOutDate -->
@@ -142,6 +147,11 @@
             <div class="mini-label">{{ t('runOutDate') }}</div>
             <div class="mini-value">{{ runOutDate() }}</div>
           </div>
+          <!-- third: average of last 3 records -->
+          <div>
+            <div class="mini-label">{{ t('averageLast3') }}</div>
+            <div class="mini-value">{{ fmt(averageLast3Consumption(), 1, ' ' + t('bagsPerDay')) }}</div>
+          </div>
         </div>
         <div class="inventory-stats">
           <!-- row below: autonomy based on average consumption for the season -->
@@ -152,6 +162,11 @@
           <div>
             <div class="mini-label">{{ t('runOutDate') }}</div>
             <div class="mini-value">{{ runOutDateSeasonAverage() }}</div>
+          </div>
+          <!-- third: averageConsumption value -->
+          <div>
+            <div class="mini-label">{{ t('averageConsumption') }}</div>
+            <div class="mini-value">{{ fmt(kpis().averageBagsPerDay, 1, ' ' + t('bagsPerDay')) }}</div>
           </div>
         </div>
       </article>

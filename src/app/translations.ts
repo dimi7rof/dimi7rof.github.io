@@ -74,6 +74,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     autonomy: 'Очаквана автономност · последени три записа',
     autonomyLast: 'Очаквана автономност · последен запис',
     autonomyAverage: 'Очаквана автономност · средно за сезона',
+    averageLast3: 'Средно за последните 3 записа',
     recentBurn: 'Последен разход',
     autonomyNote:
       'Автономността е изчислена на база средния разход кг/ден от последните три налични измервания. Не се приема процент от капацитета на склада.',
@@ -263,6 +264,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     autonomy: 'Estimated autonomy · last three readings',
     autonomyLast: 'Estimated autonomy · last recorded',
     autonomyAverage: 'Estimated autonomy · season average',
+    averageLast3: 'Average of last 3 records',
     recentBurn: 'Recent burn rate',
     autonomyNote:
       'Autonomy is estimated from the average kg/day of the last three available readings. No stock-capacity percentage is assumed.',
