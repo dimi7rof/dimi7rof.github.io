@@ -56,8 +56,11 @@ type Num = number | null | undefined;
 
 const BGN_PER_EUR = 1.95583;
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
+const DAY_MS = 24 * 3_600_000;
 /** Rows with (base − outdoor) below this are skipped: the division explodes near the base temperature. */
 const MIN_DEGREE_DELTA = 2;
+/** Rolling windows with less accumulated heat are too noisy to plot as kg/degree-day. */
+const MIN_ROLLING_DEGREE_DAYS = 2;
 /** Intervals shorter than this are drawn with a different marker (noisy data). */
 const SHORT_INTERVAL_HOURS = 24;
 
@@ -135,6 +138,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   tempScatterRef?: ElementRef<HTMLCanvasElement>;
   @ViewChild('cumulativeChart')
   cumulativeRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('rollingChart')
+  rollingRef?: ElementRef<HTMLCanvasElement>;
 
   readonly palette = [
     '#36c5d8',
@@ -180,6 +185,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   refTemp = signal(5); // "typical" outdoor temperature to normalize to, °C
   readonly baseTempOptions = [15, 16, 18, 20]; // all must stay above every refTempOptions value
   readonly refTempOptions = [0, 5, 10];
+  readonly rollingPeriods = [7, 14, 30];
+  rollingDays = signal(7);
 
   // ---- derived ----
   records = computed<SeasonRecord[]>(() => this.seasonData()?.records ?? []);
@@ -327,6 +334,57 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const last = points[points.length - 1];
     return last.x > 0 ? last.y / last.x : null;
   });
+
+  /**
+   * Rolling kg per degree-day: for each day, divide the kg consumed in the
+   * trailing N calendar days by the degree-days accumulated in the same window.
+   * Days missing consumption or outdoor temperature do not contribute.
+   */
+  rolling = computed(() => {
+    const base = this.baseTemp();
+    const periodMs = this.rollingDays() * DAY_MS;
+    const records = this.records();
+    const points: {
+      x: number;
+      y: number;
+      kg: number;
+      degreeDays: number;
+      days: number;
+      record: SeasonRecord;
+    }[] = [];
+
+    records.forEach((record, index) => {
+      let kg = 0;
+      let degreeDays = 0;
+      let days = 0;
+
+      for (let i = index; i >= 0; i--) {
+        const candidate = records[i];
+        if (record.timestamp - candidate.timestamp >= periodMs) break;
+        const temperature = this.outdoorOf(candidate);
+        const dayKg = candidate.kg;
+        if (temperature == null || dayKg == null) continue;
+        if (!Number.isFinite(temperature) || !Number.isFinite(dayKg)) continue;
+        kg += dayKg;
+        degreeDays += Math.max(0, base - temperature);
+        days += 1;
+      }
+
+      if (days < 2 || degreeDays < MIN_ROLLING_DEGREE_DAYS) return;
+      points.push({
+        x: record.timestamp,
+        y: kg / degreeDays,
+        kg,
+        degreeDays,
+        days,
+        record,
+      });
+    });
+
+    return points;
+  });
+
+  rollingValue = computed(() => this.rolling().at(-1)?.y ?? null);
 
   /** Refill = a dated row with bags > 0. Next refill = latest refill + average of the last 3 gaps. */
   refill = computed(() => {
@@ -651,6 +709,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   // ---- actions ----
+  rollingWindow(days: number) {
+    return this.t('rollingWindow').replace('{n}', String(days));
+  }
+
   onSeasonChange(e: Event) {
     this.loadSeason((e.target as HTMLSelectElement).value);
   }
@@ -658,7 +720,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.baseTemp.set(Number((e.target as HTMLSelectElement).value));
     this.renderNormalizedChart();
     this.renderCumulativeChart();
+    this.renderRollingChart();
     if (this.view() === 'compare') this.renderNormalizedComparisonChart();
+  }
+
+  setRollingDays(days: number) {
+    this.rollingDays.set(days);
+    // The canvas may not exist yet when switching from an empty period.
+    setTimeout(() => this.renderRollingChart());
   }
 
   onRefTempChange(e: Event) {
@@ -1088,6 +1157,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.renderNormalizedChart();
     this.renderTempScatterChart();
     this.renderCumulativeChart();
+    this.renderRollingChart();
   }
 
   private renderNormalizedChart() {
@@ -1387,6 +1457,92 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ...base.scales.y,
             min: 0,
             title: axisTitle('kg'),
+            ticks: { ...base.scales.y.ticks },
+          },
+        },
+      },
+    });
+  }
+
+  private renderRollingChart() {
+    const points = this.rolling();
+    const ref = this.rollingRef;
+    if (!points.length || !ref) {
+      destroyChart(this.charts, 'rolling');
+      return;
+    }
+
+    const t = (x: string) => this.t(x);
+    const css = this.css;
+    const base = this.chartBase();
+    const axisTitle = (text: string) => ({
+      display: true,
+      text,
+      color: css('--muted'),
+      font: { size: 9 },
+    });
+
+    this.upsert('rolling', ref, {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: t('kgPerDegreeDay'),
+            data: points.map((point) => ({ x: point.x, y: point.y })),
+            borderColor: css('--cyan'),
+            backgroundColor: `${css('--cyan')}20`,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.2,
+            fill: true,
+          },
+        ],
+      },
+      options: {
+        ...base,
+        interaction: { mode: 'nearest', intersect: false },
+        plugins: {
+          ...base.plugins,
+          legend: { display: false },
+          tooltip: {
+            ...base.plugins.tooltip,
+            callbacks: {
+              title: (items: any[]) => {
+                const point = points[items[0]?.dataIndex];
+                return point
+                  ? `${point.record.dateLabel} · ${this.rollingWindow(this.rollingDays())}`
+                  : '';
+              },
+              label: (context: any) =>
+                context.parsed.y == null
+                  ? ''
+                  : `${t('kgPerDegreeDay')}: ${this.fmt(context.parsed.y, 2)}`,
+              afterLabel: (context: any) => {
+                const point = points[context.dataIndex];
+                if (!point) return '';
+                return `${this.fmt(point.kg, 1)} kg ÷ ${this.fmt(point.degreeDays, 1)} ${t('degreeDays')} · ${point.days} ${t('days')}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            type: 'time',
+            time: { unit: 'day', tooltipFormat: 'dd MMM yyyy' },
+            title: axisTitle(t('thDate')),
+            grid: { display: false },
+            ticks: {
+              ...base.scales.x.ticks,
+              color: css('--muted'),
+              source: 'data',
+            },
+            border: { color: css('--border') },
+          },
+          y: {
+            ...base.scales.y,
+            min: 0,
+            title: axisTitle(t('kgPerDegreeDay')),
             ticks: { ...base.scales.y.ticks },
           },
         },

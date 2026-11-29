@@ -303,6 +303,38 @@
         }
       </article>
     </div>
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">{{ t('rollingTitle') }}</div>
+            <div class="card-subtitle">{{ t('rollingDesc') }}</div>
+          </div>
+          <div class="card-side">
+            @if (rollingValue() !== null) {
+            <span class="pill">{{ fmt(rollingValue(), 2) }} {{ t('kgPerDegreeDay') }}</span>
+            }
+            <app-chart-actions (export)="exportChart('rolling', $event)" />
+          </div>
+        </div>
+        <div class="rolling-controls">
+          <span>{{ t('rollingPeriod') }}</span>
+          <div class="period-range" role="group" [attr.aria-label]="t('rollingPeriod')">
+            @for (days of rollingPeriods; track days) {
+            <button type="button" class="period-range-btn" [class.active]="rollingDays() === days"
+              [attr.aria-pressed]="rollingDays() === days" [title]="rollingWindow(days)"
+              (click)="setRollingDays(days)">{{ days }} {{ t('days') }}</button>
+            }
+          </div>
+        </div>
+        @if (rolling().length) {
+        <div class="chart-wrap"><canvas #rollingChart role="img" [attr.aria-label]="t('rollingTitle')"></canvas>
+        </div>
+        } @else {
+        <div class="empty">{{ t('noRollingData') }}</div>
+        }
+      </article>
+    </div>
 
     <div class="section-head">
       <div>

@@ -209,6 +209,16 @@ select {
   width: auto;
 }
 
+.rolling-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .build-tag {
   position: absolute;
   top: 12px;
@@ -682,7 +692,8 @@ tbody tr:hover {
 .clim-dot.stale {
   background: var(--orange);
 }
-.clim-range {
+.clim-range,
+.period-range {
   display: inline-flex;
   gap: 2px;
   padding: 4px;
@@ -690,7 +701,8 @@ tbody tr:hover {
   border-radius: 999px;
   background: #0d1721;
 }
-.clim-range-btn {
+.clim-range-btn,
+.period-range-btn {
   min-width: 46px;
   padding: 7px 12px;
   border: 0;
@@ -700,10 +712,12 @@ tbody tr:hover {
   font-size: 12px;
   font-weight: 700;
 }
-.clim-range-btn:hover {
+.clim-range-btn:hover,
+.period-range-btn:hover {
   color: var(--text);
 }
-.clim-range-btn.active {
+.clim-range-btn.active,
+.period-range-btn.active {
   background: var(--text);
   color: var(--bg);
 }
@@ -841,10 +855,12 @@ tbody tr:hover {
 }
 
 @media (max-width: 400px) {
-  .clim-range {
+  .clim-range,
+  .period-range {
     width: 100%;
   }
-  .clim-range-btn {
+  .clim-range-btn,
+  .period-range-btn {
     flex: 1;
     min-width: 0;
     padding: 8px 0;

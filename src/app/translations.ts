@@ -45,6 +45,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     kgPerDegreeDay: 'кг/градусо-ден',
     noCumulativeData:
       'Няма достатъчно дни с едновременно отчетени температура и разход.',
+    rollingTitle: 'Плъзгащ се разход кг/градусо-ден',
+    rollingDesc:
+      'Разходът кг/градусо-ден, изчислен за последните 7, 14 или 30 дни; показва как се променя ефективността през сезона.',
+    rollingPeriod: 'Период',
+    rollingWindow: 'Последни {n} дни',
+    noRollingData:
+      'Няма достатъчно дни с температура и разход за избрания период.',
     consumptionVsWork: 'Разход спрямо работа',
     consumptionVsWorkDesc:
       'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
@@ -315,6 +322,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     kgPerDegreeDay: 'kg/degree-day',
     noCumulativeData:
       'Not enough days with both temperature and consumption recorded.',
+    rollingTitle: 'Rolling kg/degree-day',
+    rollingDesc:
+      'Kg per degree-day over the last 7, 14 or 30 days; shows how efficiency changes through the season.',
+    rollingPeriod: 'Period',
+    rollingWindow: 'Last {n} days',
+    noRollingData:
+      'Not enough days with temperature and consumption in the selected period.',
     consumptionVsWork: 'Consumption vs. work',
     consumptionVsWorkDesc:
       'Consumed bags/day vs. work: (F1 max + F2 max)/2 − outdoor web avg (°C) per day',
