@@ -24,7 +24,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureHistory: 'История на температурите',
     temperatureHistoryDesc:
       '°C · средни стойности и максимуми на водата / зоните',
-    temperatureVsConsumption: 'Температура срещу разход на пелети',
+    temperatureVsConsumption: 'Температура спрямо разход',
     temperatureVsConsumptionDesc:
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
     tempScatter: 'Разход спрямо външна температура',
@@ -43,7 +43,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     kgPerDegreeDay: 'кг/градусо-ден',
     noCumulativeData:
       'Няма достатъчно дни с едновременно отчетени температура и разход.',
-    consumptionVsWork: 'Разход на пелети срещу работа',
+    consumptionVsWork: 'Разход спрямо работа',
     consumptionVsWorkDesc:
       'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
     work: 'Работа',
@@ -125,8 +125,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     floor1: 'Етаж 1',
     floor2: 'Етаж 2',
     outdoorImport: 'Външна · импорт',
-    hotWater: 'Топла вода',
-    coldWater: 'Студена вода',
+    hotWater: 'Топла',
+    coldWater: 'Студена',
     roomPressure: 'Налягане в стаята',
     roomHumidity: 'Влажност в стаята',
     outdoorWeb: 'Външна · web средна',
@@ -239,7 +239,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     notEnoughRefills: 'Няма достатъчно зареждания за прогноза',
     workTelemetry: 'Работна телеметрия',
     workTelemetryDesc:
-      'Разход срещу разлика между вътрешна и външна температура (°C)',
+      'Разход спрямо разлика между вътрешна и външна температура (°C)',
     costPerDegree: 'Цена за градус отопление',
     costPerDegreeDesc:
       'EUR на 1 °C · дневна цена ÷ работа (средна вътрешна − външна температура)',
