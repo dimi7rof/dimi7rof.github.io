@@ -593,7 +593,7 @@ tbody tr:hover {
 
 @media (max-width: 600px) {
   .app {
-    padding: 17px 12px 32px;
+    padding: 17px 10px 32px;
   }
 
   .topbar {
@@ -712,7 +712,7 @@ tbody tr:hover {
   margin-bottom: 12px;
 }
 .clim-tile {
-  padding: 14px 6px 12px;
+  padding: 8px 6px 8px;
 }
 .clim-label {
   display: flex;
@@ -808,7 +808,7 @@ tbody tr:hover {
 
   th,
   td {
-    padding: 10px 14px;
+    padding: 6px 4px;
     text-align: left;
     border-bottom: 1px solid var(--border);
     font-size: 0.85rem;
@@ -817,6 +817,7 @@ tbody tr:hover {
   th {
     color: var(--muted);
     font-weight: 600;
+    font-size: 10px;
   }
 
   td:nth-child(3) {
@@ -979,7 +980,7 @@ tbody tr:hover {
 
 @media (max-width: 900px) {
   .clim-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .peak-stats {

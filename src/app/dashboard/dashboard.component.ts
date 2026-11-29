@@ -55,7 +55,6 @@ type View = 'climate' | 'season' | 'compare' | 'history';
 type Num = number | null | undefined;
 
 const BGN_PER_EUR = 1.95583;
-const KG_PER_BAG = 15; // same as bagWeightKg in the Apps Script
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
 /** Rows with (base − outdoor) below this are skipped: the division explodes near the base temperature. */
 const MIN_DEGREE_DELTA = 2;
@@ -77,6 +76,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private api = inject(PelletApiService);
   private destroyRef = inject(DestroyRef);
   readonly i18n = inject(I18nService);
+
+  public KG_PER_BAG = 15; // same as bagWeightKg in the Apps Script
 
   constructor(private userService: UserService) {
     this.userService
@@ -208,10 +209,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return 'error';
     if (this.seasonLoading() || this.overviewLoading() || climate?.loading())
       return 'loading';
-    const last = Math.max(
-      this.lastSuccessAt(),
-      climate?.lastSuccessAt() ?? 0,
-    );
+    const last = Math.max(this.lastSuccessAt(), climate?.lastSuccessAt() ?? 0);
     if (!last) return 'loading';
     return this.now() - last > 10 * 60_000 ? 'stale' : 'ok';
   });
@@ -339,7 +337,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const pts = refills.slice(-4); // up to 4 refills -> 3 gaps
     const gaps = pts
       .slice(1)
-      .map((r, i) => (r.timestamp - pts[i].timestamp) / 3_600_000);
+      .map(
+        (r, i) => ((r.timestamp - pts[i].timestamp) / 3_600_000 / r.bags!) * 5,
+      );
     const avgGapH = gaps.length
       ? gaps.reduce((a, b) => a + b, 0) / gaps.length
       : null;
@@ -415,7 +415,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         label: t('latestRefill'),
         value: rf ? this.fmtDay(rf.latest.timestamp) : '—',
         foot: rf
-          ? `${this.fmtTime(rf.latest.timestamp)} · ${this.fmt(rf.latest.bags, 0, ` ${t('bags')}`)} · ${this.fmtHours(lastRefill)}`
+          ? `${this.fmtTime(rf.latest.timestamp)} · ${this.fmt(rf.latest.bags, 1, ` ${t('bags')}`)} · ${this.fmtHours(lastRefill)}`
           : t('noRefill'),
         accent: 'accent-purple',
         icon: '↻',
@@ -442,15 +442,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
         foot: `${t('latest')}: ${
           k.latestKgPerDay == null
             ? '—'
-            : this.fmt(k.latestKgPerDay / KG_PER_BAG, 1, ` ${t('bagsPerDay')}`)
+            : this.fmt(
+                k.latestKgPerDay / this.KG_PER_BAG,
+                1,
+                ` ${t('bagsPerDay')}`,
+              )
         }`,
         accent: 'accent-cyan',
         icon: '↗',
       },
       {
         label: t('dailyHeatingCost'),
-        value: this.fmt(k.latestCostPerDay, 2, ` ${perDay}`),
-        foot: `${t('seasonAverage')}: ${this.fmt(k.averageCostPerDay, 2, ` ${perDay}`)}`,
+        value: this.fmt(k.averageCostPerDay, 2, ` ${perDay}`),
+        foot: `${t('latest')}: ${this.fmt(k.latestCostPerDay, 2, ` ${perDay}`)}`,
         accent: 'accent-blue',
         icon: '€',
       },
@@ -493,7 +497,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const latest = this.latest();
     const rate =
       (latest ? this.bagsOf(latest) : null) ??
-      (k.latestKgPerDay != null ? k.latestKgPerDay / KG_PER_BAG : null);
+      (k.latestKgPerDay != null ? k.latestKgPerDay / this.KG_PER_BAG : null);
     return this.autonomyFrom(this.stockBagsOf(k), rate);
   });
 
@@ -501,7 +505,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const k = this.kpis();
     const rate =
       k.averageBagsPerDay ??
-      (k.averageKgPerDay != null ? k.averageKgPerDay / KG_PER_BAG : null);
+      (k.averageKgPerDay != null ? k.averageKgPerDay / this.KG_PER_BAG : null);
     return this.autonomyFrom(this.stockBagsOf(k), rate);
   });
 
@@ -511,7 +515,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const latest = this.latest() ?? k.latest ?? null;
     return (
       (latest ? this.bagsOf(latest) : null) ??
-      (k.latestKgPerDay != null ? k.latestKgPerDay / KG_PER_BAG : null)
+      (k.latestKgPerDay != null ? k.latestKgPerDay / this.KG_PER_BAG : null)
     );
   });
 
@@ -536,7 +540,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   private stockBagsOf(k: Partial<Kpis>): number | null {
-    return k.stockBags ?? (k.stockKg != null ? k.stockKg / KG_PER_BAG : null);
+    return (
+      k.stockBags ?? (k.stockKg != null ? k.stockKg / this.KG_PER_BAG : null)
+    );
   }
 
   private autonomyFrom(stockBags: Num, ratePerDay: Num): number | null {
@@ -622,7 +628,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   burner = (r: SeasonRecord) =>
     [r.feed, r.pause, r.fan].filter(Boolean).join(' / ') || '—';
   private bagsOf = (r: SeasonRecord) =>
-    r.bagsPerDay ?? (r.kgPerDay == null ? null : r.kgPerDay / KG_PER_BAG);
+    r.bagsPerDay ?? (r.kgPerDay == null ? null : r.kgPerDay / this.KG_PER_BAG);
   /** Work per day: (avg floor-1 + floor-2)/2 − outdoor web avg; null when any input is missing. */
   private workOf = (r: SeasonRecord): number | null => {
     const f1 = r.f1Max;
@@ -682,10 +688,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (event.key === 'Home') next = 0;
     if (event.key === 'End') next = this.tabs.length - 1;
     this.switchView(this.tabs[next].view);
-    const buttons =
-      (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>(
-        '.tab',
-      );
+    const buttons = (
+      event.currentTarget as HTMLElement
+    ).parentElement?.querySelectorAll<HTMLButtonElement>('.tab');
     buttons?.[next]?.focus();
   }
 
@@ -722,10 +727,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         next: (data) => {
           this.seasonLoading.set(false);
           if (!data || data.error)
-            return this.fail(
-              data?.error || this.t('serverNoData'),
-              'season',
-            );
+            return this.fail(data?.error || this.t('serverNoData'), 'season');
           this.seasonData.set({
             ...data,
             records: [...(data.records ?? [])].sort(
@@ -803,11 +805,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     destroyAllCharts(this.charts);
   }
 
-  private upsert(
-    key: string,
-    ref: ElementRef<HTMLCanvasElement>,
-    config: any,
-  ) {
+  private upsert(key: string, ref: ElementRef<HTMLCanvasElement>, config: any) {
     upsertChart(this.charts, key, ref.nativeElement, config);
   }
 
@@ -924,7 +922,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
             borderDash: [6, 4],
             borderWidth: 2,
             pointRadius: 0,
-            fill: false,
           },
         ],
       },
@@ -932,7 +929,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
         ...base,
         plugins: {
           ...base.plugins,
-          legend: { display: false },
           tooltip: {
             ...base.plugins.tooltip,
             callbacks: {
@@ -974,12 +970,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
       data: {
         labels,
         datasets: [
-          this.line(t('min'), records.map((r) => r.espMin), css('--blue')),
-          this.line(t('max'), records.map((r) => r.espMax), css('--orange')),
+          this.line(
+            t('avgPeakTemp'),
+            records.map((r) => r.espAvg ?? r.webAvg ?? null),
+            css('--purple'),
+          ),
           this.line(
             t('bagsPerDay'),
             records.map((r) => this.bagsOf(r)),
-            css('--purple'),
+            css('--orange'),
             true,
             'y1',
           ),
@@ -1533,9 +1532,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .subscribe((results) => {
         this.normalizedLoading.set(false);
         const valid = results.filter(
-          (
-            result,
-          ): result is { name: string; records: SeasonRecord[] } =>
+          (result): result is { name: string; records: SeasonRecord[] } =>
             !!result && result.records.length > 0,
         );
         if (!valid.length) {
@@ -1665,7 +1662,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
         record.info,
       ]),
     ];
-    downloadCsv(rows, `heating-history-${this.selectedSeason() || 'season'}.csv`);
+    downloadCsv(
+      rows,
+      `heating-history-${this.selectedSeason() || 'season'}.csv`,
+    );
   }
 
   printReport() {

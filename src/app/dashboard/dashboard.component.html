@@ -9,8 +9,8 @@
     </div>
     <div class="top-meta">
       <span>
-        <i class="status-dot" [class.loading]="connection() === 'loading'"
-          [class.stale]="connection() === 'stale'" [class.error]="connection() === 'error'"></i>
+        <i class="status-dot" [class.loading]="connection() === 'loading'" [class.stale]="connection() === 'stale'"
+          [class.error]="connection() === 'error'"></i>
         <span>{{ connectionLabel() }}</span>
       </span>
       @if (updatedAt()) { <span>{{ updatedAt() }}</span> }
@@ -22,8 +22,8 @@
       @for (tab of tabs; track tab.view; let i = $index) {
       <button class="tab" role="tab" [id]="'tab-' + tab.view" [attr.aria-selected]="view() === tab.view"
         [attr.aria-controls]="'panel-' + tab.view" [attr.tabindex]="view() === tab.view ? 0 : -1"
-        [class.active]="view() === tab.view" (click)="switchView(tab.view)"
-        (keydown)="onTabKeydown($event, i)">{{ t(tab.label) }}</button>
+        [class.active]="view() === tab.view" (click)="switchView(tab.view)" (keydown)="onTabKeydown($event, i)">{{
+        t(tab.label) }}</button>
       }
     </nav>
     <div class="select-wrap">
@@ -95,14 +95,14 @@
         <div class="card-head">
           <div>
             <div class="card-title">{{ t('pelletConsumption') }}</div>
-            <div class="card-subtitle">{{ t('kgDayRecorded') }}</div>
           </div>
           <div class="card-side">
-            <span class="pill">€</span>
+            <span class="pill">{{ t('consumption') }}</span>
             <app-chart-actions (export)="exportChart('consumption', $event)" />
           </div>
         </div>
-        <div class="chart-wrap"><canvas #consumptionChart role="img" [attr.aria-label]="t('pelletConsumption')"></canvas></div>
+        <div class="chart-wrap"><canvas #consumptionChart role="img"
+            [attr.aria-label]="t('pelletConsumption')"></canvas></div>
       </article>
 
       <article class="card inventory-card">
@@ -205,7 +205,8 @@
             <app-chart-actions (export)="exportChart('costPerDegree', $event)" />
           </div>
         </div>
-        <div class="chart-wrap"><canvas #costPerDegreeChart role="img" [attr.aria-label]="t('costPerDegree')"></canvas></div>
+        <div class="chart-wrap"><canvas #costPerDegreeChart role="img" [attr.aria-label]="t('costPerDegree')"></canvas>
+        </div>
       </article>
     </div>
     <div class="grid content-grid">
@@ -233,14 +234,15 @@
           </div>
           <div class="card-side">
             @if (tempFit(); as fit) {
-            <span class="pill">{{ fmt(fit.slope, 3) }} {{ t('bagsPerDegree') }}</span>
+            <span class="pill">{{ fmt(fit.slope * this.KG_PER_BAG, 3) }} {{ t('kgPerDegree') }}</span>
             @if (fit.r2 !== null) { <span class="pill">R² {{ fmt(fit.r2, 2) }}</span> }
             }
             <app-chart-actions (export)="exportChart('tempScatter', $event)" />
           </div>
         </div>
         @if (tempPoints().length) {
-        <div class="chart-wrap"><canvas #tempScatterChart role="img" [attr.aria-label]="t('tempScatter')"></canvas></div>
+        <div class="chart-wrap"><canvas #tempScatterChart role="img" [attr.aria-label]="t('tempScatter')"></canvas>
+        </div>
         } @else {
         <div class="empty">{{ t('noScatterData') }}</div>
         }
@@ -275,7 +277,8 @@
             </select>
           </label>
         </div>
-        <div class="chart-wrap"><canvas #normalizedChart role="img" [attr.aria-label]="t('normConsumption')"></canvas></div>
+        <div class="chart-wrap"><canvas #normalizedChart role="img" [attr.aria-label]="t('normConsumption')"></canvas>
+        </div>
       </article>
     </div>
     <div class="grid content-grid">
@@ -293,7 +296,8 @@
           </div>
         </div>
         @if (cumulative().length) {
-        <div class="chart-wrap"><canvas #cumulativeChart role="img" [attr.aria-label]="t('cumulativeTitle')"></canvas></div>
+        <div class="chart-wrap"><canvas #cumulativeChart role="img" [attr.aria-label]="t('cumulativeTitle')"></canvas>
+        </div>
         } @else {
         <div class="empty">{{ t('noCumulativeData') }}</div>
         }

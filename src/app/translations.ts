@@ -14,6 +14,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     seasonGlance: 'Обобщение на сезона',
     performanceTrends: 'Тенденции в работата',
     consumptionCost24: 'Разход на пелети и цена за 24 часа',
+    consumption: 'Разход',
     pelletConsumption: 'Разход на пелети',
     kgDayRecorded: 'кг/ден · отчетени стойности',
     pelletInventory: 'Наличност на пелети',
@@ -24,7 +25,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureHistory: 'История на температурите',
     temperatureHistoryDesc:
       '°C · средни стойности и максимуми на водата / зоните',
-    temperatureVsConsumption: 'Температура спрямо разход',
+    temperatureVsConsumption: 'Разход спрямо температура',
     temperatureVsConsumptionDesc:
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
     tempScatter: 'Разход спрямо външна температура',
@@ -33,6 +34,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     outsideTemperature: 'Външна температура',
     trendLine: 'Тренд',
     bagsPerDegree: 'чувала/°C',
+    kgPerDegree: 'кг/°C',
     noScatterData:
       'Няма дни с едновременно отчетени външна температура и разход.',
     cumulativeTitle: 'Натрупани градусо-дни спрямо натрупани кг',
@@ -47,7 +49,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     consumptionVsWorkDesc:
       'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
     work: 'Работа',
-    dailyHeatingCost: 'Дневна цена на отоплението',
+    dailyHeatingCost: 'Средна дневна цена',
     latestTemperatures: 'Последни температури',
     mostRecentValues: 'Последни отчетени стойности',
     latestBurnerConfig: 'Последна конфигурация на горелката',
@@ -85,7 +87,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     bags: 'чувалa',
     noStock: 'Няма отчетена наличност за този сезон',
     noStockValue: 'Няма отчетена наличност за този сезон.',
-    remaining: 'остават',
+    remaining: 'налични',
     estimated: 'прогнозно',
     autonomy: 'Очаквана автономност · последени три записа',
     autonomyLast: 'Очаквана автономност · последен запис',
@@ -191,7 +193,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     noRefill: 'Няма отчетени зареждания',
     refillIn: 'след {n}',
     refillOverdue: 'просрочено с {n}',
-    refillAvgGap: 'ср. {n} ч. между зарежданията',
+    refillAvgGap: 'средно {n} ч.',
     unitDay: 'д',
     unitHour: 'ч',
     runOutDate: 'Прогнозно свършване',
@@ -243,7 +245,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     costPerDegree: 'Цена за градус отопление',
     costPerDegreeDesc:
       'EUR на 1 °C · дневна цена ÷ работа (средна вътрешна − външна температура)',
-    perDegree: 'EUR/°C',
+    perDegree: 'EUR/1°C/ден',
     normConsumption: 'Нормализиран по температура разход',
     normConsumptionDesc:
       'кг/ден, приведени към една и съща външна температура, за да се сравняват честно настройките на горелката',
@@ -268,7 +270,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     costPerDegree: 'Heating cost per degree',
     costPerDegreeDesc:
       'EUR per 1 °C · daily cost ÷ work (average indoor − outdoor temperature)',
-    perDegree: 'EUR/°C',
+    perDegree: 'EUR/1°C/day',
     refresh: 'Refresh',
     eyebrow: 'Home energy / telemetry',
     appTitle: 'Heating Monitor',
@@ -281,6 +283,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     seasonGlance: 'Season at a glance',
     performanceTrends: 'Performance trends',
     consumptionCost24: 'Consumption and operating cost per 24 hours',
+    consumption: 'Consumption',
     pelletConsumption: 'Pellet consumption',
     kgDayRecorded: 'kg/day · recorded values',
     pelletInventory: 'Pellet inventory',
@@ -301,6 +304,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     outsideTemperature: 'Outside temperature',
     trendLine: 'Trend',
     bagsPerDegree: 'bags/°C',
+    kgPerDegree: 'kg/°C',
     noScatterData:
       'No days have both outside temperature and consumption recorded.',
     cumulativeTitle: 'Cumulative degree-days vs. cumulative kg',
