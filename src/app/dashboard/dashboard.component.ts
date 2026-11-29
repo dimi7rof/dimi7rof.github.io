@@ -132,6 +132,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   normalizedCompareRef?: ElementRef<HTMLCanvasElement>;
   @ViewChild('tempScatterChart')
   tempScatterRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('cumulativeChart')
+  cumulativeRef?: ElementRef<HTMLCanvasElement>;
 
   readonly palette = [
     '#36c5d8',
@@ -291,6 +293,41 @@ export class DashboardComponent implements OnInit, OnDestroy {
       intercept,
       r2: total > 0 ? Math.max(0, 1 - residual / total) : null,
     };
+  });
+
+  /**
+   * Cumulative heating degree-days against cumulative kg for the season.
+   * Each record is one day, so a day contributes max(0, base − outdoor).
+   */
+  cumulative = computed(() => {
+    const base = this.baseTemp();
+    let degreeDays = 0;
+    let kg = 0;
+    const points: {
+      x: number;
+      y: number;
+      kg: number;
+      record: SeasonRecord;
+    }[] = [];
+
+    this.records().forEach((record) => {
+      const temperature = this.outdoorOf(record);
+      const dayKg = record.kg;
+      if (temperature == null || dayKg == null) return;
+      if (!Number.isFinite(temperature) || !Number.isFinite(dayKg)) return;
+      degreeDays += Math.max(0, base - temperature);
+      kg += dayKg;
+      points.push({ x: degreeDays, y: kg, kg: dayKg, record });
+    });
+
+    return points;
+  });
+
+  cumulativeSlope = computed(() => {
+    const points = this.cumulative();
+    if (!points.length) return null;
+    const last = points[points.length - 1];
+    return last.x > 0 ? last.y / last.x : null;
   });
 
   /** Refill = a dated row with bags > 0. Next refill = latest refill + average of the last 3 gaps. */
@@ -614,6 +651,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onBaseTempChange(e: Event) {
     this.baseTemp.set(Number((e.target as HTMLSelectElement).value));
     this.renderNormalizedChart();
+    this.renderCumulativeChart();
     if (this.view() === 'compare') this.renderNormalizedComparisonChart();
   }
 
@@ -1050,6 +1088,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
     this.renderNormalizedChart();
     this.renderTempScatterChart();
+    this.renderCumulativeChart();
   }
 
   private renderNormalizedChart() {
@@ -1268,6 +1307,87 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ...base.scales.y,
             min: 0,
             title: axisTitle(t('bagsPerDay')),
+            ticks: { ...base.scales.y.ticks },
+          },
+        },
+      },
+    });
+  }
+
+  private renderCumulativeChart() {
+    const points = this.cumulative();
+    const ref = this.cumulativeRef;
+    if (!points.length || !ref) {
+      destroyChart(this.charts, 'cumulative');
+      return;
+    }
+
+    const t = (x: string) => this.t(x);
+    const css = this.css;
+    const base = this.chartBase();
+    const axisTitle = (text: string) => ({
+      display: true,
+      text,
+      color: css('--muted'),
+      font: { size: 9 },
+    });
+
+    this.upsert('cumulative', ref, {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: t('cumulativeKg'),
+            data: points.map((point) => ({ x: point.x, y: point.y })),
+            borderColor: css('--green'),
+            backgroundColor: `${css('--green')}20`,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.15,
+            fill: true,
+          },
+        ],
+      },
+      options: {
+        ...base,
+        interaction: { mode: 'nearest', intersect: false },
+        plugins: {
+          ...base.plugins,
+          legend: { display: false },
+          tooltip: {
+            ...base.plugins.tooltip,
+            callbacks: {
+              title: (items: any[]) => {
+                const item = items[0];
+                return item
+                  ? (points[item.dataIndex]?.record.dateLabel ?? '')
+                  : '';
+              },
+              label: (context: any) =>
+                context.parsed.y == null
+                  ? ''
+                  : `${t('cumulativeKg')}: ${this.fmt(context.parsed.y, 0)} kg`,
+              afterLabel: (context: any) => {
+                const point = points[context.dataIndex];
+                if (!point) return '';
+                return `${this.fmt(point.x, 1)} ${t('degreeDays')} · ${this.fmt(point.kg, 1)} kg/${t('perDay')}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            title: axisTitle(t('degreeDays')),
+            grid: { display: false },
+            ticks: { color: css('--muted'), font: { size: 9 } },
+            border: { color: css('--border') },
+          },
+          y: {
+            ...base.scales.y,
+            min: 0,
+            title: axisTitle('kg'),
             ticks: { ...base.scales.y.ticks },
           },
         },

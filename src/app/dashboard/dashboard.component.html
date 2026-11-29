@@ -278,6 +278,27 @@
         <div class="chart-wrap"><canvas #normalizedChart role="img" [attr.aria-label]="t('normConsumption')"></canvas></div>
       </article>
     </div>
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">{{ t('cumulativeTitle') }}</div>
+            <div class="card-subtitle">{{ t('cumulativeDesc') }}</div>
+          </div>
+          <div class="card-side">
+            @if (cumulativeSlope() !== null) {
+            <span class="pill">{{ fmt(cumulativeSlope(), 2) }} {{ t('kgPerDegreeDay') }}</span>
+            }
+            <app-chart-actions (export)="exportChart('cumulative', $event)" />
+          </div>
+        </div>
+        @if (cumulative().length) {
+        <div class="chart-wrap"><canvas #cumulativeChart role="img" [attr.aria-label]="t('cumulativeTitle')"></canvas></div>
+        } @else {
+        <div class="empty">{{ t('noCumulativeData') }}</div>
+        }
+      </article>
+    </div>
 
     <div class="section-head">
       <div>

@@ -35,6 +35,14 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     bagsPerDegree: 'чувала/°C',
     noScatterData:
       'Няма дни с едновременно отчетени външна температура и разход.',
+    cumulativeTitle: 'Натрупани градусо-дни спрямо натрупани кг',
+    cumulativeDesc:
+      'Наклонът показва реалния разход кг на градусо-ден; промяна в наклона издава промяна в ефективността.',
+    cumulativeKg: 'Натрупани кг',
+    degreeDays: 'Градусо-дни',
+    kgPerDegreeDay: 'кг/градусо-ден',
+    noCumulativeData:
+      'Няма достатъчно дни с едновременно отчетени температура и разход.',
     consumptionVsWork: 'Разход на пелети срещу работа',
     consumptionVsWorkDesc:
       'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
@@ -295,6 +303,14 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     bagsPerDegree: 'bags/°C',
     noScatterData:
       'No days have both outside temperature and consumption recorded.',
+    cumulativeTitle: 'Cumulative degree-days vs. cumulative kg',
+    cumulativeDesc:
+      'The slope is the real kg per degree-day; a change in slope reveals a change in efficiency.',
+    cumulativeKg: 'Cumulative kg',
+    degreeDays: 'Degree-days',
+    kgPerDegreeDay: 'kg/degree-day',
+    noCumulativeData:
+      'Not enough days with both temperature and consumption recorded.',
     consumptionVsWork: 'Consumption vs. work',
     consumptionVsWorkDesc:
       'Consumed bags/day vs. work: (F1 max + F2 max)/2 − outdoor web avg (°C) per day',
