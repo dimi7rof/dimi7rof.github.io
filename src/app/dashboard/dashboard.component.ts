@@ -1485,10 +1485,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.upsert('rolling', ref, {
       type: 'line',
       data: {
+        labels: points.map((point) => point.record.dateLabel),
         datasets: [
           {
             label: t('kgPerDegreeDay'),
-            data: points.map((point) => ({ x: point.x, y: point.y })),
+            data: points.map((point) => point.y),
             borderColor: css('--cyan'),
             backgroundColor: `${css('--cyan')}20`,
             borderWidth: 2,
@@ -1528,16 +1529,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
         },
         scales: {
           x: {
-            type: 'time',
-            time: { unit: 'day', tooltipFormat: 'dd MMM yyyy' },
+            ...base.scales.x,
             title: axisTitle(t('thDate')),
             grid: { display: false },
-            ticks: {
-              ...base.scales.x.ticks,
-              color: css('--muted'),
-              source: 'data',
-            },
-            border: { color: css('--border') },
           },
           y: {
             ...base.scales.y,
