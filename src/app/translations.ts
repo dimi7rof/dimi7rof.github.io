@@ -22,6 +22,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     liveSheetValue: 'Склад',
     temperatureTelemetry: 'Температурна телеметрия',
     tempTelemetryDesc: 'Измервания от метеостанцията и ESP32 за избрания сезон',
+    degreeDaySectionTitle: 'Ефективност по градусо-дни',
+    degreeDaySectionDesc:
+      'Наклонът и плъзгащият се разход показват кг на градусо-ден при избраната базова температура.',
     temperatureHistory: 'История на температурите',
     temperatureHistoryDesc:
       '°C · средни стойности и максимуми на водата / зоните',
@@ -299,6 +302,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureTelemetry: 'Temperature telemetry',
     tempTelemetryDesc:
       'Weather station and ESP32 measurements from the selected season',
+    degreeDaySectionTitle: 'Degree-day efficiency',
+    degreeDaySectionDesc:
+      'The cumulative slope and rolling ratio show kg per degree-day at the selected base temperature.',
     temperatureHistory: 'Temperature history',
     temperatureHistoryDesc: '°C · average readings and water / zone maxima',
 

@@ -248,6 +248,21 @@
         }
       </article>
     </div>
+    <div class="section-head">
+      <div>
+        <h2>{{ t('degreeDaySectionTitle') }}</h2>
+        <p>{{ t('degreeDaySectionDesc') }}</p>
+      </div>
+      <div class="section-controls">
+        <span>{{ t('baseTemp') }}</span>
+        <div class="period-range" role="group" [attr.aria-label]="t('baseTemp')">
+          @for (v of baseTempOptions; track v) {
+          <button type="button" class="period-range-btn" [class.active]="baseTemp() === v"
+            [attr.aria-pressed]="baseTemp() === v" (click)="setBaseTemp(v)">{{ v }}°C</button>
+          }
+        </div>
+      </div>
+    </div>
     <div class="grid content-grid">
       <article class="card chart-card">
         <div class="card-head">
@@ -260,15 +275,6 @@
           </div>
         </div>
         <div class="norm-controls">
-          <div class="norm-control">
-            <span>{{ t('baseTemp') }}</span>
-            <div class="period-range" role="group" [attr.aria-label]="t('baseTemp')">
-              @for (v of baseTempOptions; track v) {
-              <button type="button" class="period-range-btn" [class.active]="baseTemp() === v"
-                [attr.aria-pressed]="baseTemp() === v" (click)="setBaseTemp(v)">{{ v }}°C</button>
-              }
-            </div>
-          </div>
           <div class="norm-control">
             <span>{{ t('refTemp') }}</span>
             <div class="period-range" role="group" [attr.aria-label]="t('refTemp')">
