@@ -716,8 +716,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onSeasonChange(e: Event) {
     this.loadSeason((e.target as HTMLSelectElement).value);
   }
-  onBaseTempChange(e: Event) {
-    this.baseTemp.set(Number((e.target as HTMLSelectElement).value));
+  setBaseTemp(temp: number) {
+    this.baseTemp.set(temp);
     this.renderNormalizedChart();
     this.renderCumulativeChart();
     this.renderRollingChart();
@@ -730,8 +730,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     setTimeout(() => this.renderRollingChart());
   }
 
-  onRefTempChange(e: Event) {
-    this.refTemp.set(Number((e.target as HTMLSelectElement).value));
+  setRefTemp(temp: number) {
+    this.refTemp.set(temp);
     this.renderNormalizedChart();
     if (this.view() === 'compare') this.renderNormalizedComparisonChart();
   }

@@ -260,22 +260,24 @@
           </div>
         </div>
         <div class="norm-controls">
-          <label for="baseTempSelect">
+          <div class="norm-control">
             <span>{{ t('baseTemp') }}</span>
-            <select id="baseTempSelect" (change)="onBaseTempChange($event)">
+            <div class="period-range" role="group" [attr.aria-label]="t('baseTemp')">
               @for (v of baseTempOptions; track v) {
-              <option [value]="v" [selected]="v === baseTemp()">{{ v }}°C</option>
+              <button type="button" class="period-range-btn" [class.active]="baseTemp() === v"
+                [attr.aria-pressed]="baseTemp() === v" (click)="setBaseTemp(v)">{{ v }}°C</button>
               }
-            </select>
-          </label>
-          <label for="refTempSelect">
+            </div>
+          </div>
+          <div class="norm-control">
             <span>{{ t('refTemp') }}</span>
-            <select id="refTempSelect" (change)="onRefTempChange($event)">
+            <div class="period-range" role="group" [attr.aria-label]="t('refTemp')">
               @for (v of refTempOptions; track v) {
-              <option [value]="v" [selected]="v === refTemp()">{{ v }}°C</option>
+              <button type="button" class="period-range-btn" [class.active]="refTemp() === v"
+                [attr.aria-pressed]="refTemp() === v" (click)="setRefTemp(v)">{{ v }}°C</button>
               }
-            </select>
-          </label>
+            </div>
+          </div>
         </div>
         <div class="chart-wrap"><canvas #normalizedChart role="img" [attr.aria-label]="t('normConsumption')"></canvas>
         </div>
@@ -551,6 +553,6 @@
     </article>
   </section>
 
-  <footer class="footer">{{ t('authors') }} Claude, ChatGPT, DeepSeek {{ t('and') }} <a routerLink="/cv-blue"
-      class="no-link">Todor</a></footer>
+  <footer class="footer">{{ t('authors') }} Claude, ChatGPT, DeepSeek, Big Pickle {{ t('and') }} <a
+      routerLink="/cv-blue" class="no-link">Todor</a></footer>
 </main>
