@@ -71,66 +71,57 @@
   <article class="card chart-card clim-panel">
     <div class="card-head">
       <div>
-        <div class="card-title">{{ t('hotWaterPeaks') }}</div>
-        <div class="card-subtitle">{{ t('hotWaterPeaksDesc') }}</div>
+        <div class="card-title">{{ t('waterIntervalsTitle') }}</div>
+        <div class="card-subtitle">{{ t('waterIntervalsDesc') }}</div>
       </div>
 
       <div class="card-side">
         <div class="clim-peak-count">
-          {{ hotWaterPeaks().length }} {{ t('peaks') }}
+          {{ waterIntervals().length }} {{ t('intervals') }}
         </div>
-        <button type="button" class="chart-btn" (click)="exportPeaksCsv()" [title]="t('exportCsv')">CSV</button>
+        <button type="button" class="chart-btn" (click)="exportIntervalsCsv()" [title]="t('exportCsv')">CSV</button>
       </div>
     </div>
 
-    @if (peakStats(); as stats) {
-    <div class="peak-stats">
-      <div class="peak-stat">
-        <span>{{ t('averageInterval') }}</span>
-        <b>{{ formatInterval(stats.average) }}</b>
-      </div>
-      <div class="peak-stat">
-        <span>{{ t('longestInterval') }}</span>
-        <b>{{ formatInterval(stats.longest) }}</b>
-      </div>
-      <div class="peak-stat">
-        <span>{{ t('shortestInterval') }}</span>
-        <b>{{ formatInterval(stats.shortest) }}</b>
-      </div>
-      <div class="peak-stat">
-        <span>{{ t('lastPeak') }}</span>
-        <b>{{ formatPeakDate(stats.last.t) }}</b>
-      </div>
-      <div class="peak-stat">
-        <span>{{ t('avgPeakTemp') }}</span>
-        <b>{{ stats.averageTemperature.toFixed(1) }}°C</b>
-      </div>
-    </div>
-
-    <div class="clim-peak-table-wrap">
-      <table class="clim-peak-table">
+    @if (waterIntervals().length) {
+    <div class="clim-interval-table-wrap">
+      <table class="clim-interval-table">
         <thead>
           <tr>
             <th>{{ t('thPeak') }}</th>
-            <th>{{ t('thDate') }}</th>
-            <th>{{ t('thTemperature') }}</th>
+            <th>{{ t('thType') }}</th>
+            <th>{{ t('thStart') }}</th>
+            <th>{{ t('thEnd') }}</th>
             <th>{{ t('thInterval') }}</th>
+            <th>{{ t('thColdWater') }}</th>
+            <th>{{ t('thHotWater') }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (peak of hotWaterPeaks(); track peak.t; let i = $index) {
+          @for (interval of waterIntervals(); track interval.from.t; let i = $index) {
           <tr>
             <td>{{ i + 1 }}</td>
-            <td>{{ formatPeakDate(peak.t) }}</td>
-            <td>{{ peak.temperature.toFixed(1) }}°C</td>
-            <td>{{ formatInterval(peak.intervalMs) }}</td>
+            <td>
+              <span class="interval-type" [class.burning]="interval.type === 'burning'"
+                [class.cooling]="interval.type === 'cooling'">
+                {{ t(interval.type) }}
+              </span>
+            </td>
+            <td>{{ formatIntervalDate(interval.from.t) }}</td>
+            <td>{{ formatIntervalDate(interval.to.t) }}</td>
+            <td>{{ formatInterval(interval.durationMs) }}</td>
+            <td>
+              {{ formatTemps(interval.from.cold, interval.to.cold) }}
+              <small>{{ interval.coldChange > 0 ? '+' : '' }}{{ interval.coldChange.toFixed(1) }}°C</small>
+            </td>
+            <td>{{ formatTemps(interval.from.hot, interval.to.hot) }}</td>
           </tr>
           }
         </tbody>
       </table>
     </div>
     } @else {
-    <div class="empty">{{ t('noPeaksFound') }}</div>
+    <div class="empty">{{ t('noIntervalsFound') }}</div>
     }
   </article>
 

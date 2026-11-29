@@ -62,9 +62,16 @@ const SENSORS: Sensor[] = [
 const colorOf = (key: SensorKey) => SENSORS.find((s) => s.key === key)!.color;
 
 const HOUR = 3_600_000;
-const PEAK_MIN = 45;
-const PEAK_DROP = 7;
-const PEAK_RESET = 45;
+/** Cold-water swings smaller than this are noise and are merged into the outer interval. */
+const COLD_CHANGE_MIN = 4;
+
+interface WaterInterval {
+  type: 'burning' | 'cooling';
+  from: ClimatePoint;
+  to: ClimatePoint;
+  durationMs: number;
+  coldChange: number;
+}
 
 /** Coerce an API cell to a finite number, treating empty strings as missing. */
 function num(value: unknown): number | null {
@@ -503,162 +510,127 @@ export class ClimateComponent implements OnInit, OnDestroy {
     else exportChartPng(chart, `climate-${key}`);
   }
 
-  exportPeaksCsv() {
-    const peaks = this.hotWaterPeaks();
-    if (!peaks.length) return;
+  exportIntervalsCsv() {
+    const intervals = this.waterIntervals();
+    if (!intervals.length) return;
     downloadCsv(
       [
         [
           this.t('thPeak'),
-          this.t('thDate'),
-          this.t('thTemperature'),
+          this.t('thType'),
+          this.t('thStart'),
+          this.t('thEnd'),
           this.t('thInterval'),
+          this.t('thColdWater'),
+          this.t('thHotWater'),
         ],
-        ...peaks.map((peak, index) => [
+        ...intervals.map((interval, index) => [
           index + 1,
-          new Date(peak.t).toISOString(),
-          peak.temperature.toFixed(1),
-          this.formatInterval(peak.intervalMs),
+          this.t(interval.type),
+          new Date(interval.from.t).toISOString(),
+          new Date(interval.to.t).toISOString(),
+          this.formatInterval(interval.durationMs),
+          this.formatTemps(interval.from.cold, interval.to.cold),
+          this.formatTemps(interval.from.hot, interval.to.hot),
         ]),
       ],
-      'heating-peaks.csv',
+      'water-intervals.csv',
     );
   }
 
-  readonly hotWaterPeaks = computed(() => {
-    const points = this.windowPoints();
+  /**
+   * Burning / cooling intervals from the cold-water trend. A reversal is only
+   * accepted after a COLD_CHANGE_MIN swing, so smaller wobbles stay inside the
+   * surrounding interval instead of creating extra rows.
+   */
+  readonly waterIntervals = computed<WaterInterval[]>(() => {
+    const points = this.windowPoints().filter(
+      (point): point is ClimatePoint & { cold: number } =>
+        point.cold != null && Number.isFinite(point.cold),
+    );
+    if (points.length < 2) return [];
 
-    const peaks: {
-      t: number;
-      temperature: number;
-      intervalMs: number | null;
-    }[] = [];
+    const intervals: WaterInterval[] = [];
+    let direction: -1 | 0 | 1 = 0;
+    let start = 0;
+    let extreme = 0;
+    let min = 0;
+    let max = 0;
 
-    // A gap larger than a few sampling intervals means the sensor was offline;
-    // don't let a missing stretch confirm a peak.
-    const intervals = points
-      .slice(1)
-      .map((point, index) => point.t - points[index].t)
-      .filter((value) => value > 0)
-      .sort((a, b) => a - b);
-    const median = intervals.length
-      ? intervals[Math.floor(intervals.length / 2)]
-      : 5 * 60_000;
-    const maxGap = Math.max(median * 3, 15 * 60_000);
-
-    let candidate: { t: number; temperature: number } | null = null;
-    let previousTemperature: number | null = null;
-    let lastTimestamp: number | null = null;
-    let waitingForLow = false;
-
-    for (const point of points) {
-      const temperature = point.hot;
-
-      if (temperature === null) {
-        previousTemperature = null;
-        continue;
-      }
-
-      if (lastTimestamp !== null && point.t - lastTimestamp > maxGap) {
-        candidate = null;
-        previousTemperature = null;
-        waitingForLow = false;
-      }
-      lastTimestamp = point.t;
-
-      // After a confirmed peak, wait for the cycle to cool down before
-      // accepting another candidate. Otherwise every reading during the
-      // cooldown above 45 °C becomes a fake peak.
-      if (waitingForLow) {
-        if (temperature <= PEAK_RESET) waitingForLow = false;
-        previousTemperature = temperature;
-        continue;
-      }
-
-      if (candidate === null) {
-        if (temperature > PEAK_MIN) {
-          candidate = { t: point.t, temperature };
-        }
-        previousTemperature = temperature;
-        continue;
-      }
-
-      // A new higher temperature becomes the peak candidate.
-      if (temperature > candidate.temperature) {
-        candidate = { t: point.t, temperature };
-      }
-
-      // Confirm only after a drop of at least 7 °C from the candidate.
-      if (
-        previousTemperature !== null &&
-        temperature < previousTemperature &&
-        temperature <= candidate.temperature - PEAK_DROP
-      ) {
-        const previousPeak = peaks.at(-1);
-        peaks.push({
-          ...candidate,
-          intervalMs: previousPeak ? candidate.t - previousPeak.t : null,
-        });
-        candidate = null;
-        waitingForLow = true;
-      }
-
-      previousTemperature = temperature;
-    }
-
-    return peaks;
-  });
-
-  readonly averagePeakInterval = computed(() => {
-    const peaks = this.hotWaterPeaks();
-    const points = this.windowPoints();
-
-    if (peaks.length < 2) return null;
-
-    const intervals: number[] = [];
-
-    for (let index = 1; index < peaks.length; index++) {
-      const previous = peaks[index - 1];
-      const current = peaks[index];
-
-      // Check whether hot water dropped below 30°C between these two peaks.
-      const droppedBelow30 = points.some(
-        (point) =>
-          point.t > previous.t &&
-          point.t < current.t &&
-          point.hot !== null &&
-          point.hot < 30,
-      );
-
-      if (!droppedBelow30) {
-        intervals.push(current.t - previous.t);
-      }
-    }
-
-    if (!intervals.length) return null;
-
-    return intervals.reduce((sum, ms) => sum + ms, 0) / intervals.length;
-  });
-
-  readonly peakStats = computed(() => {
-    const peaks = this.hotWaterPeaks();
-    if (!peaks.length) return null;
-    const intervals = peaks
-      .map((peak) => peak.intervalMs)
-      .filter((value): value is number => value !== null);
-    return {
-      count: peaks.length,
-      average: this.averagePeakInterval(),
-      longest: intervals.length ? Math.max(...intervals) : null,
-      shortest: intervals.length ? Math.min(...intervals) : null,
-      last: peaks[peaks.length - 1],
-      averageTemperature:
-        peaks.reduce((sum, peak) => sum + peak.temperature, 0) / peaks.length,
+    const add = (type: 'burning' | 'cooling') => {
+      const from = points[start];
+      const to = points[extreme];
+      intervals.push({
+        type,
+        from,
+        to,
+        durationMs: to.t - from.t,
+        coldChange: to.cold - from.cold,
+      });
     };
+
+    for (let i = 1; i < points.length; i++) {
+      const cold = points[i].cold;
+
+      if (direction === 0) {
+        if (cold < points[min].cold) min = i;
+        if (cold > points[max].cold) max = i;
+        if (points[max].cold - points[min].cold >= COLD_CHANGE_MIN) {
+          direction = max < min ? -1 : 1;
+          start = direction === 1 ? min : max;
+          extreme = direction === 1 ? max : min;
+        }
+        continue;
+      }
+
+      if (direction === 1) {
+        if (cold > points[extreme].cold) {
+          extreme = i;
+          continue;
+        }
+        if (points[extreme].cold - cold >= COLD_CHANGE_MIN) {
+          add('burning');
+          direction = -1;
+          start = extreme;
+          extreme = i;
+        }
+      } else {
+        if (cold < points[extreme].cold) {
+          extreme = i;
+          continue;
+        }
+        if (cold - points[extreme].cold >= COLD_CHANGE_MIN) {
+          add('cooling');
+          direction = 1;
+          start = extreme;
+          extreme = i;
+        }
+      }
+    }
+
+    if (
+      direction !== 0 &&
+      Math.abs(points[extreme].cold - points[start].cold) >= COLD_CHANGE_MIN
+    ) {
+      add(direction === 1 ? 'burning' : 'cooling');
+    }
+
+    return intervals;
   });
 
-  formatPeakDate(t: number): string {
-    return new Date(t).toLocaleString(this.locale());
+  formatIntervalDate(t: number): string {
+    return new Date(t).toLocaleString(this.locale(), {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  formatTemps(from: number | null, to: number | null): string {
+    const one = (value: number | null) =>
+      value === null || !Number.isFinite(value) ? '–' : `${value.toFixed(1)}°C`;
+    return `${one(from)} → ${one(to)}`;
   }
 
   formatInterval(ms: number | null): string {
