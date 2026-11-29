@@ -1,6 +1,6 @@
 <div class="clim-top">
   <p class="clim-stamp"><i class="clim-dot" [class.stale]="stale()"></i><span>{{ stamp() }}</span></p>
-  <div class="clim-range" role="group">
+  <div class="clim-range" role="group" [attr.aria-label]="t('climateRange')">
     @for (h of ranges; track h) {
     <button type="button" class="clim-range-btn" [class.active]="hours() === h" [attr.aria-pressed]="hours() === h"
       [title]="rangeTitle(h)" (click)="setHours(h)">{{ h }}h</button>
@@ -8,8 +8,12 @@
   </div>
 </div>
 
-@if (error()) { <div class="error" role="alert">{{ error() }}</div> }
-@if (loading()) { <div class="loading">{{ t('loadingClimate') }}</div> }
+@if (error()) {
+<div class="error" role="alert">
+  <span>{{ error() }}</span>
+  <button type="button" class="link-btn" (click)="refresh()">{{ t('retry') }}</button>
+</div>
+}
 
 <div class="section-head">
   <div>
@@ -17,18 +21,23 @@
     <p>{{ t('climateLatestHint') }}</p>
   </div>
 </div>
+
+@if (loading() && !points().length) {
+<app-skeleton [count]="8" [height]="96" />
+} @else {
 <div class="grid clim-grid">
   @for (tile of tiles(); track tile.key) {
   <article class="card clim-tile" [style.--c]="tile.color">
     <div class="clim-label"><i></i>{{ t(tile.label) }}</div>
     <div class="clim-value">
-      @if (tile.latestText === null) { n/a } @else { {{ tile.latestText }}<small>{{ tile.unit }}</small> }
+      @if (tile.latestText === null) { {{ t('notAvailable') }} } @else { {{ tile.latestText }}<small>{{ tile.unit }}</small> }
     </div>
     <div class="clim-bar">@if (tile.pos !== null) { <b [style.left.%]="tile.pos * 100"></b> }</div>
     <div class="clim-ends"><span>{{ tile.minText }}</span><span>{{ tile.maxText }}</span></div>
   </article>
   }
 </div>
+}
 
 @if (!loading() && !error() && !points().length) {
 <article class="card chart-card">
@@ -36,16 +45,27 @@
 </article>
 }
 
-<div [class.hidden]="!points().length">
+@if (!loading() && !error() && points().length && !windowPoints().length) {
+<article class="card chart-card">
+  <div class="empty">{{ t('climateNoRangeData') }}</div>
+</article>
+}
+
+<div [class.hidden]="!windowPoints().length">
+  <p class="chart-hint">{{ t('chartZoomHint') }}</p>
+
   <article class="card chart-card clim-panel">
     <div class="card-head">
       <div class="card-title">{{ t('climateWater') }}</div>
-      <ul class="clim-legend">
-        <li [style.--c]="colors.hot"><i></i>{{ t('hotWater') }}</li>
-        <li [style.--c]="colors.cold"><i></i>{{ t('coldWater') }}</li>
-      </ul>
+      <div class="card-side">
+        <ul class="clim-legend">
+          <li [style.--c]="colors.hot"><i></i>{{ t('hotWater') }}</li>
+          <li [style.--c]="colors.cold"><i></i>{{ t('coldWater') }}</li>
+        </ul>
+        <app-chart-actions (export)="exportChart('water', $event)" />
+      </div>
     </div>
-    <div class="chart-wrap"><canvas #waterChart></canvas></div>
+    <div class="chart-wrap"><canvas #waterChart role="img" [attr.aria-label]="t('climateWater')"></canvas></div>
   </article>
 
   <article class="card chart-card clim-panel">
@@ -55,23 +75,53 @@
         <div class="card-subtitle">{{ t('hotWaterPeaksDesc') }}</div>
       </div>
 
-      <div class="clim-peak-count">
-        {{ hotWaterPeaks().length }} {{ t('peaks') }}
-        <span>
-          · {{ t('averageInterval') }}:
-          {{ formatInterval(averagePeakInterval()) }}
-        </span>
+      <div class="card-side">
+        <div class="clim-peak-count">
+          {{ hotWaterPeaks().length }} {{ t('peaks') }}
+        </div>
+        <button type="button" class="chart-btn" (click)="exportPeaksCsv()" [title]="t('exportCsv')">CSV</button>
       </div>
     </div>
 
-    @if (hotWaterPeaks().length) {
+    @if (peakStats(); as stats) {
+    <div class="peak-stats">
+      <div class="peak-stat">
+        <span>{{ t('averageInterval') }}</span>
+        <b>{{ formatInterval(stats.average) }}</b>
+      </div>
+      <div class="peak-stat">
+        <span>{{ t('longestInterval') }}</span>
+        <b>{{ formatInterval(stats.longest) }}</b>
+      </div>
+      <div class="peak-stat">
+        <span>{{ t('shortestInterval') }}</span>
+        <b>{{ formatInterval(stats.shortest) }}</b>
+      </div>
+      <div class="peak-stat">
+        <span>{{ t('lastPeak') }}</span>
+        <b>{{ formatPeakDate(stats.last.t) }}</b>
+      </div>
+      <div class="peak-stat">
+        <span>{{ t('avgPeakTemp') }}</span>
+        <b>{{ stats.averageTemperature.toFixed(1) }}°C</b>
+      </div>
+    </div>
+
     <div class="clim-peak-table-wrap">
       <table class="clim-peak-table">
+        <thead>
+          <tr>
+            <th>{{ t('thPeak') }}</th>
+            <th>{{ t('thDate') }}</th>
+            <th>{{ t('thTemperature') }}</th>
+            <th>{{ t('thInterval') }}</th>
+          </tr>
+        </thead>
         <tbody>
           @for (peak of hotWaterPeaks(); track peak.t; let i = $index) {
           <tr>
             <td>{{ i + 1 }}</td>
-            <td>{{ peak.t | date:'dd.MM.yyyy HH:mm' }}</td>
+            <td>{{ formatPeakDate(peak.t) }}</td>
             <td>{{ peak.temperature.toFixed(1) }}°C</td>
             <td>{{ formatInterval(peak.intervalMs) }}</td>
           </tr>
@@ -87,30 +137,39 @@
   <article class="card chart-card clim-panel">
     <div class="card-head">
       <div class="card-title">{{ t('climateFloors') }}</div>
-      <ul class="clim-legend">
-        <li [style.--c]="colors.floor0"><i></i>{{ t('floor0') }}</li>
-        <li [style.--c]="colors.floor1"><i></i>{{ t('floor1') }}</li>
-        <li [style.--c]="colors.floor2"><i></i>{{ t('floor2') }}</li>
-      </ul>
+      <div class="card-side">
+        <ul class="clim-legend">
+          <li [style.--c]="colors.floor0"><i></i>{{ t('floor0') }}</li>
+          <li [style.--c]="colors.floor1"><i></i>{{ t('floor1') }}</li>
+          <li [style.--c]="colors.floor2"><i></i>{{ t('floor2') }}</li>
+        </ul>
+        <app-chart-actions (export)="exportChart('floors', $event)" />
+      </div>
     </div>
-    <div class="chart-wrap"><canvas #floorChart></canvas></div>
+    <div class="chart-wrap"><canvas #floorChart role="img" [attr.aria-label]="t('climateFloors')"></canvas></div>
   </article>
 
   <article class="card chart-card clim-panel">
     <div class="card-head">
       <div class="card-title">{{ t('climateOutside') }}</div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('outside', $event)" />
+      </div>
     </div>
-    <div class="chart-wrap"><canvas #outChart></canvas></div>
+    <div class="chart-wrap"><canvas #outChart role="img" [attr.aria-label]="t('climateOutside')"></canvas></div>
   </article>
 
   <article class="card chart-card clim-panel">
     <div class="card-head">
       <div class="card-title">{{ t('climateAtm') }}</div>
-      <ul class="clim-legend">
-        <li [style.--c]="colors.humidity"><i></i>{{ t('humidityLeft') }}</li>
-        <li [style.--c]="colors.pressure"><i></i>{{ t('pressureRight') }}</li>
-      </ul>
+      <div class="card-side">
+        <ul class="clim-legend">
+          <li [style.--c]="colors.humidity"><i></i>{{ t('humidityLeft') }}</li>
+          <li [style.--c]="colors.pressure"><i></i>{{ t('pressureRight') }}</li>
+        </ul>
+        <app-chart-actions (export)="exportChart('atmosphere', $event)" />
+      </div>
     </div>
-    <div class="chart-wrap"><canvas #atmChart></canvas></div>
+    <div class="chart-wrap"><canvas #atmChart role="img" [attr.aria-label]="t('climateAtm')"></canvas></div>
   </article>
 </div>

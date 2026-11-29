@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   OnInit,
@@ -11,11 +12,22 @@ import {
 } from '@angular/core';
 import { Chart, registerables } from 'chart.js';
 import 'chartjs-adapter-date-fns';
+import { Subscription, finalize, timeout } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { I18nService } from '../services/i18n.service';
 import { ClimatePoint } from '../models';
 import { PelletApiService } from '../services/pellet-api.service';
-import { finalize, timeout } from 'rxjs';
-import { DatePipe } from '@angular/common';
+import { SkeletonComponent } from '../shared/skeleton.component';
+import { ChartActionsComponent } from '../shared/chart-actions.component';
+import {
+  ChartFormat,
+  ChartStore,
+  destroyAllCharts,
+  downloadCsv,
+  exportChartCsv,
+  exportChartPng,
+  upsertChart,
+} from '../shared/chart.utils';
 
 Chart.register(...registerables);
 
@@ -50,16 +62,26 @@ const SENSORS: Sensor[] = [
 const colorOf = (key: SensorKey) => SENSORS.find((s) => s.key === key)!.color;
 
 const HOUR = 3_600_000;
-const REFRESH_MS = 5 * 60_000;
+const PEAK_MIN = 45;
+const PEAK_DROP = 7;
+const PEAK_RESET = 45;
+
+/** Coerce an API cell to a finite number, treating empty strings as missing. */
+function num(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 @Component({
   selector: 'app-climate',
-  imports: [DatePipe],
+  imports: [SkeletonComponent, ChartActionsComponent],
   standalone: true,
   templateUrl: './climate.component.html',
 })
 export class ClimateComponent implements OnInit, OnDestroy {
   private api = inject(PelletApiService);
+  private destroyRef = inject(DestroyRef);
   readonly i18n = inject(I18nService);
 
   @ViewChild('waterChart', { static: true })
@@ -88,21 +110,26 @@ export class ClimateComponent implements OnInit, OnDestroy {
   loading = signal(true);
   refreshing = signal(false);
   error = signal('');
+  lastSuccessAt = signal(0);
   private now = signal(Date.now());
-  private charts: Chart[] = [];
+  private charts: ChartStore = {};
   private timers: ReturnType<typeof setInterval>[] = [];
+  private subscription?: Subscription;
+  private requestId = 0;
+  private pendingRender = false;
 
-  /** Points inside the selected range, measured back from the newest reading. */
+  /** Points inside the selected range, measured back from now (not from the newest reading). */
   windowPoints = computed(() => {
     const all = this.points();
     if (!all.length) return [];
-    const cutoff = all[all.length - 1].t - this.hours() * HOUR;
-    return all.filter((p) => p.t >= cutoff);
+    const cutoff = Date.now() - this.hours() * HOUR;
+    return all.filter((point) => point.t >= cutoff);
   });
 
   stale = computed(() => {
     const all = this.points();
-    return all.length ? this.now() - all[all.length - 1].t > HOUR : false;
+    if (!all.length) return true;
+    return this.now() - all[all.length - 1].t > HOUR;
   });
 
   stamp = computed(() => {
@@ -117,14 +144,18 @@ export class ClimateComponent implements OnInit, OnDestroy {
     const all = this.points();
     const last = all.length ? all[all.length - 1] : null;
     const win = this.windowPoints();
-    return SENSORS.map((s) => {
-      const latest = last ? last[s.key] : null;
-      const vals = win
-        .map((p) => p[s.key])
-        .filter((v): v is number => v !== null);
-      const min = vals.length ? Math.min(...vals) : null;
-      const max = vals.length ? Math.max(...vals) : null;
-      const f = (v: number | null) => (v === null ? '–' : v.toFixed(s.dec));
+    return SENSORS.map((sensor) => {
+      const latest = last ? last[sensor.key] : null;
+      const values = win
+        .map((point) => point[sensor.key])
+        .filter(
+          (value): value is number =>
+            typeof value === 'number' && Number.isFinite(value),
+        );
+      const min = values.length ? Math.min(...values) : null;
+      const max = values.length ? Math.max(...values) : null;
+      const format = (value: number | null) =>
+        value === null ? '–' : value.toFixed(sensor.dec);
       let pos: number | null = null;
       if (latest !== null && min !== null && max !== null) {
         pos =
@@ -133,14 +164,14 @@ export class ClimateComponent implements OnInit, OnDestroy {
             : 0.5;
       }
       return {
-        key: s.key,
-        label: s.label,
-        color: s.color,
-        unit: s.unit,
+        key: sensor.key,
+        label: sensor.label,
+        color: sensor.color,
+        unit: sensor.unit,
         pos,
-        latestText: latest === null ? null : f(latest),
-        minText: f(min),
-        maxText: f(max),
+        latestText: latest === null ? null : format(latest),
+        minText: format(min),
+        maxText: format(max),
       };
     });
   });
@@ -153,24 +184,34 @@ export class ClimateComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.load();
     this.timers.push(setInterval(() => this.now.set(Date.now()), 30_000));
-    //this.timers.push(setInterval(() => this.load(), REFRESH_MS));
   }
 
   ngOnDestroy(): void {
     this.timers.forEach(clearInterval);
+    this.subscription?.unsubscribe();
     this.destroyCharts();
   }
 
   t = (key: string) => this.i18n.t(key);
-  setHours(h: number) {
-    this.hours.set(h);
+  setHours(hours: number) {
+    this.hours.set(hours);
+    // The chart wrapper is display:none while the range has no readings, so the
+    // canvas only becomes measurable after the DOM has updated.
+    setTimeout(() => this.redraw());
   }
-  rangeTitle(h: number) {
-    return this.t('lastHours').replace('{n}', String(h));
+  rangeTitle(hours: number) {
+    return this.t('lastHours').replace('{n}', String(hours));
   }
   refresh() {
+    if (this.refreshing()) return;
     this.refreshing.set(true);
     this.load();
+  }
+
+  /** Called by the dashboard when the climate tab becomes visible again. */
+  redraw() {
+    this.pendingRender = false;
+    this.render();
   }
 
   private locale() {
@@ -178,56 +219,64 @@ export class ClimateComponent implements OnInit, OnDestroy {
   }
 
   private ago(ms: number): string {
-    const m = Math.round(ms / 60000);
-    if (m < 1) return this.t('agoNow');
-    if (m < 60) return this.t('agoMin').replace('{n}', String(m));
-    const h = Math.floor(m / 60);
-    return h < 48
-      ? this.t('agoHour').replace('{n}', String(h))
-      : this.t('agoDay').replace('{n}', String(Math.floor(h / 24)));
+    const minutes = Math.round(ms / 60_000);
+    if (minutes < 1) return this.t('agoNow');
+    if (minutes < 60) return this.t('agoMin').replace('{n}', String(minutes));
+    const hours = Math.floor(minutes / 60);
+    return hours < 48
+      ? this.t('agoHour').replace('{n}', String(hours))
+      : this.t('agoDay').replace('{n}', String(Math.floor(hours / 24)));
   }
 
   private load() {
-    this.api
+    const requestId = ++this.requestId;
+    this.subscription?.unsubscribe();
+    this.subscription = this.api
       .climate()
       .pipe(
-        timeout(300000), // a hanging request ends with an error instead of spinning forever
+        timeout(30_000),
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
-          // runs on success, error, timeout and unsubscribe
+          if (requestId !== this.requestId) return;
           this.loading.set(false);
           this.refreshing.set(false);
         }),
       )
       .subscribe({
         next: (res) => {
+          if (requestId !== this.requestId) return;
           if (!res || res.error || !Array.isArray(res.rows)) {
             this.error.set(res?.error || this.t('serverNoData'));
             return;
           }
           this.error.set('');
+          this.lastSuccessAt.set(Date.now());
           this.now.set(Date.now());
           this.points.set(
             res.rows
-              .map((r) => ({
-                t: new Date(r[0]).getTime(),
-                floor0: r[1],
-                floor1: r[2],
-                floor2: r[3],
-                out: r[4],
-                hot: r[5],
-                cold: r[6],
-                pressure: r[7],
-                humidity: r[8],
+              .filter((row) => Array.isArray(row))
+              .map((row) => ({
+                t: new Date(row[0]).getTime(),
+                floor0: num(row[1]),
+                floor1: num(row[2]),
+                floor2: num(row[3]),
+                out: num(row[4]),
+                hot: num(row[5]),
+                cold: num(row[6]),
+                pressure: num(row[7]),
+                humidity: num(row[8]),
               }))
-              .filter((p) => Number.isFinite(p.t))
+              .filter((point) => Number.isFinite(point.t))
               .sort((a, b) => a.t - b.t),
           );
+          // The first render may run while the chart wrapper is still hidden.
+          setTimeout(() => this.redraw());
         },
         error: (e) =>
           this.error.set(
             e?.name === 'TimeoutError'
-              ? 'Timeout: the server did not answer in time.'
-              : 'Ops, something went wrong.',
+              ? this.t('timeoutError')
+              : this.t('genericError'),
           ),
       });
   }
@@ -237,43 +286,49 @@ export class ClimateComponent implements OnInit, OnDestroy {
     getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
   private destroyCharts() {
-    this.charts.forEach((c) => c.destroy());
-    this.charts = [];
+    destroyAllCharts(this.charts);
+  }
+
+  private isVisible(): boolean {
+    const element = this.waterRef?.nativeElement;
+    return !!element && element.offsetParent !== null;
   }
 
   /** Padded min/max so area charts don't start at zero. */
   private padded(
-    pts: ClimatePoint[],
+    points: ClimatePoint[],
     keys: SensorKey[],
   ): { min?: number; max?: number } {
-    const v: number[] = [];
-    pts.forEach((p) =>
-      keys.forEach((k) => {
-        const x = p[k];
-        if (x !== null) v.push(x);
+    const values: number[] = [];
+    points.forEach((point) =>
+      keys.forEach((key) => {
+        const value = point[key];
+        if (typeof value === 'number' && Number.isFinite(value))
+          values.push(value);
       }),
     );
-    if (!v.length) return {};
-    const lo = Math.min(...v),
-      hi = Math.max(...v);
-    const pad = Math.max((hi - lo) * 0.15, 0.5);
-    return { min: Math.floor(lo - pad), max: Math.ceil(hi + pad) };
+    if (!values.length) return {};
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const pad = Math.max((high - low) * 0.15, 0.5);
+    return { min: Math.floor(low - pad), max: Math.ceil(high + pad) };
   }
 
   private series(
-    pts: ClimatePoint[],
+    points: ClimatePoint[],
     key: SensorKey,
     fill: boolean,
     axis = 'y',
   ): any {
-    const s = SENSORS.find((x) => x.key === key)!;
+    const sensor = SENSORS.find((item) => item.key === key)!;
     return {
-      label: this.t(s.label),
-      unit: s.unit,
+      label: this.t(sensor.label),
+      unit: sensor.unit,
+      dec: sensor.dec,
       yAxisID: axis,
-      data: pts.map((p) => ({ x: p.t, y: p[key] })),
-      borderColor: s.color,
-      backgroundColor: fill ? `${s.color}1a` : s.color,
+      data: points.map((point) => ({ x: point.t, y: point[key] })),
+      borderColor: sensor.color,
+      backgroundColor: fill ? `${sensor.color}1a` : sensor.color,
       fill: fill ? 'start' : false,
     };
   }
@@ -312,10 +367,10 @@ export class ClimateComponent implements OnInit, OnDestroy {
                     minute: '2-digit',
                   })
                 : '',
-            label: (c: any) =>
-              c.parsed.y == null
+            label: (context: any) =>
+              context.parsed.y == null
                 ? ''
-                : `${c.dataset.label}: ${c.parsed.y.toFixed(1)} ${c.dataset.unit}`,
+                : `${context.dataset.label}: ${context.parsed.y.toFixed(context.dataset.dec ?? 1)} ${context.dataset.unit}`,
           },
         },
       },
@@ -348,91 +403,130 @@ export class ClimateComponent implements OnInit, OnDestroy {
     };
   }
 
+  private draw(
+    key: string,
+    ref: ElementRef<HTMLCanvasElement>,
+    datasets: any[],
+    options: any,
+  ) {
+    upsertChart(this.charts, key, ref.nativeElement, {
+      type: 'line',
+      data: { datasets },
+      options,
+    });
+  }
+
   private render() {
     // Everything read here (points, range, language) is a dependency of the effect.
-    const pts = this.windowPoints();
+    const points = this.windowPoints();
     this.i18n.lang();
-    this.destroyCharts();
-    if (!pts.length) return;
+    if (!points.length) {
+      this.destroyCharts();
+      return;
+    }
+    // The climate tab can be hidden while the dashboard shows another tab.
+    // Chart.js measures 0×0 on a hidden canvas, so defer until the tab is visible.
+    if (!this.isVisible()) {
+      this.pendingRender = true;
+      return;
+    }
+    this.pendingRender = false;
 
     const span = this.hours();
-    const degrees = (v: any) => `${v}°`;
-    const chart = (
-      ref: ElementRef<HTMLCanvasElement>,
-      datasets: any[],
-      options: any,
-    ) =>
-      this.charts.push(
-        new Chart(ref.nativeElement, {
-          type: 'line',
-          data: { datasets },
-          options,
-        }),
-      );
+    const degrees = (value: any) => `${value}°`;
 
     // Hot / cold water
-    let o = this.base(span);
-    o.scales.y = {
-      ...o.scales.y,
-      ...this.padded(pts, ['hot', 'cold']),
-      ticks: { ...o.scales.y.ticks, callback: degrees },
+    let options = this.base(span);
+    options.scales.y = {
+      ...options.scales.y,
+      ...this.padded(points, ['hot', 'cold']),
+      ticks: { ...options.scales.y.ticks, callback: degrees },
     };
-    chart(
+    this.draw(
+      'water',
       this.waterRef,
-      [this.series(pts, 'hot', true), this.series(pts, 'cold', true)],
-      o,
+      [this.series(points, 'hot', true), this.series(points, 'cold', true)],
+      options,
     );
 
     // Floors
-    o = this.base(span);
-    o.scales.y.ticks.callback = degrees;
-    chart(
+    options = this.base(span);
+    options.scales.y.ticks.callback = degrees;
+    this.draw(
+      'floors',
       this.floorRef,
       [
-        this.series(pts, 'floor0', false),
-        this.series(pts, 'floor1', false),
-        this.series(pts, 'floor2', false),
+        this.series(points, 'floor0', false),
+        this.series(points, 'floor1', false),
+        this.series(points, 'floor2', false),
       ],
-      o,
+      options,
     );
 
     // Outside
-    o = this.base(span);
-    o.scales.y = {
-      ...o.scales.y,
-      ...this.padded(pts, ['out']),
-      ticks: { ...o.scales.y.ticks, callback: degrees },
+    options = this.base(span);
+    options.scales.y = {
+      ...options.scales.y,
+      ...this.padded(points, ['out']),
+      ticks: { ...options.scales.y.ticks, callback: degrees },
     };
-    chart(this.outRef, [this.series(pts, 'out', true)], o);
+    this.draw('outside', this.outRef, [this.series(points, 'out', true)], options);
 
     // Humidity (left, area) / pressure (right, line)
-    o = this.base(span);
-    o.scales.y = {
-      ...o.scales.y,
-      ...this.padded(pts, ['humidity']),
-      ticks: { ...o.scales.y.ticks, color: colorOf('humidity') },
+    options = this.base(span);
+    options.scales.y = {
+      ...options.scales.y,
+      ...this.padded(points, ['humidity']),
+      ticks: { ...options.scales.y.ticks, color: colorOf('humidity') },
     };
-    o.scales.y1 = {
+    options.scales.y1 = {
       position: 'right',
       grid: { drawOnChartArea: false },
       border: { display: false },
       ticks: { color: colorOf('pressure'), font: { size: 10 } },
     };
-    chart(
+    this.draw(
+      'atmosphere',
       this.atmRef,
       [
-        this.series(pts, 'humidity', true),
-        this.series(pts, 'pressure', false, 'y1'),
+        this.series(points, 'humidity', true),
+        this.series(points, 'pressure', false, 'y1'),
       ],
-      o,
+      options,
+    );
+  }
+
+  exportChart(key: string, format: ChartFormat) {
+    const chart = this.charts[key];
+    if (!chart) return;
+    if (format === 'csv') exportChartCsv(chart, `climate-${key}`);
+    else exportChartPng(chart, `climate-${key}`);
+  }
+
+  exportPeaksCsv() {
+    const peaks = this.hotWaterPeaks();
+    if (!peaks.length) return;
+    downloadCsv(
+      [
+        [
+          this.t('thPeak'),
+          this.t('thDate'),
+          this.t('thTemperature'),
+          this.t('thInterval'),
+        ],
+        ...peaks.map((peak, index) => [
+          index + 1,
+          new Date(peak.t).toISOString(),
+          peak.temperature.toFixed(1),
+          this.formatInterval(peak.intervalMs),
+        ]),
+      ],
+      'heating-peaks.csv',
     );
   }
 
   readonly hotWaterPeaks = computed(() => {
     const points = this.windowPoints();
-
-    const minPeakTemperature = 45;
-    const requiredDrop = 7;
 
     const peaks: {
       t: number;
@@ -440,19 +534,51 @@ export class ClimateComponent implements OnInit, OnDestroy {
       intervalMs: number | null;
     }[] = [];
 
+    // A gap larger than a few sampling intervals means the sensor was offline;
+    // don't let a missing stretch confirm a peak.
+    const intervals = points
+      .slice(1)
+      .map((point, index) => point.t - points[index].t)
+      .filter((value) => value > 0)
+      .sort((a, b) => a - b);
+    const median = intervals.length
+      ? intervals[Math.floor(intervals.length / 2)]
+      : 5 * 60_000;
+    const maxGap = Math.max(median * 3, 15 * 60_000);
+
     let candidate: { t: number; temperature: number } | null = null;
     let previousTemperature: number | null = null;
+    let lastTimestamp: number | null = null;
+    let waitingForLow = false;
 
     for (const point of points) {
       const temperature = point.hot;
 
-      if (temperature === null) continue;
+      if (temperature === null) {
+        previousTemperature = null;
+        continue;
+      }
+
+      if (lastTimestamp !== null && point.t - lastTimestamp > maxGap) {
+        candidate = null;
+        previousTemperature = null;
+        waitingForLow = false;
+      }
+      lastTimestamp = point.t;
+
+      // After a confirmed peak, wait for the cycle to cool down before
+      // accepting another candidate. Otherwise every reading during the
+      // cooldown above 45 °C becomes a fake peak.
+      if (waitingForLow) {
+        if (temperature <= PEAK_RESET) waitingForLow = false;
+        previousTemperature = temperature;
+        continue;
+      }
 
       if (candidate === null) {
-        if (temperature > minPeakTemperature) {
+        if (temperature > PEAK_MIN) {
           candidate = { t: point.t, temperature };
         }
-
         previousTemperature = temperature;
         continue;
       }
@@ -462,22 +588,19 @@ export class ClimateComponent implements OnInit, OnDestroy {
         candidate = { t: point.t, temperature };
       }
 
-      // A rise or plateau breaks the consecutive-decrease sequence.
-      if (previousTemperature !== null && temperature >= previousTemperature) {
-        candidate =
-          temperature > minPeakTemperature ? { t: point.t, temperature } : null;
-      }
-
-      // Confirm only after a consecutive decline of at least 7°C.
-      else if (temperature <= candidate.temperature - requiredDrop) {
+      // Confirm only after a drop of at least 7 °C from the candidate.
+      if (
+        previousTemperature !== null &&
+        temperature < previousTemperature &&
+        temperature <= candidate.temperature - PEAK_DROP
+      ) {
         const previousPeak = peaks.at(-1);
-
         peaks.push({
           ...candidate,
           intervalMs: previousPeak ? candidate.t - previousPeak.t : null,
         });
-
         candidate = null;
+        waitingForLow = true;
       }
 
       previousTemperature = temperature;
@@ -494,15 +617,17 @@ export class ClimateComponent implements OnInit, OnDestroy {
 
     const intervals: number[] = [];
 
-    for (let i = 1; i < peaks.length; i++) {
-      const previous = peaks[i - 1];
-      const current = peaks[i];
+    for (let index = 1; index < peaks.length; index++) {
+      const previous = peaks[index - 1];
+      const current = peaks[index];
 
-      // Check whether hot water dropped below 30°C
-      // between these two peaks.
+      // Check whether hot water dropped below 30°C between these two peaks.
       const droppedBelow30 = points.some(
-        (p) =>
-          p.t > previous.t && p.t < current.t && p.hot !== null && p.hot < 30,
+        (point) =>
+          point.t > previous.t &&
+          point.t < current.t &&
+          point.hot !== null &&
+          point.hot < 30,
       );
 
       if (!droppedBelow30) {
@@ -515,6 +640,23 @@ export class ClimateComponent implements OnInit, OnDestroy {
     return intervals.reduce((sum, ms) => sum + ms, 0) / intervals.length;
   });
 
+  readonly peakStats = computed(() => {
+    const peaks = this.hotWaterPeaks();
+    if (!peaks.length) return null;
+    const intervals = peaks
+      .map((peak) => peak.intervalMs)
+      .filter((value): value is number => value !== null);
+    return {
+      count: peaks.length,
+      average: this.averagePeakInterval(),
+      longest: intervals.length ? Math.max(...intervals) : null,
+      shortest: intervals.length ? Math.min(...intervals) : null,
+      last: peaks[peaks.length - 1],
+      averageTemperature:
+        peaks.reduce((sum, peak) => sum + peak.temperature, 0) / peaks.length,
+    };
+  });
+
   formatPeakDate(t: number): string {
     return new Date(t).toLocaleString(this.locale());
   }
@@ -522,7 +664,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
   formatInterval(ms: number | null): string {
     if (ms === null) return '–';
 
-    const totalMinutes = Math.floor(ms / 60000);
+    const totalMinutes = Math.floor(ms / 60_000);
     const days = Math.floor(totalMinutes / 1440);
     const hours = Math.floor((totalMinutes % 1440) / 60);
     const minutes = totalMinutes % 60;

@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   OnInit,
@@ -10,6 +11,17 @@ import {
   viewChild,
 } from '@angular/core';
 import { Chart, registerables } from 'chart.js';
+import 'chartjs-adapter-date-fns';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Subscription,
+  catchError,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  timeout,
+} from 'rxjs';
 import { ClimateComponent } from '../climate/climate.component';
 import {
   Kpis,
@@ -20,10 +32,22 @@ import {
 } from '../models';
 import { PelletApiService } from '../services/pellet-api.service';
 import { Lang } from '../translations';
-import { LoadingComponent } from '../loading/loading.component';
 import { RouterLink } from '@angular/router';
 import { UserService } from '../services/user.service';
 import { I18nService } from '../services/i18n.service';
+import { SkeletonComponent } from '../shared/skeleton.component';
+import { ChartActionsComponent } from '../shared/chart-actions.component';
+import {
+  ChartFormat,
+  ChartStore,
+  destroyAllCharts,
+  destroyChart,
+  downloadCsv,
+  exportChartCsv,
+  exportChartPng,
+  movingAverage,
+  upsertChart,
+} from '../shared/chart.utils';
 
 Chart.register(...registerables);
 
@@ -41,32 +65,51 @@ const SHORT_INTERVAL_HOURS = 24;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [LoadingComponent, ClimateComponent, LoadingComponent, RouterLink],
+  imports: [
+    ClimateComponent,
+    RouterLink,
+    SkeletonComponent,
+    ChartActionsComponent,
+  ],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private api = inject(PelletApiService);
+  private destroyRef = inject(DestroyRef);
   readonly i18n = inject(I18nService);
 
   constructor(private userService: UserService) {
-    this.userService.getUserIp().subscribe((ipData) => {
-      this.userService.getLocation(ipData.ip).subscribe((loc) => {
-        const userData = {
-          ip: ipData.ip,
-          os: this.userService.getOperatingSystem(),
-          browser: this.userService.getBrowserInfo(),
-          city: loc.city,
-          country: loc.country,
-          org: loc.org,
-          page: 'dashboard',
-        };
-
-        this.userService.sendUserData(userData).subscribe({
-          next: () => console.debug(userData.ip),
-          error: () => console.error('Error'),
-        });
+    this.userService
+      .getUserIp()
+      .pipe(
+        timeout(10_000),
+        switchMap((ipData) =>
+          this.userService
+            .getLocation(ipData.ip)
+            .pipe(map((loc) => ({ ip: ipData.ip, loc }))),
+        ),
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (!result) return;
+        const { ip, loc } = result;
+        this.userService
+          .sendUserData({
+            ip,
+            os: this.userService.getOperatingSystem(),
+            browser: this.userService.getBrowserInfo(),
+            city: loc?.city,
+            country: loc?.country,
+            org: loc?.org,
+            page: 'dashboard',
+          })
+          .pipe(
+            catchError(() => of(null)),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe();
       });
-    });
   }
 
   @ViewChild('consumptionChart', { static: true })
@@ -85,6 +128,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   monthlyCostRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('normalizedChart', { static: true })
   normalizedRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('normalizedCompareChart')
+  normalizedCompareRef?: ElementRef<HTMLCanvasElement>;
 
   readonly palette = [
     '#36c5d8',
@@ -109,11 +154,23 @@ export class DashboardComponent implements OnInit, OnDestroy {
   seasonData = signal<SeasonData | null>(null);
   overviewData = signal<OverviewData | null>(null);
   view = signal<View>('climate');
-  loading = signal(false);
-  error = signal('');
-  updatedAt = signal('');
-  private charts: Record<string, Chart | undefined> = {};
+  seasonLoading = signal(false);
+  overviewLoading = signal(false);
+  normalizedLoading = signal(false);
+  seasonError = signal('');
+  overviewError = signal('');
+  normalizedError = signal('');
+  updatedAtTs = signal(0);
+  lastSuccessAt = signal(0);
+  normalizedSeasons = signal<{ name: string; records: SeasonRecord[] }[]>([]);
+  private now = signal(Date.now());
+  private clock?: ReturnType<typeof setInterval>;
+  private charts: ChartStore = {};
   private seasonsRequested = false;
+  private normalizedRequested = false;
+  private seasonSub?: Subscription;
+  private overviewSub?: Subscription;
+  private normalizedSub?: Subscription;
   baseTemp = signal(18); // heating balance point, °C
   refTemp = signal(5); // "typical" outdoor temperature to normalize to, °C
   readonly baseTempOptions = [15, 16, 18, 20]; // all must stay above every refTempOptions value
@@ -126,11 +183,61 @@ export class DashboardComponent implements OnInit, OnDestroy {
   currency = computed(() => this.seasonData()?.currency ?? '');
   historyRows = computed(() => [...this.records()].reverse());
   seasons = computed(() => this.overviewData()?.seasons ?? []);
-  message = computed(
+  seasonMessage = computed(
     () =>
-      this.error() ||
+      this.seasonError() ||
       (this.seasonData() && !this.records().length ? this.t('noDated') : ''),
   );
+  overviewMessage = computed(() => this.overviewError());
+  updatedAt = computed(() => {
+    const timestamp = this.updatedAtTs();
+    if (!timestamp) return '';
+    return `${this.t('updated')} ${new Date(timestamp).toLocaleTimeString(
+      this.locale(),
+      { hour: '2-digit', minute: '2-digit' },
+    )}`;
+  });
+
+  connection = computed<'ok' | 'stale' | 'loading' | 'error'>(() => {
+    const climate = this.climate();
+    if (this.seasonError() || this.overviewError() || climate?.error())
+      return 'error';
+    if (this.seasonLoading() || this.overviewLoading() || climate?.loading())
+      return 'loading';
+    const last = Math.max(
+      this.lastSuccessAt(),
+      climate?.lastSuccessAt() ?? 0,
+    );
+    if (!last) return 'loading';
+    return this.now() - last > 10 * 60_000 ? 'stale' : 'ok';
+  });
+
+  connectionLabel = computed(
+    () =>
+      ({
+        ok: this.t('connected'),
+        loading: this.t('connecting'),
+        stale: this.t('staleData'),
+        error: this.t('disconnected'),
+      })[this.connection()],
+  );
+
+  currentStockBags = computed(() => this.stockBagsOf(this.kpis()));
+  stockPeak = computed(() => {
+    const values = this.records()
+      .map((record) => record.stockBags)
+      .filter(
+        (value): value is number =>
+          typeof value === 'number' && Number.isFinite(value),
+      );
+    return values.length ? Math.max(...values) : null;
+  });
+  stockLevel = computed(() => {
+    const stock = this.currentStockBags();
+    const peak = this.stockPeak();
+    if (stock === null || peak === null || peak <= 0) return null;
+    return Math.min(100, Math.max(0, (stock / peak) * 100));
+  });
 
   /** Refill = a dated row with bags > 0. Next refill = latest refill + average of the last 3 gaps. */
   refill = computed(() => {
@@ -141,9 +248,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const pts = refills.slice(-4); // up to 4 refills -> 3 gaps
     const gaps = pts
       .slice(1)
-      .map(
-        (r, i) => ((r.timestamp - pts[i].timestamp) / 3_600_000 / r.bags!) * 5,
-      );
+      .map((r, i) => (r.timestamp - pts[i].timestamp) / 3_600_000);
     const avgGapH = gaps.length
       ? gaps.reduce((a, b) => a + b, 0) / gaps.length
       : null;
@@ -185,15 +290,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   kpiItems = computed(() => {
+    this.now();
     const k = this.kpis();
     const t = (x: string) => this.t(x);
     const cur = k.currency || '—';
     const perDay = `${cur}/${t('perDay')}`;
     const rf = this.refill();
     const untilFoot = (() => {
-      if (!rf || rf.nextTs === null) {
-        return t('noRefill');
-      }
+      if (!rf) return t('noRefill');
+      if (rf.nextTs === null || rf.avgGapH === null)
+        return t('notEnoughRefills');
 
       const remainingMs = rf.nextTs - Date.now();
 
@@ -207,7 +313,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
       const averageGap = t('refillAvgGap').replace(
         '{n}',
-        String(Math.round(rf.avgGapH!)),
+        String(Math.round(rf.avgGapH)),
       );
 
       return `${timeUntilRefill} · ${averageGap}`;
@@ -242,7 +348,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
       {
         label: t('averageConsumption'),
         value: this.fmt(k.averageBagsPerDay, 1, ` ${t('bagsPerDay')}`),
-        foot: `${t('latest')}: ${this.fmt(k.latestKgPerDay! / KG_PER_BAG, 1, ` ${t('bagsPerDay')}`)}`,
+        foot: `${t('latest')}: ${
+          k.latestKgPerDay == null
+            ? '—'
+            : this.fmt(k.latestKgPerDay / KG_PER_BAG, 1, ` ${t('bagsPerDay')}`)
+        }`,
         accent: 'accent-cyan',
         icon: '↗',
       },
@@ -281,9 +391,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   /** Прогнозна дата на свършване: днес + estimatedDaysRemaining */
-  runOutDate = computed(() =>
-    this.runOutDateFromDays(this.kpis().estimatedDaysRemaining ?? null),
-  );
+  runOutDate = computed(() => {
+    this.now();
+    return this.runOutDateFromDays(this.kpis().estimatedDaysRemaining ?? null);
+  });
 
   /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */
   autonomyLastRecorded = computed<number | null>(() => {
@@ -324,12 +435,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
       : null;
   });
 
-  runOutDateLastRecorded = computed(() =>
-    this.runOutDateFromDays(this.autonomyLastRecorded()),
-  );
-  runOutDateSeasonAverage = computed(() =>
-    this.runOutDateFromDays(this.autonomySeasonAverage()),
-  );
+  runOutDateLastRecorded = computed(() => {
+    this.now();
+    return this.runOutDateFromDays(this.autonomyLastRecorded());
+  });
+  runOutDateSeasonAverage = computed(() => {
+    this.now();
+    return this.runOutDateFromDays(this.autonomySeasonAverage());
+  });
 
   private stockBagsOf(k: Partial<Kpis>): number | null {
     return k.stockBags ?? (k.stockKg != null ? k.stockKg / KG_PER_BAG : null);
@@ -354,9 +467,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   climate = viewChild(ClimateComponent);
 
-  refreshing = computed(() =>
-    this.view() === 'climate' ? !!this.climate()?.refreshing() : this.loading(),
-  );
+  refreshing = computed(() => {
+    if (this.view() === 'climate') return !!this.climate()?.refreshing();
+    if (this.view() === 'compare')
+      return this.overviewLoading() || this.normalizedLoading();
+    return this.seasonLoading();
+  });
 
   /** Reloads the data of the tab that is currently open. */
   refresh() {
@@ -365,6 +481,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.climate()?.refresh();
         break;
       case 'compare':
+        this.normalizedRequested = false;
         this.loadOverview();
         break;
       default:
@@ -376,25 +493,30 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ---- lifecycle ----
   ngOnInit(): void {
     document.title = this.t('appTitle');
+    this.clock = setInterval(() => this.now.set(Date.now()), 30_000);
     // The climate tab (default) loads itself; heating data loads the first time its tabs are opened.
   }
 
   private loadSeasons(): void {
     this.seasonsRequested = true;
-    this.loading.set(true);
+    this.seasonLoading.set(true);
     this.sheets.set(this.getSheets());
 
     const seasons = this.sheets();
 
     if (!seasons.length) {
       this.seasonsRequested = false;
-      return this.fail(this.t('noSeasonTabs'));
+      return this.fail(this.t('noSeasonTabs'), 'season');
     }
 
     this.loadSeason(seasons[0].name);
   }
 
   ngOnDestroy(): void {
+    if (this.clock) clearInterval(this.clock);
+    this.seasonSub?.unsubscribe();
+    this.overviewSub?.unsubscribe();
+    this.normalizedSub?.unsubscribe();
     this.destroyCharts();
   }
 
@@ -438,19 +560,41 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onBaseTempChange(e: Event) {
     this.baseTemp.set(Number((e.target as HTMLSelectElement).value));
     this.renderNormalizedChart();
+    if (this.view() === 'compare') this.renderNormalizedComparisonChart();
   }
 
   onRefTempChange(e: Event) {
     this.refTemp.set(Number((e.target as HTMLSelectElement).value));
     this.renderNormalizedChart();
+    if (this.view() === 'compare') this.renderNormalizedComparisonChart();
   }
 
   onLangChange(e: Event) {
     this.i18n.set((e.target as HTMLSelectElement).value as Lang);
     if (this.view() === 'season' && this.seasonData())
       this.renderSeasonCharts();
-    if (this.view() === 'compare' && this.overviewData())
+    if (this.view() === 'compare' && this.overviewData()) {
       this.renderComparisonCharts();
+      this.renderNormalizedComparisonChart();
+    }
+  }
+
+  onTabKeydown(event: KeyboardEvent, index: number) {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
+    if (event.key === 'ArrowLeft')
+      next = (index - 1 + this.tabs.length) % this.tabs.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = this.tabs.length - 1;
+    this.switchView(this.tabs[next].view);
+    const buttons =
+      (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>(
+        '.tab',
+      );
+    buttons?.[next]?.focus();
   }
 
   switchView(view: View) {
@@ -460,65 +604,118 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // The canvas must be visible before Chart.js measures it, so wait for the class change.
     if (view === 'season' && this.seasonData())
       setTimeout(() => this.renderSeasonCharts());
+    if (view === 'climate') setTimeout(() => this.climate()?.redraw());
     if (view === 'compare') {
-      if (this.overviewData()) setTimeout(() => this.renderComparisonCharts());
-      else this.loadOverview();
+      if (this.overviewData()) {
+        setTimeout(() => {
+          this.renderComparisonCharts();
+          this.renderNormalizedComparisonChart();
+        });
+        this.loadNormalizedComparison();
+      } else {
+        this.loadOverview();
+      }
     }
   }
 
   private loadSeason(name: string) {
     this.selectedSeason.set(name);
-    this.loading.set(true);
-    this.error.set('');
-    this.api.season(name).subscribe({
-      next: (data) => {
-        this.loading.set(false);
-        if (!data || data.error)
-          return this.fail(data?.error || this.t('serverNoData'));
-        this.seasonData.set(data);
-        this.updatedAt.set(
-          `${this.t('updated')} ${new Date().toLocaleTimeString(
-            this.i18n.lang() === 'bg' ? 'bg-BG' : 'en-GB',
-            { hour: '2-digit', minute: '2-digit' },
-          )}`,
-        );
-        if (this.view() === 'season') this.renderSeasonCharts();
-      },
-      error: (e) => this.fail(e),
-    });
+    this.seasonLoading.set(true);
+    this.seasonError.set('');
+    this.seasonSub?.unsubscribe();
+    this.seasonSub = this.api
+      .season(name)
+      .pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.seasonLoading.set(false);
+          if (!data || data.error)
+            return this.fail(
+              data?.error || this.t('serverNoData'),
+              'season',
+            );
+          this.seasonData.set({
+            ...data,
+            records: [...(data.records ?? [])].sort(
+              (a, b) => a.timestamp - b.timestamp,
+            ),
+          });
+          this.updatedAtTs.set(Date.now());
+          this.lastSuccessAt.set(Date.now());
+          if (this.view() === 'season') this.renderSeasonCharts();
+        },
+        error: (e) => this.fail(e, 'season'),
+      });
   }
 
   private loadOverview() {
-    this.loading.set(true);
-    this.api.overview().subscribe({
-      next: (data) => {
-        this.loading.set(false);
-        if (!data || data.error)
-          return this.fail(data?.error || this.t('comparisonError'));
-        this.overviewData.set(data);
-        if (this.view() === 'compare')
-          setTimeout(() => this.renderComparisonCharts());
-      },
-      error: (e) => this.fail(e),
-    });
+    this.overviewLoading.set(true);
+    this.overviewError.set('');
+    this.overviewSub?.unsubscribe();
+    this.overviewSub = this.api
+      .overview()
+      .pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.overviewLoading.set(false);
+          if (!data || data.error)
+            return this.fail(
+              data?.error || this.t('comparisonError'),
+              'overview',
+            );
+          this.overviewData.set(data);
+          this.updatedAtTs.set(Date.now());
+          this.lastSuccessAt.set(Date.now());
+          if (this.view() === 'compare') {
+            setTimeout(() => {
+              this.renderComparisonCharts();
+              this.renderNormalizedComparisonChart();
+            });
+            this.loadNormalizedComparison();
+          }
+        },
+        error: (e) => this.fail(e, 'overview'),
+      });
   }
 
-  private fail(e: unknown) {
-    this.loading.set(false);
-    this.error.set(
-      typeof e === 'string' ? e : (e as Error)?.message || String(e),
-    );
+  private fail(e: unknown, target: 'season' | 'overview' | 'normalized') {
+    const message = this.describeError(e);
+    if (target === 'season') {
+      this.seasonLoading.set(false);
+      this.seasonError.set(message);
+    } else if (target === 'overview') {
+      this.overviewLoading.set(false);
+      this.overviewError.set(message);
+    } else {
+      this.normalizedLoading.set(false);
+      this.normalizedError.set(message);
+    }
+  }
+
+  private describeError(e: unknown): string {
+    if (typeof e === 'string' && e.trim()) return e;
+    const error = e as { name?: string; status?: number } | null;
+    if (error?.name === 'TimeoutError') return this.t('timeoutError');
+    if (error?.status === 0) return this.t('networkError');
+    if (typeof error?.status === 'number' && error.status >= 500)
+      return this.t('serverError');
+    return this.t('genericError');
   }
 
   // ---- charts ----
   private css = (name: string) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-  private destroyCharts(keys: string[] = Object.keys(this.charts)) {
-    keys.forEach((k) => {
-      this.charts[k]?.destroy();
-      delete this.charts[k];
-    });
+  private destroyCharts() {
+    destroyAllCharts(this.charts);
+  }
+
+  private upsert(
+    key: string,
+    ref: ElementRef<HTMLCanvasElement>,
+    config: any,
+  ) {
+    upsertChart(this.charts, key, ref.nativeElement, config);
   }
 
   private chartBase(): any {
@@ -595,45 +792,48 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private renderSeasonCharts() {
-    this.destroyCharts([
-      'consumption',
-      'temperature',
-      'tempVsConsumption',
-      'workVsConsumption',
-      'costPerDegree',
-    ]);
     const records = this.records();
     const t = (x: string) => this.t(x);
     const labels = records.map((r) => r.dateLabel);
     const base = this.chartBase();
     const css = this.css;
 
-    // consumption (bags/day on the left axis, cost/day on the right; no second line, cost per day replaces kg/day)
+    if (!records.length) {
+      this.destroyCharts();
+      return;
+    }
+
+    const isNum = (value: Num): value is number =>
+      value != null && Number.isFinite(value);
+
+    // consumption (bags/day on the left axis; cost/day is shown in the tooltip)
     const bags = records.map(this.bagsOf);
-    const costPerDay = records.map((r) => r.costPerDay);
     const cur = this.currency();
-    const maxBags = Math.max(
-      0.5,
-      ...bags.filter((v): v is number => v !== null),
-    );
+    const maxBags = Math.max(0.5, ...bags.filter(isNum));
     const step = [0.5, 1, 2, 5, 10, 20].find((s) => maxBags / s <= 6) ?? 50;
     const axisMax = Math.ceil(maxBags / step) * step;
-    // no cost series is drawn on the right axis, so its max must come from the data
-    const maxCostPerDay = Math.max(
-      0,
-      ...costPerDay.filter((v): v is number => v != null && Number.isFinite(v)),
-    );
     const axisTitle = (text: string) => ({
       display: true,
       text,
       color: css('--muted'),
       font: { size: 9 },
     });
-    this.charts['consumption'] = new Chart(this.consumptionRef.nativeElement, {
+    const moving = movingAverage(bags, 7);
+
+    this.upsert('consumption', this.consumptionRef, {
       type: 'line',
       data: {
         labels,
-        datasets: [this.line(t('bagsPerDay'), bags, css('--orange'), true)],
+        datasets: [
+          this.line(t('bagsPerDay'), bags, css('--orange'), true),
+          {
+            ...this.line(t('movingAverage7'), moving, css('--green')),
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false,
+          },
+        ],
       },
       options: {
         ...base,
@@ -659,160 +859,149 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ticks: { ...base.scales.y.ticks, stepSize: step },
             title: axisTitle(t('bagsPerDay')),
           },
-          y1: {
-            ...base.scales.y,
-            position: 'right',
-            min: 0,
-            max: maxCostPerDay > 0 ? maxCostPerDay : undefined,
-            grid: { drawOnChartArea: false },
-            title: axisTitle(`${cur}/${t('perDay')}`),
-          },
         },
       },
     });
 
-    this.charts['tempVsConsumption'] = new Chart(
-      this.tempVsConsumptionRef.nativeElement,
-      {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            this.line(
-              t('min'),
-              records.map((r) => r.espMin),
-              css('--blue'),
-            ),
-            this.line(
-              t('max'),
-              records.map((r) => r.espMax),
-              css('--orange'),
-            ),
-            this.line(
-              t('bagsPerDay'),
-              records.map((r) => r.bagsPerDay),
-              css('--purple'),
-              true,
-              'y1',
-            ),
-          ],
-        },
-        options: {
-          ...base,
-          scales: {
-            ...base.scales,
-            y: {
-              ...base.scales.y,
-              min: -30,
-              max: 30,
-              ticks: { ...base.scales.y.ticks, stepSize: step },
-              title: axisTitle(t('temperature')),
-            },
-            y1: {
-              ...base.scales.y,
-              position: 'right',
-              min: 0,
-              max: 4,
-              ticks: { ...base.scales.y.ticks, stepSize: step * KG_PER_BAG },
-              grid: { drawOnChartArea: false },
-              title: axisTitle(t('bagsPerDay')),
-            },
+    // Temperature and bags use separate, data-driven axes.
+    const tempValues = records
+      .flatMap((r) => [r.espMin, r.espMax])
+      .filter(isNum);
+    const tempMin = tempValues.length
+      ? Math.floor(Math.min(...tempValues) - 2)
+      : -10;
+    const tempMax = tempValues.length
+      ? Math.ceil(Math.max(...tempValues) + 2)
+      : 30;
+    const bagValues = records.map(this.bagsOf).filter(isNum);
+    const bagMax = bagValues.length ? Math.max(...bagValues) : 4;
+
+    this.upsert('tempVsConsumption', this.tempVsConsumptionRef, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          this.line(t('min'), records.map((r) => r.espMin), css('--blue')),
+          this.line(t('max'), records.map((r) => r.espMax), css('--orange')),
+          this.line(
+            t('bagsPerDay'),
+            records.map((r) => this.bagsOf(r)),
+            css('--purple'),
+            true,
+            'y1',
+          ),
+        ],
+      },
+      options: {
+        ...base,
+        scales: {
+          ...base.scales,
+          y: {
+            ...base.scales.y,
+            min: tempMin,
+            max: tempMax,
+            title: axisTitle(t('temperature')),
+          },
+          y1: {
+            ...base.scales.y,
+            position: 'right',
+            min: 0,
+            suggestedMax: Math.max(1, Math.ceil(bagMax)),
+            grid: { drawOnChartArea: false },
+            title: axisTitle(t('bagsPerDay')),
           },
         },
       },
-    );
+    });
 
     // consumption vs work: (avg floor-1 + floor-2) / 2 − outdoor web avg vs consumed bags/day
     // floor temps come from per-day f1Max/f2Max; outside = webAvg; days missing any input are skipped
     const work = records.map((r) => this.workOf(r));
     const workBags = records.map((r) => this.bagsOf(r));
-    this.charts['workVsConsumption'] = new Chart(
-      this.workVsConsumptionRef.nativeElement,
-      {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            this.line(t('work'), work, css('--cyan')),
-            this.line(t('bagsPerDay'), workBags, css('--orange'), true, 'y1'),
-          ],
-        },
-        options: {
-          ...base,
-          scales: {
-            ...base.scales,
-            y: {
-              ...base.scales.y,
-              title: axisTitle(t('work')),
-            },
-            y1: {
-              ...base.scales.y,
-              position: 'right',
-              min: 0,
-              grid: { drawOnChartArea: false },
-              title: axisTitle(t('bagsPerDay')),
-            },
+    this.upsert('workVsConsumption', this.workVsConsumptionRef, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          this.line(t('work'), work, css('--cyan')),
+          this.line(t('bagsPerDay'), workBags, css('--orange'), true, 'y1'),
+        ],
+      },
+      options: {
+        ...base,
+        scales: {
+          ...base.scales,
+          y: {
+            ...base.scales.y,
+            beginAtZero: false,
+            title: axisTitle(t('work')),
+          },
+          y1: {
+            ...base.scales.y,
+            position: 'right',
+            min: 0,
+            grid: { drawOnChartArea: false },
+            title: axisTitle(t('bagsPerDay')),
           },
         },
       },
-    );
+    });
 
     // cost per degree of heating: daily cost in EUR ÷ work (indoor − outdoor °C)
     const eurCostPerDay = records.map((r) => {
-      const c = r.costPerDay;
-      if (c == null) return null;
-      return cur === 'BGN' ? c / BGN_PER_EUR : c;
+      const cost = r.costPerDay;
+      if (cost == null) return null;
+      return cur === 'BGN' ? cost / BGN_PER_EUR : cost;
     });
-    const costPerDegree = records.map((r, i) => {
-      const degrees = work[i];
-      const cost = eurCostPerDay[i];
+    const costPerDegree = records.map((r, index) => {
+      const degrees = work[index];
+      const cost = eurCostPerDay[index];
       return degrees == null || cost == null || degrees <= 0
         ? null
         : cost / degrees;
     });
-    this.charts['costPerDegree'] = new Chart(
-      this.costPerDegreeRef.nativeElement,
-      {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            this.line(t('perDegree'), costPerDegree, css('--green'), true),
-          ],
-        },
-        options: {
-          ...base,
-          plugins: {
-            ...base.plugins,
-            legend: { display: false },
-            tooltip: {
-              ...base.plugins.tooltip,
-              callbacks: {
-                label: (c: any) =>
-                  c.parsed.y == null
-                    ? ''
-                    : `${this.fmt(c.parsed.y, 2)} ${t('perDegree')} · ${this.fmt(eurCostPerDay[c.dataIndex], 2)} EUR ÷ ${this.fmt(work[c.dataIndex], 1)} °C`,
-              },
+    this.upsert('costPerDegree', this.costPerDegreeRef, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          this.line(t('perDegree'), costPerDegree, css('--green'), true),
+        ],
+      },
+      options: {
+        ...base,
+        plugins: {
+          ...base.plugins,
+          legend: { display: false },
+          tooltip: {
+            ...base.plugins.tooltip,
+            callbacks: {
+              label: (c: any) =>
+                c.parsed.y == null
+                  ? ''
+                  : `${this.fmt(c.parsed.y, 2)} ${t('perDegree')} · ${this.fmt(eurCostPerDay[c.dataIndex], 2)} EUR ÷ ${this.fmt(work[c.dataIndex], 1)} °C`,
             },
           },
-          scales: {
-            ...base.scales,
-            y: {
-              ...base.scales.y,
-              min: 0,
-              title: axisTitle(t('perDegree')),
-            },
+        },
+        scales: {
+          ...base.scales,
+          y: {
+            ...base.scales.y,
+            min: 0,
+            title: axisTitle(t('perDegree')),
           },
         },
       },
-    );
+    });
     this.renderNormalizedChart();
   }
 
   private renderNormalizedChart() {
-    this.destroyCharts(['normalized']);
     const records = this.records();
-    if (!records.length) return;
+    if (!records.length) {
+      destroyChart(this.charts, 'normalized');
+      return;
+    }
 
     const t = (x: string) => this.t(x);
     const css = this.css;
@@ -870,10 +1059,23 @@ export class DashboardComponent implements OnInit, OnDestroy {
       borderDash: [2, 4],
       pointRadius: 0,
     };
+    const movingDataset = {
+      ...this.line(
+        t('movingAverage7'),
+        movingAverage(normalized, 7),
+        css('--purple'),
+      ),
+      borderDash: [6, 4],
+      pointRadius: 0,
+      fill: false,
+    };
 
-    this.charts['normalized'] = new Chart(this.normalizedRef.nativeElement, {
+    this.upsert('normalized', this.normalizedRef, {
       type: 'line',
-      data: { labels, datasets: [normalizedDataset, rawDataset, avgDataset] },
+      data: {
+        labels,
+        datasets: [normalizedDataset, rawDataset, avgDataset, movingDataset],
+      },
       options: {
         ...base,
         plugins: {
@@ -913,66 +1115,73 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private renderComparisonCharts() {
-    this.destroyCharts(['monthlyAverage', 'monthlyTotal', 'monthlyCost']);
     const data = this.overviewData();
-    if (!data) return;
+    if (!data) {
+      destroyChart(this.charts, 'monthlyAverage');
+      destroyChart(this.charts, 'monthlyTotal');
+      destroyChart(this.charts, 'monthlyCost');
+      return;
+    }
     const labels = this.i18n.lang() === 'bg' ? MONTHS_BG : data.monthNames;
     const base = this.chartBase();
     const P = this.palette;
 
-    this.charts['monthlyAverage'] = new Chart(
-      this.monthlyAvgRef.nativeElement,
-      {
-        type: 'line',
-        data: {
-          labels,
-          datasets: data.seasons.map((s, i) =>
-            this.line(
-              s.name,
-              s.months.map((m) => m.averageKgPerDay ?? 0),
-              P[i % P.length],
-            ),
+    this.upsert('monthlyAverage', this.monthlyAvgRef, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: data.seasons.map((season, index) => ({
+          ...this.line(
+            season.name,
+            season.months.map((month) => month.averageKgPerDay ?? null),
+            P[index % P.length],
           ),
-        },
-        options: base,
+          spanGaps: false,
+        })),
       },
-    );
+      options: base,
+    });
 
-    this.charts['monthlyTotal'] = new Chart(
-      this.monthlyTotalRef.nativeElement,
-      {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: data.seasons.map((s, i) => ({
-            label: s.name,
-            data: s.months.map((m) => m.recordedKg ?? 0),
-            backgroundColor: `${P[i % P.length]}bb`,
-            borderRadius: 4,
-            maxBarThickness: 22,
-          })),
-        },
-        options: base,
-      },
-    );
-    // Разход по месеци, всичко в EUR (лева се превръщат); сезони без данни за цена се пропускат
-    const toEur = (v: number | null, cur: string) =>
-      v === null
-        ? null
-        : Math.round((cur === 'BGN' ? v / BGN_PER_EUR : v) * 100) / 100;
-    const costSeasons = data.seasons
-      .map((s, i) => ({ s, i }))
-      .filter(({ s }) => s.months.some((m) => m.recordedCost != null));
-    this.charts['monthlyCost'] = new Chart(this.monthlyCostRef.nativeElement, {
+    this.upsert('monthlyTotal', this.monthlyTotalRef, {
       type: 'bar',
       data: {
         labels,
-        datasets: costSeasons.map(({ s, i }) => ({
-          label: s.name,
-          currency: s.currency,
-          data: s.months.map((m) => toEur(m.recordedCost ?? null, s.currency)),
-          original: s.months.map((m) => m.recordedCost ?? null),
-          backgroundColor: `${P[i % P.length]}bb`,
+        datasets: data.seasons.map((season, index) => ({
+          label: season.name,
+          data: season.months.map((month) =>
+            month.recordedKg > 0 ? month.recordedKg : null,
+          ),
+          backgroundColor: `${P[index % P.length]}bb`,
+          borderRadius: 4,
+          maxBarThickness: 22,
+        })),
+      },
+      options: base,
+    });
+
+    // Costs in EUR (BGN seasons are converted); seasons without a cost column are skipped.
+    const toEur = (value: number | null, currency: string) =>
+      value === null
+        ? null
+        : Math.round((currency === 'BGN' ? value / BGN_PER_EUR : value) * 100) /
+          100;
+    const costSeasons = data.seasons
+      .map((season, index) => ({ season, index }))
+      .filter(({ season }) =>
+        season.months.some((month) => month.recordedCost != null),
+      );
+    this.upsert('monthlyCost', this.monthlyCostRef, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: costSeasons.map(({ season, index }) => ({
+          label: season.name,
+          currency: season.currency,
+          data: season.months.map((month) =>
+            toEur(month.recordedCost ?? null, season.currency),
+          ),
+          original: season.months.map((month) => month.recordedCost ?? null),
+          backgroundColor: `${P[index % P.length]}bb`,
           borderRadius: 4,
           maxBarThickness: 22,
         })),
@@ -1008,6 +1217,192 @@ export class DashboardComponent implements OnInit, OnDestroy {
         },
       },
     });
+  }
+
+  private loadNormalizedComparison() {
+    if (this.normalizedRequested || this.normalizedLoading()) return;
+    this.normalizedRequested = true;
+    this.normalizedLoading.set(true);
+    this.normalizedError.set('');
+
+    const names = (this.sheets().length ? this.sheets() : this.getSheets()).map(
+      (season) => season.name,
+    );
+
+    this.normalizedSub?.unsubscribe();
+    this.normalizedSub = forkJoin(
+      names.map((name) =>
+        this.api.season(name).pipe(
+          timeout(30_000),
+          map((data) =>
+            data && !data.error && Array.isArray(data.records)
+              ? {
+                  name,
+                  records: [...data.records].sort(
+                    (a, b) => a.timestamp - b.timestamp,
+                  ),
+                }
+              : null,
+          ),
+          catchError(() => of(null)),
+        ),
+      ),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((results) => {
+        this.normalizedLoading.set(false);
+        const valid = results.filter(
+          (
+            result,
+          ): result is { name: string; records: SeasonRecord[] } =>
+            !!result && result.records.length > 0,
+        );
+        if (!valid.length) {
+          this.normalizedError.set(this.t('normalizedNoData'));
+          return;
+        }
+        this.normalizedSeasons.set(valid);
+        if (this.view() === 'compare')
+          setTimeout(() => this.renderNormalizedComparisonChart());
+      });
+  }
+
+  private renderNormalizedComparisonChart() {
+    const seasons = this.normalizedSeasons();
+    const ref = this.normalizedCompareRef;
+    if (!seasons.length || !ref) {
+      destroyChart(this.charts, 'normalizedCompare');
+      return;
+    }
+
+    const base = this.chartBase();
+    const P = this.palette;
+    const balance = this.baseTemp();
+    const reference = this.refTemp();
+    const datasets = seasons
+      .map((season, index) => ({
+        label: season.name,
+        data: season.records
+          .map((record) => {
+            const normalized = this.normalise(record, balance, reference);
+            return normalized
+              ? { x: record.timestamp, y: normalized.normalized }
+              : null;
+          })
+          .filter((point): point is { x: number; y: number } => point !== null),
+        borderColor: P[index % P.length],
+        backgroundColor: `${P[index % P.length]}20`,
+        borderWidth: 1.6,
+        pointRadius: 0,
+        tension: 0.25,
+        spanGaps: true,
+        fill: false,
+      }))
+      // Seasons without usable temperature data would only add empty legend rows.
+      .filter((dataset) => dataset.data.length > 0);
+
+    if (!datasets.length) {
+      destroyChart(this.charts, 'normalizedCompare');
+      return;
+    }
+
+    this.upsert('normalizedCompare', ref, {
+      type: 'line',
+      data: { datasets },
+      options: {
+        ...base,
+        scales: {
+          ...base.scales,
+          x: {
+            ...base.scales.x,
+            type: 'time',
+            offset: false,
+            time: { tooltipFormat: 'dd.MM.yyyy' },
+          },
+          y: {
+            ...base.scales.y,
+            min: 0,
+            title: {
+              display: true,
+              text: `kg/${this.t('perDay')}`,
+              color: this.css('--muted'),
+              font: { size: 9 },
+            },
+          },
+        },
+        plugins: {
+          ...base.plugins,
+          tooltip: {
+            ...base.plugins.tooltip,
+            callbacks: {
+              label: (c: any) =>
+                c.parsed.y == null
+                  ? ''
+                  : `${c.dataset.label}: ${this.fmt(c.parsed.y, 1)} kg/${this.t('perDay')}`,
+            },
+          },
+        },
+      },
+    });
+  }
+
+  exportChart(key: string, format: ChartFormat) {
+    const chart = this.charts[key];
+    if (!chart) return;
+    if (format === 'csv') exportChartCsv(chart, `heating-${key}`);
+    else exportChartPng(chart, `heating-${key}`);
+  }
+
+  exportHistoryCsv() {
+    const rows: (string | number | null)[][] = [
+      [
+        this.t('thDate'),
+        this.t('thBags'),
+        'kg',
+        this.t('thHours'),
+        this.t('kgPerDay'),
+        `${this.currency() || this.t('currency')}/${this.t('perDay')}`,
+        this.t('thWebAvg'),
+        this.t('thEspAvg'),
+        this.t('thWaterMax'),
+        this.t('thWeather'),
+        this.t('thBurner'),
+        this.t('thInfo'),
+      ],
+      ...this.historyRows().map((record) => [
+        record.dateLabel,
+        record.bags,
+        record.kg,
+        record.hours,
+        record.kgPerDay,
+        record.costPerDay,
+        record.webAvg,
+        record.espAvg,
+        record.waterMax,
+        record.weather,
+        this.burner(record),
+        record.info,
+      ]),
+    ];
+    downloadCsv(rows, `heating-history-${this.selectedSeason() || 'season'}.csv`);
+  }
+
+  printReport() {
+    window.print();
+  }
+
+  retrySeason() {
+    if (this.selectedSeason()) this.loadSeason(this.selectedSeason());
+    else this.loadSeasons();
+  }
+
+  retryOverview() {
+    this.loadOverview();
+  }
+
+  retryNormalized() {
+    this.normalizedRequested = false;
+    this.loadNormalizedComparison();
   }
 
   private getSheets(): SeasonListItem[] {

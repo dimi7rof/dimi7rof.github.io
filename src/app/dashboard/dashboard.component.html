@@ -8,22 +8,28 @@
       </div>
     </div>
     <div class="top-meta">
-      <span><i class="status-dot"></i><span>{{ t('connected') }}</span></span>
+      <span>
+        <i class="status-dot" [class.loading]="connection() === 'loading'"
+          [class.stale]="connection() === 'stale'" [class.error]="connection() === 'error'"></i>
+        <span>{{ connectionLabel() }}</span>
+      </span>
       @if (updatedAt()) { <span>{{ updatedAt() }}</span> }
     </div>
   </header>
 
   <div class="toolbar">
-    <nav class="tabs">
-      @for (tab of tabs; track tab.view) {
-      <button class="tab" [class.active]="view() === tab.view" (click)="switchView(tab.view)">{{ t(tab.label)
-        }}</button>
+    <nav class="tabs" role="tablist" [attr.aria-label]="t('tabsLabel')">
+      @for (tab of tabs; track tab.view; let i = $index) {
+      <button class="tab" role="tab" [id]="'tab-' + tab.view" [attr.aria-selected]="view() === tab.view"
+        [attr.aria-controls]="'panel-' + tab.view" [attr.tabindex]="view() === tab.view ? 0 : -1"
+        [class.active]="view() === tab.view" (click)="switchView(tab.view)"
+        (keydown)="onTabKeydown($event, i)">{{ t(tab.label) }}</button>
       }
     </nav>
     <div class="select-wrap">
       @if (view() !== 'climate') {
       <label for="seasonSelect">{{ t('seasonLabel') }}</label>
-      <select id="seasonSelect" (change)="onSeasonChange($event)">
+      <select id="seasonSelect" (change)="onSeasonChange($event)" [attr.aria-label]="t('seasonLabel')">
         @for (s of sheets(); track s.name) {
         <option [value]="s.name" [selected]="s.name === selectedSeason()">{{ s.name }}</option>
         }
@@ -37,25 +43,30 @@
           <path d="M21 4v5h-5" />
         </svg>
       </button>
-      <select id="languageSelect" (change)="onLangChange($event)">
+      <select id="languageSelect" (change)="onLangChange($event)" [attr.aria-label]="t('languageLabel')">
         <option value="bg" [selected]="i18n.lang() === 'bg'">Български</option>
         <option value="en" [selected]="i18n.lang() === 'en'">English</option>
       </select>
     </div>
   </div>
 
-  @if (view() !== 'climate') {
-  @if (message()) { <div class="error" role="alert">{{ message() }}</div> }
-  @if (loading()) { <div class="loading"><app-loading [duration]="2500" /></div> }
-  }
-
   <!-- ===================== CLIMATE (main tab) ===================== -->
-  <section [class.hidden]="view() !== 'climate'">
+  <section id="panel-climate" role="tabpanel" aria-labelledby="tab-climate" [class.hidden]="view() !== 'climate'">
     <app-climate />
   </section>
 
   <!-- ===================== SEASON ===================== -->
-  <section [class.hidden]="view() !== 'season'">
+  <section id="panel-season" role="tabpanel" aria-labelledby="tab-season" [class.hidden]="view() !== 'season'">
+    @if (seasonMessage()) {
+    <div class="error" role="alert">
+      <span>{{ seasonMessage() }}</span>
+      <button type="button" class="link-btn" (click)="retrySeason()">{{ t('retry') }}</button>
+    </div>
+    }
+    @if (seasonLoading() && !seasonData()) {
+    <app-skeleton [count]="6" [height]="110" />
+    }
+
     <div class="section-head">
       <div>
         <h2>{{ t('seasonGlance') }}</h2>
@@ -86,9 +97,12 @@
             <div class="card-title">{{ t('pelletConsumption') }}</div>
             <div class="card-subtitle">{{ t('kgDayRecorded') }}</div>
           </div>
-          <span class="pill">€</span>
+          <div class="card-side">
+            <span class="pill">€</span>
+            <app-chart-actions (export)="exportChart('consumption', $event)" />
+          </div>
         </div>
-        <div class="chart-wrap"><canvas #consumptionChart></canvas></div>
+        <div class="chart-wrap"><canvas #consumptionChart role="img" [attr.aria-label]="t('pelletConsumption')"></canvas></div>
       </article>
 
       <article class="card inventory-card">
@@ -102,6 +116,13 @@
           @if (kpis().stockKg == null) { {{ t('noStockValue') }} }
           @else { {{ fmt(kpis().stockKg, 0) }} kg {{ t('remaining') }} · 15 kg {{ t('perBag') }} }
         </div>
+        @if (stockLevel() !== null) {
+        <div class="progress"><span [style.width.%]="stockLevel()"></span></div>
+        <div class="inventory-meta">
+          <span>{{ t('stockLevel') }}</span>
+          <span>{{ fmt(currentStockBags(), 0) }} / {{ fmt(stockPeak(), 0) }} {{ t('bags') }}</span>
+        </div>
+        }
         <div class="inventory-stats">
           <div class="stats-title">{{ t('rowLastRecorded') }}</div>
           <div class="stat">
@@ -163,9 +184,13 @@
             <div class="card-title">{{ t('consumptionVsWork') }}</div>
             <div class="card-subtitle">{{ t('workTelemetryDesc') }}</div>
           </div>
-          <span class="pill">{{ t('work') }}</span>
+          <div class="card-side">
+            <span class="pill">{{ t('work') }}</span>
+            <app-chart-actions (export)="exportChart('workVsConsumption', $event)" />
+          </div>
         </div>
-        <div class="chart-wrap"><canvas #workVsConsumptionChart></canvas></div>
+        <div class="chart-wrap"><canvas #workVsConsumptionChart role="img"
+            [attr.aria-label]="t('consumptionVsWork')"></canvas></div>
       </article>
     </div>
     <div class="grid content-grid">
@@ -175,9 +200,12 @@
             <div class="card-title">{{ t('costPerDegree') }}</div>
             <div class="card-subtitle">{{ t('costPerDegreeDesc') }}</div>
           </div>
-          <span class="pill">{{ t('perDegree') }}</span>
+          <div class="card-side">
+            <span class="pill">{{ t('perDegree') }}</span>
+            <app-chart-actions (export)="exportChart('costPerDegree', $event)" />
+          </div>
         </div>
-        <div class="chart-wrap"><canvas #costPerDegreeChart></canvas></div>
+        <div class="chart-wrap"><canvas #costPerDegreeChart role="img" [attr.aria-label]="t('costPerDegree')"></canvas></div>
       </article>
     </div>
     <div class="grid content-grid">
@@ -187,9 +215,13 @@
             <div class="card-title">{{ t('temperatureVsConsumption') }}</div>
             <div class="card-subtitle">{{ t('temperatureVsConsumptionDesc') }}</div>
           </div>
-          <span class="pill">{{ t('temperature') }}</span>
+          <div class="card-side">
+            <span class="pill">{{ t('temperature') }}</span>
+            <app-chart-actions (export)="exportChart('tempVsConsumption', $event)" />
+          </div>
         </div>
-        <div class="chart-wrap"><canvas #tempVsConsumptionChart></canvas></div>
+        <div class="chart-wrap"><canvas #tempVsConsumptionChart role="img"
+            [attr.aria-label]="t('temperatureVsConsumption')"></canvas></div>
       </article>
     </div>
     <div class="grid content-grid">
@@ -198,6 +230,9 @@
           <div>
             <div class="card-title">{{ t('normConsumption') }}</div>
             <div class="card-subtitle">{{ t('normConsumptionDesc') }}</div>
+          </div>
+          <div class="card-side">
+            <app-chart-actions (export)="exportChart('normalized', $event)" />
           </div>
         </div>
         <div class="norm-controls">
@@ -218,7 +253,7 @@
             </select>
           </label>
         </div>
-        <div class="chart-wrap"><canvas #normalizedChart></canvas></div>
+        <div class="chart-wrap"><canvas #normalizedChart role="img" [attr.aria-label]="t('normConsumption')"></canvas></div>
       </article>
     </div>
 
@@ -246,7 +281,17 @@
   </section>
 
   <!-- ===================== COMPARE ===================== -->
-  <section [class.hidden]="view() !== 'compare'">
+  <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" [class.hidden]="view() !== 'compare'">
+    @if (overviewMessage()) {
+    <div class="error" role="alert">
+      <span>{{ overviewMessage() }}</span>
+      <button type="button" class="link-btn" (click)="retryOverview()">{{ t('retry') }}</button>
+    </div>
+    }
+    @if (overviewLoading() && !overviewData()) {
+    <app-skeleton [count]="4" [height]="130" />
+    }
+
     <div class="section-head">
       <div>
         <h2>{{ t('seasonComparison') }}</h2>
@@ -259,8 +304,37 @@
           <div class="card-title">{{ t('monthlyAvgConsumption') }}</div>
           <div class="card-subtitle">{{ t('monthlyAvgDesc') }}</div>
         </div>
+        <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
       </div>
-      <div class="chart-wrap"><canvas #monthlyAverageChart></canvas></div>
+      <div class="chart-wrap"><canvas #monthlyAverageChart role="img"
+          [attr.aria-label]="t('monthlyAvgConsumption')"></canvas></div>
+    </article>
+
+    <div class="section-head">
+      <div>
+        <h2>{{ t('normalizedComparison') }}</h2>
+        <p>{{ t('normalizedComparisonDesc') }}</p>
+      </div>
+    </div>
+    <article class="card chart-card">
+      <div class="card-head">
+        <div class="card-title">{{ t('normalizedComparison') }}</div>
+        <div class="card-side">
+          <span class="pill">{{ t('normalized') }}</span>
+          <app-chart-actions (export)="exportChart('normalizedCompare', $event)" />
+        </div>
+      </div>
+      @if (normalizedLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else if (normalizedError()) {
+      <div class="error" role="alert">
+        <span>{{ normalizedError() }}</span>
+        <button type="button" class="link-btn" (click)="retryNormalized()">{{ t('retry') }}</button>
+      </div>
+      } @else {
+      <div class="chart-wrap"><canvas #normalizedCompareChart role="img"
+          [attr.aria-label]="t('normalizedComparison')"></canvas></div>
+      }
     </article>
 
     <div class="section-head">
@@ -270,7 +344,11 @@
       </div>
     </div>
     <article class="card chart-card">
-      <div class="chart-wrap"><canvas #monthlyCostChart></canvas></div>
+      <div class="card-head">
+        <div class="card-title">{{ t('monthlyCost') }}</div>
+        <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
+      </div>
+      <div class="chart-wrap"><canvas #monthlyCostChart role="img" [attr.aria-label]="t('monthlyCost')"></canvas></div>
     </article>
 
     <div class="section-head">
@@ -280,7 +358,12 @@
       </div>
     </div>
     <article class="card chart-card">
-      <div class="chart-wrap"><canvas #monthlyTotalChart></canvas></div>
+      <div class="card-head">
+        <div class="card-title">{{ t('recordedPelletQuantities') }}</div>
+        <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
+      </div>
+      <div class="chart-wrap"><canvas #monthlyTotalChart role="img"
+          [attr.aria-label]="t('recordedPelletQuantities')"></canvas></div>
     </article>
 
     <div class="section-head">
@@ -319,13 +402,29 @@
   </section>
 
   <!-- ===================== HISTORY ===================== -->
-  <section [class.hidden]="view() !== 'history'">
+  <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" [class.hidden]="view() !== 'history'">
+    @if (seasonMessage()) {
+    <div class="error" role="alert">
+      <span>{{ seasonMessage() }}</span>
+      <button type="button" class="link-btn" (click)="retrySeason()">{{ t('retry') }}</button>
+    </div>
+    }
+    @if (seasonLoading() && !records().length) {
+    <app-skeleton [count]="4" [height]="120" />
+    }
+
     <div class="section-head">
       <div>
         <h2>{{ t('recordedHistory') }}</h2>
         <p>{{ t('historyDesc') }}</p>
       </div>
-      <span class="pill">{{ records().length }} {{ t('records') }}</span>
+      <div class="card-side">
+        <span class="pill">{{ records().length }} {{ t('records') }}</span>
+        <button type="button" class="chart-btn" [disabled]="!records().length" (click)="exportHistoryCsv()"
+          [title]="t('exportHistory')">{{ t('exportHistory') }}</button>
+        <button type="button" class="chart-btn" (click)="printReport()" [title]="t('printPdf')">{{ t('printPdf')
+          }}</button>
+      </div>
     </div>
     <article class="card table-card">
       <div class="table-scroll">
@@ -373,6 +472,6 @@
     </article>
   </section>
 
-  <footer class="footer">{{ t('authors') }} Claude, ChatGPT {{ t('and') }} <a routerLink="/cv-blue"
+  <footer class="footer">{{ t('authors') }} Claude, ChatGPT, DeepSeek {{ t('and') }} <a routerLink="/cv-blue"
       class="no-link">Todor</a></footer>
 </main>
