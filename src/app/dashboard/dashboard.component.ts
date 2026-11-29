@@ -130,6 +130,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   normalizedRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('normalizedCompareChart')
   normalizedCompareRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('tempScatterChart')
+  tempScatterRef?: ElementRef<HTMLCanvasElement>;
 
   readonly palette = [
     '#36c5d8',
@@ -237,6 +239,58 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const peak = this.stockPeak();
     if (stock === null || peak === null || peak <= 0) return null;
     return Math.min(100, Math.max(0, (stock / peak) * 100));
+  });
+
+  /** One point per day that has both an outdoor temperature and a consumption value. */
+  tempPoints = computed(() => {
+    const points: { x: number; y: number; record: SeasonRecord }[] = [];
+    this.records().forEach((record) => {
+      const temperature = this.outdoorOf(record);
+      const bags = this.bagsOf(record);
+      if (temperature == null || bags == null) return;
+      if (!Number.isFinite(temperature) || !Number.isFinite(bags)) return;
+      points.push({ x: temperature, y: bags, record });
+    });
+    return points;
+  });
+
+  /** Least-squares fit of consumption against outdoor temperature. */
+  tempFit = computed(() => {
+    const points = this.tempPoints();
+    if (points.length < 2) return null;
+
+    let sumX = 0;
+    let sumY = 0;
+    let sumXY = 0;
+    let sumXX = 0;
+    for (const point of points) {
+      sumX += point.x;
+      sumY += point.y;
+      sumXY += point.x * point.y;
+      sumXX += point.x * point.x;
+    }
+
+    const n = points.length;
+    const denominator = n * sumXX - sumX * sumX;
+    if (!denominator) return null;
+
+    const slope = (n * sumXY - sumX * sumY) / denominator;
+    const intercept = (sumY - slope * sumX) / n;
+    const meanY = sumY / n;
+
+    let total = 0;
+    let residual = 0;
+    for (const point of points) {
+      const predicted = slope * point.x + intercept;
+      total += (point.y - meanY) ** 2;
+      residual += (point.y - predicted) ** 2;
+    }
+
+    return {
+      slope,
+      intercept,
+      r2: total > 0 ? Math.max(0, 1 - residual / total) : null,
+    };
   });
 
   /** Refill = a dated row with bags > 0. Next refill = latest refill + average of the last 3 gaps. */
@@ -642,7 +696,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
           });
           this.updatedAtTs.set(Date.now());
           this.lastSuccessAt.set(Date.now());
-          if (this.view() === 'season') this.renderSeasonCharts();
+          if (this.view() === 'season')
+            setTimeout(() => this.renderSeasonCharts());
         },
         error: (e) => this.fail(e, 'season'),
       });
@@ -994,6 +1049,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       },
     });
     this.renderNormalizedChart();
+    this.renderTempScatterChart();
   }
 
   private renderNormalizedChart() {
@@ -1108,6 +1164,111 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ...base.scales.y,
             min: 0,
             title: axisTitle(`kg/${t('perDay')}`),
+          },
+        },
+      },
+    });
+  }
+
+  private renderTempScatterChart() {
+    const points = this.tempPoints();
+    const ref = this.tempScatterRef;
+    if (!points.length || !ref) {
+      destroyChart(this.charts, 'tempScatter');
+      return;
+    }
+
+    const t = (x: string) => this.t(x);
+    const css = this.css;
+    const base = this.chartBase();
+    const fit = this.tempFit();
+    const axisTitle = (text: string) => ({
+      display: true,
+      text,
+      color: css('--muted'),
+      font: { size: 9 },
+    });
+
+    const datasets: any[] = [
+      {
+        label: t('bagsPerDay'),
+        data: points.map((point) => ({ x: point.x, y: point.y })),
+        backgroundColor: `${css('--orange')}cc`,
+        borderColor: css('--orange'),
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      },
+    ];
+
+    if (fit) {
+      const xs = points.map((point) => point.x);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      datasets.push({
+        type: 'line',
+        label: t('trendLine'),
+        data: [
+          { x: minX, y: fit.slope * minX + fit.intercept },
+          { x: maxX, y: fit.slope * maxX + fit.intercept },
+        ],
+        borderColor: css('--cyan'),
+        backgroundColor: css('--cyan'),
+        borderWidth: 2,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        fill: false,
+      });
+    }
+
+    this.upsert('tempScatter', ref, {
+      type: 'scatter',
+      data: { datasets },
+      options: {
+        ...base,
+        interaction: { mode: 'nearest', intersect: true },
+        plugins: {
+          ...base.plugins,
+          tooltip: {
+            ...base.plugins.tooltip,
+            callbacks: {
+              title: (items: any[]) => {
+                const item = items[0];
+                if (!item) return '';
+                if (item.datasetIndex !== 0) return t('trendLine');
+                return points[item.dataIndex]?.record.dateLabel ?? '';
+              },
+              label: (context: any) =>
+                context.datasetIndex === 0
+                  ? `${this.fmt(context.parsed.y, 2)} ${t('bagsPerDay')} @ ${this.fmt(context.parsed.x, 1)} °C`
+                  : `${t('trendLine')}: ${this.fmt(context.parsed.x, 1)} °C → ${this.fmt(context.parsed.y, 2)} ${t('bagsPerDay')}`,
+              afterLabel: (context: any) => {
+                if (context.datasetIndex !== 0) return '';
+                const record = points[context.dataIndex]?.record;
+                return record
+                  ? `${this.fmt(record.kgPerDay, 1)} kg/${t('perDay')}`
+                  : '';
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            title: axisTitle(t('outsideTemperature')),
+            grid: { display: false },
+            ticks: {
+              color: css('--muted'),
+              font: { size: 9 },
+              callback: (value: any) => `${value}°`,
+            },
+            border: { color: css('--border') },
+          },
+          y: {
+            ...base.scales.y,
+            min: 0,
+            title: axisTitle(t('bagsPerDay')),
+            ticks: { ...base.scales.y.ticks },
           },
         },
       },

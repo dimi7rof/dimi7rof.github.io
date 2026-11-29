@@ -228,6 +228,28 @@
       <article class="card chart-card">
         <div class="card-head">
           <div>
+            <div class="card-title">{{ t('tempScatter') }}</div>
+            <div class="card-subtitle">{{ t('tempScatterDesc') }}</div>
+          </div>
+          <div class="card-side">
+            @if (tempFit(); as fit) {
+            <span class="pill">{{ fmt(fit.slope, 3) }} {{ t('bagsPerDegree') }}</span>
+            @if (fit.r2 !== null) { <span class="pill">R² {{ fmt(fit.r2, 2) }}</span> }
+            }
+            <app-chart-actions (export)="exportChart('tempScatter', $event)" />
+          </div>
+        </div>
+        @if (tempPoints().length) {
+        <div class="chart-wrap"><canvas #tempScatterChart role="img" [attr.aria-label]="t('tempScatter')"></canvas></div>
+        } @else {
+        <div class="empty">{{ t('noScatterData') }}</div>
+        }
+      </article>
+    </div>
+    <div class="grid content-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
             <div class="card-title">{{ t('normConsumption') }}</div>
             <div class="card-subtitle">{{ t('normConsumptionDesc') }}</div>
           </div>

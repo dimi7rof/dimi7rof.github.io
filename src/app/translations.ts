@@ -27,6 +27,14 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureVsConsumption: 'Температура срещу разход на пелети',
     temperatureVsConsumptionDesc:
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
+    tempScatter: 'Разход спрямо външна температура',
+    tempScatterDesc:
+      'Всяка точка е един ден; пунктирът е линейната зависимост между външната температура и разхода.',
+    outsideTemperature: 'Външна температура',
+    trendLine: 'Тренд',
+    bagsPerDegree: 'чувала/°C',
+    noScatterData:
+      'Няма дни с едновременно отчетени външна температура и разход.',
     consumptionVsWork: 'Разход на пелети срещу работа',
     consumptionVsWorkDesc:
       'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
@@ -279,6 +287,14 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     temperatureVsConsumption: 'Temperature vs. pellet consumption',
     temperatureVsConsumptionDesc:
       'Average temperatures and recorded pellet quantities by day for the selected season',
+    tempScatter: 'Consumption vs. outside temperature',
+    tempScatterDesc:
+      'Each point is one day; the dashed line is the linear relationship between outside temperature and consumption.',
+    outsideTemperature: 'Outside temperature',
+    trendLine: 'Trend',
+    bagsPerDegree: 'bags/°C',
+    noScatterData:
+      'No days have both outside temperature and consumption recorded.',
     consumptionVsWork: 'Consumption vs. work',
     consumptionVsWorkDesc:
       'Consumed bags/day vs. work: (F1 max + F2 max)/2 − outdoor web avg (°C) per day',
