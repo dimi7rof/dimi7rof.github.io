@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, shareReplay, throwError } from 'rxjs';
 import {
   ClimateResponse,
   OverviewData,
@@ -20,6 +20,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class PelletApiService {
   private http = inject(HttpClient);
+  /** Successful (or in-flight) season requests, so the same sheet is never fetched twice. */
+  private seasonCache = new Map<string, Observable<SeasonData>>();
 
   private get<T>(url: string, sheet?: string): Observable<T> {
     let params = new HttpParams().set('format', 'json');
@@ -33,9 +35,26 @@ export class PelletApiService {
     return this.get(PELLETS_URL);
   }
 
-  /** ?format=json&sheet=26-27 */
+  /** ?format=json&sheet=26-27 — cached per sheet name. */
   season(name: string): Observable<SeasonData> {
-    return this.get<SeasonData>(PELLETS_URL, name);
+    const cached = this.seasonCache.get(name);
+    if (cached) return cached;
+
+    const request = this.get<SeasonData>(PELLETS_URL, name).pipe(
+      shareReplay({ bufferSize: 1, refCount: true }),
+      catchError((error) => {
+        this.seasonCache.delete(name);
+        return throwError(() => error);
+      }),
+    );
+    this.seasonCache.set(name, request);
+    return request;
+  }
+
+  /** Drops cached season data so a refresh hits the spreadsheet again. */
+  clearSeasonCache(name?: string): void {
+    if (name) this.seasonCache.delete(name);
+    else this.seasonCache.clear();
   }
 
   /** ?format=json&sheet=Overview */

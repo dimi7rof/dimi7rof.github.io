@@ -342,6 +342,41 @@
         <div class="empty">{{ t('noRollingData') }}</div>
         }
       </article>
+
+      <article class="card efficiency-trend">
+        <div class="card-head">
+          <div>
+            <div class="card-title">{{ t('efficiencyTrendTitle') }}</div>
+            <div class="card-subtitle">{{ t('efficiencyTrendDesc') }}</div>
+          </div>
+          @if (efficiencyDegradation(); as trend) {
+          <span class="trend-badge" [class]="'trend-badge ' + trend.status">{{ trendLabel(trend.status) }}</span>
+          }
+        </div>
+        @if (efficiencyDegradation(); as trend) {
+        <div class="trend-body">
+          <div class="trend-stat">
+            <span>{{ t('earlySeason') }}</span>
+            <strong>{{ fmt(trend.early, 2) }}</strong>
+            <small>{{ t('thKgPerDegreeDay') }}</small>
+          </div>
+          <div class="trend-arrow">→</div>
+          <div class="trend-stat">
+            <span>{{ t('lateSeason') }}</span>
+            <strong>{{ fmt(trend.late, 2) }}</strong>
+            <small>{{ t('thKgPerDegreeDay') }}</small>
+          </div>
+          <div class="trend-change" [class]="'trend-change ' + trend.status">{{ signed(trend.changePct, 1, '%') }}</div>
+        </div>
+        <div class="legend-note">
+          {{ t('per30Days') }}: {{ signed(trend.slopePer30d, 3) }} {{ t('thKgPerDegreeDay') }} · {{ fmt(trend.days, 0)
+          }}
+          {{ t('days') }}
+        </div>
+        } @else {
+        <div class="empty">{{ t('insufficientTrendData') }}</div>
+        }
+      </article>
     </div>
 
     <div class="section-head">
@@ -365,6 +400,110 @@
       </div>
     </div>
     <article class="card chart-card">{{ latest()?.info || t('noLatestNote') }}</article>
+
+    <div class="section-head">
+      <div>
+        <h2>{{ t('settingsEfficiencyTitle') }}</h2>
+        <p>{{ t('settingsEfficiencyDesc') }}</p>
+      </div>
+      <span class="pill">{{ t('comfortRange') }}</span>
+    </div>
+
+    <article class="card recommendation-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ t('recommendedSettingTitle') }}</div>
+          <div class="card-subtitle">{{ t('recommendedSettingDesc') }}</div>
+        </div>
+        <span class="pill">{{ t('currentOutdoor') }}: {{ fmt(currentOutdoorTemp(), 1, '°C') }}</span>
+      </div>
+      @if (recommendedSetting(); as rec) {
+      <div class="recommendation-body">
+        <div class="recommendation-main">
+          <div class="recommendation-settings">{{ rec.group.label }}</div>
+          <div class="recommendation-meta">
+            <span class="pill">{{ rec.bucket.label }}</span>
+            <span class="pill">{{ fmt(rec.group.days, 1) }} {{ t('days') }} · {{ rec.group.records }} {{ t('records')
+              }}</span>
+            <span class="confidence" [class]="'confidence confidence-' + rec.group.confidence">{{
+              confidenceLabel(rec.group.confidence) }}</span>
+            @if (!rec.exactMatch) { <span class="pill">{{ t('nearestBucket') }}</span> }
+          </div>
+        </div>
+        <div class="recommendation-stats">
+          <div>
+            <div class="mini-label">{{ t('kgPerDay') }}</div>
+            <div class="mini-value">{{ fmt(rec.group.kgPerDay, 1) }}</div>
+          </div>
+          <div>
+            <div class="mini-label">{{ t('thKgPerDegreeDay') }}</div>
+            <div class="mini-value">{{ fmt(rec.group.kgPerDegreeDay, 2) }}</div>
+          </div>
+          <div>
+            <div class="mini-label">{{ t('thIndoor') }}</div>
+            <div class="mini-value">{{ fmt(rec.group.indoorAvg, 1, '°C') }}</div>
+          </div>
+        </div>
+      </div>
+      @if (rec.isCurrent) {
+      <div class="recommendation-note">{{ t('alreadyOptimal') }}</div>
+      } @else if (rec.currentLabel) {
+      <div class="recommendation-note">
+        {{ t('currentSettings') }}: <strong>{{ rec.currentLabel }}</strong>
+        @if (rec.savingPct !== null) { · {{ t('savingVsCurrent') }}: <strong>{{ signed(rec.savingPct, 1, '%')
+          }}</strong>
+        }
+      </div>
+      }
+      } @else {
+      <div class="empty">{{ t('noRecommendation') }}</div>
+      }
+    </article>
+
+    <article class="card table-card settings-table">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('thSettings') }}</th>
+              <th class="numeric">{{ t('thDays') }}</th>
+              <th class="numeric">{{ t('kgPerDay') }}</th>
+              <th class="numeric">{{ t('thKgPerDegreeDay') }}</th>
+              <th class="numeric">{{ t('thCostPerDay') }}</th>
+              <th class="numeric">{{ t('thIndoor') }}</th>
+              <th>{{ t('thConfidence') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bucket of settingsEfficiency().buckets; track bucket.key) {
+            <tr class="bucket-row">
+              <td colspan="7">{{ bucket.label }}</td>
+            </tr>
+            @for (g of bucket.groups; track g.key; let i = $index) {
+            <tr>
+              <td class="settings-cell">
+                {{ g.label }}
+                @if (i === 0) { <span class="pill recommended-pill">{{ t('recommended') }}</span> }
+              </td>
+              <td class="numeric">{{ fmt(g.days, 1) }} <small>({{ g.records }})</small></td>
+              <td class="numeric">{{ fmt(g.kgPerDay, 1) }}</td>
+              <td class="numeric">{{ fmt(g.kgPerDegreeDay, 2) }}</td>
+              <td class="numeric">{{ fmt(g.costPerDay, 2, ' ' + currency()) }}</td>
+              <td class="numeric">{{ fmt(g.indoorAvg, 1, '°C') }}</td>
+              <td><span class="confidence" [class]="'confidence confidence-' + g.confidence">{{
+                  confidenceLabel(g.confidence)
+                  }}</span></td>
+            </tr>
+            }
+            } @empty {
+            <tr>
+              <td colspan="7" class="empty">{{ t('settingsNoData') }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
   </section>
 
   <!-- ===================== COMPARE ===================== -->

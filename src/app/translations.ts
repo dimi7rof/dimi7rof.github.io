@@ -267,6 +267,43 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalized: 'Нормализиран',
     rawKgDay: 'Реален кг/ден',
     shortInterval: 'Кратък интервал (< 24 ч), по-малко надежден',
+    settingsEfficiencyTitle: 'Ефективност на настройките на горелката',
+    settingsEfficiencyDesc:
+      'Дни, групирани по външна температура; кг/градусо-ден е нормализиран при избраната базова температура. По-ниско е по-добре.',
+    thSettings: 'Настройки (подаване / пауза / вентилатор / цел / корекция / помпа)',
+    thDays: 'Дни',
+    thKgPerDegreeDay: 'кг/градусо-ден',
+    thCostPerDay: 'Цена/ден',
+    thIndoor: 'Вътрешна',
+    thConfidence: 'Надеждност',
+    confidenceLow: 'Ниска',
+    confidenceMedium: 'Средна',
+    confidenceHigh: 'Висока',
+    recommended: 'Препоръчана',
+    recommendedSettingTitle: 'Препоръчана настройка',
+    recommendedSettingDesc:
+      'Най-добрата настройка за текущата външна температура по най-нисък кг/градусо-ден при комфортна вътрешна температура.',
+    currentOutdoor: 'Текуща външна',
+    noRecommendation:
+      'Няма достатъчно данни за препоръка при тази температура.',
+    currentSettings: 'Текущи настройки',
+    alreadyOptimal: 'Текущите настройки съвпадат с препоръката.',
+    savingVsCurrent: 'Спестяване спрямо текущите',
+    nearestBucket: 'Най-близък диапазон с данни',
+    settingsNoData:
+      'Няма дни с едновременно записани настройки и външна температура.',
+    efficiencyTrendTitle: 'Промяна на ефективността през сезона',
+    efficiencyTrendDesc:
+      'Начало и край на сезона по кг/градусо-ден, нормализирани при избраната базова температура.',
+    earlySeason: 'Начало на сезона',
+    lateSeason: 'Край на сезона',
+    efficiencyImproving: 'Подобряване',
+    efficiencyStable: 'Стабилна',
+    efficiencyDegrading: 'Влошаване',
+    per30Days: 'за 30 дни',
+    insufficientTrendData:
+      'Няма достатъчно дни с температура и разход за тенденция.',
+    comfortRange: 'Комфорт 20,5–23,5°C',
   },
   en: {
     normConsumption: 'Weather-normalized consumption',
@@ -535,5 +572,43 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     dayShort: 'd',
     hourShort: 'h',
     minuteShort: 'm',
+    settingsEfficiencyTitle: 'Burner settings efficiency',
+    settingsEfficiencyDesc:
+      'Days grouped by outdoor temperature; kg/degree-day is normalized at the selected base temperature. Lower is better.',
+    thSettings:
+      'Settings (feed / pause / fan / target / correction / pump)',
+    thDays: 'Days',
+    thKgPerDegreeDay: 'kg/degree-day',
+    thCostPerDay: 'Cost/day',
+    thIndoor: 'Indoor',
+    thConfidence: 'Confidence',
+    confidenceLow: 'Low',
+    confidenceMedium: 'Medium',
+    confidenceHigh: 'High',
+    recommended: 'Recommended',
+    recommendedSettingTitle: 'Recommended setting',
+    recommendedSettingDesc:
+      'Best setting for the current outdoor temperature by lowest kg/degree-day while keeping indoor temperature comfortable.',
+    currentOutdoor: 'Current outdoor',
+    noRecommendation:
+      'Not enough data for a recommendation at this temperature.',
+    currentSettings: 'Current settings',
+    alreadyOptimal: 'Current settings already match the recommendation.',
+    savingVsCurrent: 'Saving vs. current',
+    nearestBucket: 'Nearest bucket with data',
+    settingsNoData:
+      'No days have both burner settings and outdoor temperature recorded.',
+    efficiencyTrendTitle: 'Efficiency change over the season',
+    efficiencyTrendDesc:
+      'Early vs. late season kg/degree-day, normalized at the selected base temperature.',
+    earlySeason: 'Early season',
+    lateSeason: 'Late season',
+    efficiencyImproving: 'Improving',
+    efficiencyStable: 'Stable',
+    efficiencyDegrading: 'Degrading',
+    per30Days: 'per 30 days',
+    insufficientTrendData:
+      'Not enough days with temperature and consumption for a trend.',
+    comfortRange: 'Comfort 20.5–23.5°C',
   },
 };

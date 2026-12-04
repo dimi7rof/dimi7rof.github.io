@@ -142,6 +142,16 @@ export class ClimateComponent implements OnInit, OnDestroy {
     return this.now() - all[all.length - 1].t > HOUR;
   });
 
+  /** Newest outdoor reading, used by the dashboard's burner recommendation. */
+  currentOutdoor = computed<number | null>(() => {
+    const all = this.points();
+    for (let i = all.length - 1; i >= 0; i--) {
+      const value = all[i].out;
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+    }
+    return null;
+  });
+
   stamp = computed(() => {
     const all = this.points();
     if (!all.length) return this.t('noReadings');
