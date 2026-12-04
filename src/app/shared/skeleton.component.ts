@@ -4,7 +4,7 @@ import { Component, computed, input } from '@angular/core';
   selector: 'app-skeleton',
   standalone: true,
   template: `
-    <div class="skeleton-grid">
+    <div [class]="'grid skeleton-grid ' + gridClass()">
       @for (item of items(); track item) {
         <div
           class="skeleton-card"
@@ -16,11 +16,8 @@ import { Component, computed, input } from '@angular/core';
   `,
   styles: [
     `
-      .skeleton-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 10px;
-        margin: 4px 0 12px;
+      :host {
+        display: block;
       }
       .skeleton-card {
         height: var(--skeleton-height, 100px);
@@ -54,6 +51,8 @@ import { Component, computed, input } from '@angular/core';
 export class SkeletonComponent {
   readonly count = input(6);
   readonly height = input(100);
+  /** Global grid class used to match the loaded layout (e.g. kpi-grid, clim-grid). */
+  readonly gridClass = input('skeleton-auto');
   readonly items = computed(() =>
     Array.from({ length: Math.max(1, this.count()) }, (_, index) => index),
   );

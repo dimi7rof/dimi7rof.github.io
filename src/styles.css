@@ -191,6 +191,13 @@ select {
   gap: 3px;
   margin: 4px;
 }
+
+/* Default skeleton layout; pass kpi-grid/clim-grid to match a loaded grid. */
+.skeleton-grid.skeleton-auto {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 4px 0 12px;
+}
 .norm-controls {
   display: flex;
   flex-wrap: wrap;

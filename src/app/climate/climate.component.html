@@ -23,7 +23,7 @@
 </div>
 
 @if (loading() && !points().length) {
-<app-skeleton [count]="8" [height]="96" />
+<app-skeleton [count]="8" [height]="108" [gridClass]="'clim-grid'" />
 } @else {
 <div class="grid clim-grid">
   @for (tile of tiles(); track tile.key) {
