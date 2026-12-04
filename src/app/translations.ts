@@ -55,9 +55,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     rollingWindow: 'Последни {n} дни',
     noRollingData:
       'Няма достатъчно дни с температура и разход за избрания период.',
-    consumptionVsWork: 'Разход спрямо работа',
+    consumptionVsWork: 'Цена спрямо работа',
     consumptionVsWorkDesc:
-      'Изразходвани чувала/ден срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
+      'Дневна цена в EUR срещу работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
     work: 'Работа',
     dailyHeatingCost: 'Средна дневна цена',
     latestTemperatures: 'Последни температури',
@@ -218,11 +218,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Средна температура',
     waterIntervalsTitle: 'Интервали на горене и охлаждане',
     waterIntervalsDesc:
-      'Определят се по студената вода: покачване = горене, понижаване = охлаждане. Промени под 4°C се обединяват със съседния интервал.',
+      'Определят се по студената вода: непрекъснато понижение от поне 6°C = охлаждане, всичко останало = горене.',
     intervals: 'интервала',
     burning: 'горене',
     cooling: 'охлаждане',
-    noIntervalsFound: 'Няма промяна на студената вода с поне 4°C.',
+    noIntervalsFound: 'Няма непрекъснато понижение на студената вода от поне 6°C.',
     thType: 'Тип',
     thStart: 'Начало',
     thEnd: 'Край',
@@ -254,11 +254,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     notEnoughRefills: 'Няма достатъчно зареждания за прогноза',
     workTelemetry: 'Работна телеметрия',
     workTelemetryDesc:
-      'Разход спрямо разлика между вътрешна и външна температура (°C)',
-    costPerDegree: 'Цена за градус отопление',
+      'Дневна цена в EUR и работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
+    costPerDegree: 'Разход за градус отопление',
     costPerDegreeDesc:
-      'EUR на 1 °C · дневна цена ÷ работа (средна вътрешна − външна температура)',
-    perDegree: 'EUR/1°C/ден',
+      'кг на 1 °C · дневен разход ÷ работа (средна вътрешна − външна температура)',
+    perDegree: 'кг/1°C/ден',
     normConsumption: 'Нормализиран по температура разход',
     normConsumptionDesc:
       'кг/ден, приведени към една и съща външна температура, за да се сравняват честно настройките на горелката',
@@ -279,11 +279,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     shortInterval: 'Short interval (< 24 h), less reliable',
     workTelemetry: 'Work telemetry',
     workTelemetryDesc:
-      'Average work values per day for the selected season: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',
-    costPerDegree: 'Heating cost per degree',
+      'Daily cost in EUR and work per day for the selected season: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',
+    costPerDegree: 'Heating consumption per degree',
     costPerDegreeDesc:
-      'EUR per 1 °C · daily cost ÷ work (average indoor − outdoor temperature)',
-    perDegree: 'EUR/1°C/day',
+      'kg per 1 °C · daily consumption ÷ work (average indoor − outdoor temperature)',
+    perDegree: 'kg/1°C/day',
     refresh: 'Refresh',
     eyebrow: 'Home energy / telemetry',
     appTitle: 'Heating Monitor',
@@ -338,9 +338,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     rollingWindow: 'Last {n} days',
     noRollingData:
       'Not enough days with temperature and consumption in the selected period.',
-    consumptionVsWork: 'Consumption vs. work',
+    consumptionVsWork: 'Cost vs. work',
     consumptionVsWorkDesc:
-      'Consumed bags/day vs. work: (F1 max + F2 max)/2 − outdoor web avg (°C) per day',
+      'Daily cost in EUR vs. work: (F1 max + F2 max)/2 − outdoor web avg (°C) per day',
     work: 'Work',
     dailyHeatingCost: 'Daily heating cost',
     latestTemperatures: 'Latest temperatures',
@@ -498,11 +498,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Average peak',
     waterIntervalsTitle: 'Burning and cooling intervals',
     waterIntervalsDesc:
-      'Detected from cold water: rising = burning, falling = cooling. Changes under 4°C are merged into the adjacent interval.',
+      'Detected from cold water: a continuous drop of at least 6°C = cooling, everything else = burning.',
     intervals: 'intervals',
     burning: 'Burning',
     cooling: 'Cooling',
-    noIntervalsFound: 'No cold-water changes of at least 4°C found.',
+    noIntervalsFound: 'No continuous cold-water drop of at least 6°C found.',
     thType: 'Type',
     thStart: 'Start',
     thEnd: 'End',

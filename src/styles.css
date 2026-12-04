@@ -110,6 +110,7 @@ h1 {
   background: var(--green);
   box-shadow: 0 0 12px #48c78e88;
   margin-right: 7px;
+  vertical-align: middle;
 }
 
 .toolbar {
@@ -1035,7 +1036,12 @@ tbody tr:hover {
   white-space: nowrap;
 }
 
-.status-dot.loading,
+.status-dot.loading {
+  background: var(--cyan);
+  box-shadow: 0 0 12px #36c5d888;
+  animation: status-pulse 1.1s ease-in-out infinite;
+}
+
 .status-dot.stale {
   background: var(--orange);
   box-shadow: 0 0 12px #f5a64a88;
@@ -1044,6 +1050,19 @@ tbody tr:hover {
 .status-dot.error {
   background: var(--red);
   box-shadow: 0 0 12px #f16f6f88;
+}
+
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
 }
 
 @media (max-width: 900px) {

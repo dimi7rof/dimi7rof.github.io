@@ -26,6 +26,7 @@ import {
   downloadCsv,
   exportChartCsv,
   exportChartPng,
+  movingAverage,
   upsertChart,
 } from '../shared/chart.utils';
 
@@ -62,8 +63,10 @@ const SENSORS: Sensor[] = [
 const colorOf = (key: SensorKey) => SENSORS.find((s) => s.key === key)!.color;
 
 const HOUR = 3_600_000;
-/** Cold-water swings smaller than this are noise and are merged into the outer interval. */
-const COLD_CHANGE_MIN = 4;
+/** A continuous cold-water drop of at least this many degrees marks a cooling interval. */
+const COLD_CHANGE_MIN = 6;
+/** Number of readings used by the moving average shown in the climate charts. */
+const CHART_MA_WINDOW = 5;
 
 interface WaterInterval {
   type: 'burning' | 'cooling';
@@ -326,14 +329,19 @@ export class ClimateComponent implements OnInit, OnDestroy {
     key: SensorKey,
     fill: boolean,
     axis = 'y',
+    smooth = false,
   ): any {
     const sensor = SENSORS.find((item) => item.key === key)!;
+    const values = points.map((point) => point[key]);
+    const data = smooth
+      ? movingAverage(values, CHART_MA_WINDOW)
+      : values;
     return {
       label: this.t(sensor.label),
       unit: sensor.unit,
       dec: sensor.dec,
       yAxisID: axis,
-      data: points.map((point) => ({ x: point.t, y: point[key] })),
+      data: points.map((point, index) => ({ x: point.t, y: data[index] })),
       borderColor: sensor.color,
       backgroundColor: fill ? `${sensor.color}1a` : sensor.color,
       fill: fill ? 'start' : false,
@@ -463,9 +471,9 @@ export class ClimateComponent implements OnInit, OnDestroy {
       'floors',
       this.floorRef,
       [
-        this.series(points, 'floor0', false),
-        this.series(points, 'floor1', false),
-        this.series(points, 'floor2', false),
+        this.series(points, 'floor0', false, 'y', true),
+        this.series(points, 'floor1', false, 'y', true),
+        this.series(points, 'floor2', false, 'y', true),
       ],
       options,
     );
@@ -477,7 +485,12 @@ export class ClimateComponent implements OnInit, OnDestroy {
       ...this.padded(points, ['out']),
       ticks: { ...options.scales.y.ticks, callback: degrees },
     };
-    this.draw('outside', this.outRef, [this.series(points, 'out', true)], options);
+    this.draw(
+      'outside',
+      this.outRef,
+      [this.series(points, 'out', true, 'y', true)],
+      options,
+    );
 
     // Humidity (left, area) / pressure (right, line)
     options = this.base(span);
@@ -496,8 +509,8 @@ export class ClimateComponent implements OnInit, OnDestroy {
       'atmosphere',
       this.atmRef,
       [
-        this.series(points, 'humidity', true),
-        this.series(points, 'pressure', false, 'y1'),
+        this.series(points, 'humidity', true, 'y', true),
+        this.series(points, 'pressure', false, 'y1', true),
       ],
       options,
     );
@@ -539,9 +552,9 @@ export class ClimateComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Burning / cooling intervals from the cold-water trend. A reversal is only
-   * accepted after a COLD_CHANGE_MIN swing, so smaller wobbles stay inside the
-   * surrounding interval instead of creating extra rows.
+   * Burning / cooling intervals from the cold-water trend. A cooling interval
+   * is a continuous fall of at least COLD_CHANGE_MIN degrees; every other part
+   * of the range is burning.
    */
   readonly waterIntervals = computed<WaterInterval[]>(() => {
     const points = this.windowPoints().filter(
@@ -551,15 +564,10 @@ export class ClimateComponent implements OnInit, OnDestroy {
     if (points.length < 2) return [];
 
     const intervals: WaterInterval[] = [];
-    let direction: -1 | 0 | 1 = 0;
-    let start = 0;
-    let extreme = 0;
-    let min = 0;
-    let max = 0;
-
-    const add = (type: 'burning' | 'cooling') => {
+    const add = (type: 'burning' | 'cooling', start: number, end: number) => {
       const from = points[start];
-      const to = points[extreme];
+      const to = points[end];
+      if (to.t === from.t) return;
       intervals.push({
         type,
         from,
@@ -569,51 +577,48 @@ export class ClimateComponent implements OnInit, OnDestroy {
       });
     };
 
+    // Peak-to-trough runs: keep the highest reading and start a cooling run as
+    // soon as the water has dropped by the minimum swing from that peak.
+    const coolings: { start: number; end: number }[] = [];
+    let peak = 0;
+    let trough = 0;
+    let falling = false;
+
     for (let i = 1; i < points.length; i++) {
       const cold = points[i].cold;
 
-      if (direction === 0) {
-        if (cold < points[min].cold) min = i;
-        if (cold > points[max].cold) max = i;
-        if (points[max].cold - points[min].cold >= COLD_CHANGE_MIN) {
-          direction = max < min ? -1 : 1;
-          start = direction === 1 ? min : max;
-          extreme = direction === 1 ? max : min;
+      if (!falling) {
+        if (cold > points[peak].cold) {
+          peak = i;
+        } else if (points[peak].cold - cold >= COLD_CHANGE_MIN) {
+          falling = true;
+          trough = i;
         }
         continue;
       }
 
-      if (direction === 1) {
-        if (cold > points[extreme].cold) {
-          extreme = i;
-          continue;
-        }
-        if (points[extreme].cold - cold >= COLD_CHANGE_MIN) {
-          add('burning');
-          direction = -1;
-          start = extreme;
-          extreme = i;
-        }
-      } else {
-        if (cold < points[extreme].cold) {
-          extreme = i;
-          continue;
-        }
-        if (cold - points[extreme].cold >= COLD_CHANGE_MIN) {
-          add('cooling');
-          direction = 1;
-          start = extreme;
-          extreme = i;
-        }
+      if (cold < points[trough].cold) {
+        trough = i;
+        continue;
+      }
+
+      if (cold > points[trough].cold) {
+        coolings.push({ start: peak, end: trough });
+        falling = false;
+        peak = i;
       }
     }
 
-    if (
-      direction !== 0 &&
-      Math.abs(points[extreme].cold - points[start].cold) >= COLD_CHANGE_MIN
-    ) {
-      add(direction === 1 ? 'burning' : 'cooling');
+    if (falling) coolings.push({ start: peak, end: trough });
+
+    // Fill the gaps between cooling runs with burning intervals.
+    let cursor = 0;
+    for (const cooling of coolings) {
+      if (cooling.start > cursor) add('burning', cursor, cooling.start);
+      add('cooling', cooling.start, cooling.end);
+      cursor = cooling.end;
     }
+    if (cursor < points.length - 1) add('burning', cursor, points.length - 1);
 
     return intervals;
   });

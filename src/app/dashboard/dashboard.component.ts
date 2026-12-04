@@ -1075,17 +1075,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
       },
     });
 
-    // consumption vs work: (avg floor-1 + floor-2) / 2 − outdoor web avg vs consumed bags/day
+    // consumption vs work: (avg floor-1 + floor-2) / 2 − outdoor web avg vs daily cost in EUR
     // floor temps come from per-day f1Max/f2Max; outside = webAvg; days missing any input are skipped
     const work = records.map((r) => this.workOf(r));
-    const workBags = records.map((r) => this.bagsOf(r));
+    const eurCostPerDay = records.map((r) => {
+      const cost = r.costPerDay;
+      if (cost == null) return null;
+      return cur === 'BGN' ? cost / BGN_PER_EUR : cost;
+    });
     this.upsert('workVsConsumption', this.workVsConsumptionRef, {
       type: 'line',
       data: {
         labels,
         datasets: [
           this.line(t('work'), work, css('--cyan')),
-          this.line(t('bagsPerDay'), workBags, css('--orange'), true, 'y1'),
+          this.line(
+            `EUR/${t('perDay')}`,
+            eurCostPerDay,
+            css('--orange'),
+            true,
+            'y1',
+          ),
         ],
       },
       options: {
@@ -1102,31 +1112,26 @@ export class DashboardComponent implements OnInit, OnDestroy {
             position: 'right',
             min: 0,
             grid: { drawOnChartArea: false },
-            title: axisTitle(t('bagsPerDay')),
+            title: axisTitle(`EUR/${t('perDay')}`),
           },
         },
       },
     });
 
-    // cost per degree of heating: daily cost in EUR ÷ work (indoor − outdoor °C)
-    const eurCostPerDay = records.map((r) => {
-      const cost = r.costPerDay;
-      if (cost == null) return null;
-      return cur === 'BGN' ? cost / BGN_PER_EUR : cost;
-    });
-    const costPerDegree = records.map((r, index) => {
+    // kg per degree of heating: daily consumption ÷ work (indoor − outdoor °C)
+    const kgPerDegree = records.map((r, index) => {
       const degrees = work[index];
-      const cost = eurCostPerDay[index];
-      return degrees == null || cost == null || degrees <= 0
+      const kg = r.kgPerDay;
+      return degrees == null || kg == null || degrees <= 0
         ? null
-        : cost / degrees;
+        : kg / degrees;
     });
     this.upsert('costPerDegree', this.costPerDegreeRef, {
       type: 'line',
       data: {
         labels,
         datasets: [
-          this.line(t('perDegree'), costPerDegree, css('--green'), true),
+          this.line(t('perDegree'), kgPerDegree, css('--green'), true),
         ],
       },
       options: {
@@ -1140,7 +1145,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
               label: (c: any) =>
                 c.parsed.y == null
                   ? ''
-                  : `${this.fmt(c.parsed.y, 2)} ${t('perDegree')} · ${this.fmt(eurCostPerDay[c.dataIndex], 2)} EUR ÷ ${this.fmt(work[c.dataIndex], 1)} °C`,
+                  : `${this.fmt(c.parsed.y, 2)} ${t('perDegree')} · ${this.fmt(records[c.dataIndex].kgPerDay, 1)} kg ÷ ${this.fmt(work[c.dataIndex], 1)} °C`,
             },
           },
         },
