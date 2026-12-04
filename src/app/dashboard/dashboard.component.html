@@ -9,8 +9,8 @@
     </div>
     <div class="top-meta">
       <span>
-        <i class="status-dot" [class.loading]="connection() === 'loading'" [class.stale]="connection() === 'stale'"
-          [class.error]="connection() === 'error'"></i>
+        <i class="status-dot" [class.is-loading]="connection() === 'loading'"
+          [class.is-stale]="connection() === 'stale'" [class.is-error]="connection() === 'error'"></i>
         <span>{{ connectionLabel() }}</span>
       </span>
       @if (updatedAt()) { <span>{{ updatedAt() }}</span> }
