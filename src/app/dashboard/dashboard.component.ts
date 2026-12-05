@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -222,6 +223,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   seasonData = signal<SeasonData | null>(null);
   overviewData = signal<OverviewData | null>(null);
   view = signal<View>('climate');
+  /** Auto-hiding tab toolbar for phones in portrait. */
+  tabsVisible = signal(true);
+  private lastScrollY = 0;
+  private readonly phonePortrait = window.matchMedia(
+    '(orientation: portrait) and (max-width: 600px)',
+  );
   seasonLoading = signal(false);
   overviewLoading = signal(false);
   normalizedLoading = signal(false);
@@ -1019,8 +1026,26 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   // ---- lifecycle ----
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (!this.phonePortrait.matches) return;
+
+    const scrollY = Math.max(0, window.scrollY);
+    const delta = scrollY - this.lastScrollY;
+    if (Math.abs(delta) < 6) return;
+
+    this.lastScrollY = scrollY;
+    const visible = scrollY <= 96 || delta < 0;
+    if (visible !== this.tabsVisible()) this.tabsVisible.set(visible);
+  }
+
+  showTabs(): void {
+    this.tabsVisible.set(true);
+  }
+
   ngOnInit(): void {
     document.title = this.t('appTitle');
+    this.lastScrollY = window.scrollY;
     this.clock = setInterval(() => this.now.set(Date.now()), 30_000);
     // The climate tab (default) loads itself; heating data loads the first time its tabs are opened.
   }
