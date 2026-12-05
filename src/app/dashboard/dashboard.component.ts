@@ -906,10 +906,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ];
   });
 
-  /** Прогнозна дата на свършване: днес + estimatedDaysRemaining */
+  /** Прогнозна дата на свършване: днес + автономност за последните 7 дни */
   runOutDate = computed(() => {
     this.now();
-    return this.runOutDateFromDays(this.kpis().estimatedDaysRemaining ?? null);
+    return this.runOutDateFromDays(this.autonomyLast7());
   });
 
   /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */
@@ -930,6 +930,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.autonomyFrom(this.stockBagsOf(k), rate);
   });
 
+  /** Autonomy (days left) from stock ÷ consumption rate over the last 7 days. */
+  autonomyLast7 = computed<number | null>(() => {
+    const k = this.kpis();
+    return this.autonomyFrom(
+      this.stockBagsOf(k),
+      this.averageLast7Consumption(),
+    );
+  });
+
   /** Consumption (bags/day) from the latest recorded day. */
   latestConsumptionBagsPerDay = computed<number | null>(() => {
     const k = this.kpis();
@@ -940,10 +949,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     );
   });
 
-  /** Average consumption (bags/day) over the last 3 dated records. */
-  averageLast3Consumption = computed<number | null>(() => {
-    const recent = this.records()
-      .slice(-3)
+  /** Average consumption (bags/day) over the last 7 days of records. */
+  averageLast7Consumption = computed<number | null>(() => {
+    const recent = this.recentRecords(7)
       .map((r) => this.bagsOf(r))
       .filter((v): v is number => v != null && Number.isFinite(v));
     return recent.length
@@ -1052,6 +1060,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     [r.feed, r.pause, r.fan].filter(Boolean).join(' / ') || '—';
   private bagsOf = (r: SeasonRecord) =>
     r.bagsPerDay ?? (r.kgPerDay == null ? null : r.kgPerDay / this.KG_PER_BAG);
+  /** Records in a trailing window of `days` days, anchored to the latest record. */
+  private recentRecords = (days: number): SeasonRecord[] => {
+    const records = this.records();
+    const latestTimestamp = records.at(-1)?.timestamp;
+    if (latestTimestamp == null) return [];
+    const cutoff = latestTimestamp - days * DAY_MS;
+    return records.filter((record) => record.timestamp >= cutoff);
+  };
   /** Work per day: (avg floor-1 + floor-2)/2 − outdoor web avg; null when any input is missing. */
   private workOf = (r: SeasonRecord): number | null => {
     const f1 = r.f1Max;

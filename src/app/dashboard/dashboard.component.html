@@ -139,10 +139,10 @@
           </div>
         </div>
         <div class="inventory-stats">
-          <div class="stats-title">{{ t('rowLast3') }}</div>
+          <div class="stats-title">{{ t('rowLast7') }}</div>
           <div class="stat">
             <div class="mini-label">{{ t('autonomyShort') }}</div>
-            <div class="mini-value">{{ fmt(kpis().estimatedDaysRemaining, 0, ' ' + t('days')) }}</div>
+            <div class="mini-value">{{ fmt(autonomyLast7(), 0, ' ' + t('days')) }}</div>
           </div>
           <div class="stat">
             <div class="mini-label">{{ t('runOutShort') }}</div>
@@ -150,7 +150,7 @@
           </div>
           <div class="stat">
             <div class="mini-label">{{ t('consumptionShort') }}</div>
-            <div class="mini-value">{{ fmt(averageLast3Consumption(), 1, ' ' + t('bagsPerDay')) }}</div>
+            <div class="mini-value">{{ fmt(averageLast7Consumption(), 1, ' ' + t('bagsPerDay')) }}</div>
           </div>
         </div>
         <div class="inventory-stats">
