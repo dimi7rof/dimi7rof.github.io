@@ -222,7 +222,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     intervals: 'интервала',
     burning: 'горене',
     cooling: 'охлаждане',
-    noIntervalsFound: 'Няма непрекъснато понижение на студената вода от поне 6°C.',
+    noIntervalsFound:
+      'Няма непрекъснато понижение на студената вода от поне 6°C.',
     thType: 'Тип',
     thStart: 'Начало',
     thEnd: 'Край',
@@ -270,7 +271,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     settingsEfficiencyTitle: 'Ефективност на настройките на горелката',
     settingsEfficiencyDesc:
       'Дни, групирани по външна температура; кг/градусо-ден е нормализиран при избраната базова температура. По-ниско е по-добре.',
-    thSettings: 'Настройки (подаване / пауза / вентилатор / цел / корекция / помпа)',
+    thSettings: 'Настройки',
     thDays: 'Дни',
     thKgPerDegreeDay: 'кг/градусо-ден',
     thCostPerDay: 'Цена/ден',
@@ -575,8 +576,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     settingsEfficiencyTitle: 'Burner settings efficiency',
     settingsEfficiencyDesc:
       'Days grouped by outdoor temperature; kg/degree-day is normalized at the selected base temperature. Lower is better.',
-    thSettings:
-      'Settings (feed / pause / fan / target / correction / pump)',
+    thSettings: 'Settings (feed / pause / fan / target / correction / pump)',
     thDays: 'Days',
     thKgPerDegreeDay: 'kg/degree-day',
     thCostPerDay: 'Cost/day',
