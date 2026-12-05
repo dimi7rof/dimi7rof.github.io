@@ -565,20 +565,6 @@
 
     <div class="section-head">
       <div>
-        <h2>{{ t('monthlyCost') }}</h2>
-        <p>{{ t('monthlyCostDesc') }}</p>
-      </div>
-    </div>
-    <article class="card chart-card">
-      <div class="card-head">
-        <div class="card-title">{{ t('monthlyCost') }}</div>
-        <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
-      </div>
-      <div class="chart-wrap"><canvas #monthlyCostChart role="img" [attr.aria-label]="t('monthlyCost')"></canvas></div>
-    </article>
-
-    <div class="section-head">
-      <div>
         <h2>{{ t('recordedPelletQuantities') }}</h2>
         <p>{{ t('recordedPelletDesc') }}</p>
       </div>
@@ -590,6 +576,20 @@
       </div>
       <div class="chart-wrap"><canvas #monthlyTotalChart role="img"
           [attr.aria-label]="t('recordedPelletQuantities')"></canvas></div>
+    </article>
+
+    <div class="section-head">
+      <div>
+        <h2>{{ t('monthlyCost') }}</h2>
+        <p>{{ t('monthlyCostDesc') }}</p>
+      </div>
+    </div>
+    <article class="card chart-card">
+      <div class="card-head">
+        <div class="card-title">{{ t('monthlyCost') }}</div>
+        <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
+      </div>
+      <div class="chart-wrap"><canvas #monthlyCostChart role="img" [attr.aria-label]="t('monthlyCost')"></canvas></div>
     </article>
 
     <div class="section-head">
