@@ -698,6 +698,7 @@
     </article>
   </section>
 
-  <footer class="footer">{{ t('authors') }} Sonnet, Luna, DeepSeek, Big Pickle & <a routerLink="/cv-blue"
-      class="no-link">Todor</a></footer>
+  <footer class="footer">{{ t('authors') }} Sonnet, Luna, DeepSeek, Big Pickle & <span routerLink="/cv-blue"
+      role="link" class="no-link" (keydown.enter)="openCv()">Todor</span>
+  </footer>
 </main>

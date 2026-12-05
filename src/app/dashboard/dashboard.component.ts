@@ -33,7 +33,7 @@ import {
 } from '../models';
 import { PelletApiService } from '../services/pellet-api.service';
 import { Lang } from '../translations';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UserService } from '../services/user.service';
 import { I18nService } from '../services/i18n.service';
 import { SkeletonComponent } from '../shared/skeleton.component';
@@ -137,6 +137,7 @@ interface EfficiencyDegradation {
 export class DashboardComponent implements OnInit, OnDestroy {
   private api = inject(PelletApiService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
   readonly i18n = inject(I18nService);
 
   public KG_PER_BAG = 15; // same as bagWeightKg in the Apps Script
@@ -1041,6 +1042,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   showTabs(): void {
     this.tabsVisible.set(true);
+  }
+
+  openCv(): void {
+    this.router.navigate(['/cv-blue']);
   }
 
   ngOnInit(): void {
