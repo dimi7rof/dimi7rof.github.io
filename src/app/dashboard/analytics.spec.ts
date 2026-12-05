@@ -1,0 +1,810 @@
+import { describe, expect, it } from 'vitest';
+import { Kpis, SeasonRecord } from '../models';
+import {
+  BGN_PER_EUR,
+  DAY_MS,
+  KG_PER_BAG,
+  averageRecentConsumption,
+  autonomyFrom,
+  bagsOf,
+  bucketOf,
+  cumulative,
+  cumulativeSlope,
+  efficiencyDegradation,
+  hasSettings,
+  indoorOf,
+  intervalDays,
+  kgPerDegree,
+  latestConsumptionBagsPerDay,
+  linearFit,
+  normalise,
+  outdoorOf,
+  recentRecords,
+  recommendedSetting,
+  refill,
+  rolling,
+  seasonNormalizedAverage,
+  settingsEfficiency,
+  settingsKeyOf,
+  settingsLabel,
+  stockBagsOf,
+  tempFit,
+  tempPoints,
+  toEur,
+  workOf,
+} from './analytics';
+
+const HOUR = 3_600_000;
+const BASE = 18;
+
+function record(overrides: Partial<SeasonRecord> = {}): SeasonRecord {
+  return {
+    rowNumber: 1,
+    timestamp: Date.UTC(2026, 0, 1),
+    date: '2026-01-01',
+    dateLabel: '1 Jan 2026',
+    bags: null,
+    kg: null,
+    hours: 24,
+    bagsPerDay: null,
+    kgPerHour: null,
+    kgPerDay: null,
+    costPerDay: null,
+    webMin: null,
+    webMax: null,
+    webAvg: null,
+    weather: '',
+    espMin: null,
+    espMax: null,
+    espAvg: null,
+    waterMax: null,
+    f1Max: null,
+    f2Max: null,
+    feed: '',
+    pause: '',
+    fan: '',
+    targetTemp: null,
+    correction: null,
+    cleaner: '',
+    info: '',
+    stockBags: null,
+    stockKg: null,
+    ...overrides,
+  };
+}
+
+function day(index: number, overrides: Partial<SeasonRecord> = {}): SeasonRecord {
+  return record({
+    rowNumber: index + 1,
+    timestamp: Date.UTC(2026, 0, 1) + index * DAY_MS,
+    ...overrides,
+  });
+}
+
+function settings(
+  feed: string,
+  pause: string,
+  fan: string,
+): Partial<SeasonRecord> {
+  return { feed, pause, fan, targetTemp: 21, correction: 0, cleaner: '1' };
+}
+
+const SETTING_A = settings('3', '10', '20');
+const SETTING_B = settings('4', '10', '30');
+const SETTING_C = settings('5', '15', '40');
+
+describe('consumption helpers', () => {
+  it('prefers bags/day and falls back to kg/day using the bag weight', () => {
+    expect(bagsOf(record({ bagsPerDay: 2.5, kgPerDay: 100 }))).toBe(2.5);
+    expect(bagsOf(record({ kgPerDay: KG_PER_BAG * 2 }))).toBe(2);
+    expect(bagsOf(record({ kgPerDay: 0 }))).toBe(0);
+    expect(bagsOf(record())).toBeNull();
+  });
+
+  it('uses the ESP outdoor sensor before the web fallback', () => {
+    expect(outdoorOf(record({ espAvg: -3, webAvg: 1 }))).toBe(-3);
+    expect(outdoorOf(record({ espAvg: null, webAvg: 4 }))).toBe(4);
+    expect(outdoorOf(record())).toBeNull();
+  });
+
+  it('computes heating work from both floor sensors and the web temperature', () => {
+    expect(workOf(record({ f1Max: 22, f2Max: 24, webAvg: 5 }))).toBe(18);
+    expect(workOf(record({ f1Max: 22, f2Max: null, webAvg: 5 }))).toBeNull();
+    expect(workOf(record({ f1Max: 22, f2Max: 24, webAvg: null }))).toBeNull();
+  });
+
+  it('computes the indoor proxy as the mean of the two floor sensors', () => {
+    expect(indoorOf(record({ f1Max: 21, f2Max: 23 }))).toBe(22);
+    expect(indoorOf(record({ f1Max: 21 }))).toBeNull();
+  });
+
+  it('turns intervals into days, defaulting invalid intervals to one day', () => {
+    expect(intervalDays(record({ hours: 36 }))).toBe(1.5);
+    expect(intervalDays(record({ hours: 12 }))).toBe(0.5);
+    expect(intervalDays(record({ hours: null }))).toBe(1);
+    expect(intervalDays(record({ hours: 0 }))).toBe(1);
+    expect(intervalDays(record({ hours: -4 }))).toBe(1);
+    expect(intervalDays(record({ hours: Number.NaN }))).toBe(1);
+  });
+});
+
+describe('temperature scatter and regression', () => {
+  it('keeps only rows with a finite outdoor temperature and consumption', () => {
+    const points = tempPoints([
+      record({ espAvg: 5, bagsPerDay: 2 }),
+      record({ espAvg: -2, kgPerDay: 30 }),
+      record({ webAvg: 8 }),
+      record({ espAvg: 4, bagsPerDay: Number.NaN }),
+      record({ espAvg: Number.NaN, bagsPerDay: 2 }),
+    ]);
+
+    expect(points.map((point) => [point.x, point.y])).toEqual([
+      [5, 2],
+      [-2, 2],
+    ]);
+  });
+
+  it('fits a perfect least-squares line', () => {
+    const fit = linearFit([
+      { x: 0, y: 1 },
+      { x: 1, y: 3 },
+      { x: 2, y: 5 },
+    ]);
+
+    expect(fit?.slope).toBeCloseTo(2);
+    expect(fit?.intercept).toBeCloseTo(1);
+    expect(fit?.r2).toBeCloseTo(1);
+  });
+
+  it('returns null when the line is not identifiable or there are too few points', () => {
+    expect(linearFit([{ x: 1, y: 2 }])).toBeNull();
+    expect(
+      linearFit([
+        { x: 1, y: 2 },
+        { x: 1, y: 3 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('reports no R² for a constant series', () => {
+    const fit = linearFit([
+      { x: 0, y: 5 },
+      { x: 1, y: 5 },
+      { x: 2, y: 5 },
+    ]);
+
+    expect(fit?.slope).toBe(0);
+    expect(fit?.intercept).toBe(5);
+    expect(fit?.r2).toBeNull();
+  });
+
+  it('fits temperature against bags/day from the season records', () => {
+    const fit = tempFit([
+      day(0, { espAvg: 10, bagsPerDay: 4 }),
+      day(1, { espAvg: 5, bagsPerDay: 3 }),
+      day(2, { espAvg: 0, bagsPerDay: 2 }),
+      day(3, { espAvg: 10, bagsPerDay: 4 }),
+    ]);
+
+    expect(fit?.slope).toBeCloseTo(0.2);
+  });
+});
+
+describe('cumulative and rolling efficiency', () => {
+  it('accumulates degree-days and kg, skipping rows with missing inputs', () => {
+    const points = cumulative(
+      [
+        day(0, { espAvg: 10, kg: 10 }),
+        day(1, { espAvg: 5, kg: 20 }),
+        day(2, { espAvg: null, kg: 99 }),
+        day(3, { espAvg: 20, kg: 5 }),
+        day(4, { espAvg: 8, kg: null }),
+      ],
+      BASE,
+    );
+
+    expect(points.map((point) => [point.x, point.y])).toEqual([
+      [8, 10],
+      [21, 30],
+      [21, 35],
+    ]);
+    expect(cumulativeSlope(points)).toBeCloseTo(35 / 21);
+  });
+
+  it('returns no cumulative slope without usable points', () => {
+    expect(cumulativeSlope([])).toBeNull();
+    expect(cumulativeSlope(cumulative([day(0, { espAvg: 20, kg: 5 })], BASE))).toBeNull();
+  });
+
+  it('uses a trailing calendar window and skips insufficient windows', () => {
+    const points = rolling(
+      [
+        day(0, { espAvg: 10, kg: 10 }),
+        day(1, { espAvg: 10, kg: 10 }),
+        day(2, { espAvg: 10, kg: 10 }),
+      ],
+      BASE,
+      7,
+    );
+
+    expect(points).toHaveLength(2);
+    expect(points[0]).toMatchObject({ kg: 20, degreeDays: 16, days: 2 });
+    expect(points[0].y).toBeCloseTo(1.25);
+    expect(points[1]).toMatchObject({ kg: 30, degreeDays: 24, days: 3 });
+    expect(points[1].y).toBeCloseTo(1.25);
+  });
+
+  it('excludes a record exactly one period old and skips null days', () => {
+    const singleDay = rolling(
+      [
+        day(0, { espAvg: 10, kg: 10 }),
+        day(1, { espAvg: 10, kg: 10 }),
+      ],
+      BASE,
+      1,
+    );
+    expect(singleDay).toHaveLength(0);
+
+    const withGap = rolling(
+      [
+        day(0, { espAvg: 10, kg: 10 }),
+        day(1, { espAvg: null, kg: 100 }),
+        day(2, { espAvg: 10, kg: 10 }),
+      ],
+      BASE,
+      7,
+    );
+    expect(withGap[withGap.length - 1]).toMatchObject({
+      kg: 20,
+      degreeDays: 16,
+      days: 2,
+    });
+  });
+});
+
+describe('settings efficiency ranking', () => {
+  it('groups by bucket and settings key, aggregates cost and days', () => {
+    const result = settingsEfficiency(
+      [
+        day(0, {
+          espAvg: 2,
+          kg: 30,
+          kgPerDay: 30,
+          hours: 48,
+          costPerDay: 6,
+          f1Max: 21,
+          f2Max: 22,
+          ...SETTING_A,
+        }),
+        day(1, {
+          espAvg: 2,
+          kg: 10,
+          kgPerDay: 10,
+          costPerDay: 2,
+          f1Max: 22,
+          f2Max: 22,
+          ...SETTING_A,
+        }),
+      ],
+      BASE,
+    );
+
+    expect(result.all).toHaveLength(1);
+    const group = result.all[0];
+    expect(group.bucketKey).toBe('0-5');
+    expect(group.records).toBe(2);
+    expect(group.days).toBe(3);
+    expect(group.kg).toBe(40);
+    expect(group.degreeDays).toBe(48);
+    expect(group.kgPerDay).toBeCloseTo(40 / 3);
+    expect(group.kgPerDegreeDay).toBeCloseTo(40 / 48);
+    expect(group.cost).toBe(14);
+    expect(group.costDays).toBe(3);
+    expect(group.costPerDay).toBeCloseTo(14 / 3);
+    expect(group.indoorAvg).toBeCloseTo((21.5 * 2 + 22) / 3);
+    expect(group.comfortOk).toBe(true);
+    expect(group.confidence).toBe('medium');
+  });
+
+  it('averages cost only over days that report a cost', () => {
+    const result = settingsEfficiency(
+      [
+        day(0, {
+          espAvg: 2,
+          kg: 32,
+          kgPerDay: 32,
+          costPerDay: 3,
+          ...SETTING_A,
+        }),
+        day(1, {
+          espAvg: 2,
+          kg: 32,
+          kgPerDay: 32,
+          costPerDay: null,
+          ...SETTING_A,
+        }),
+      ],
+      BASE,
+    );
+
+    expect(result.all[0].cost).toBe(3);
+    expect(result.all[0].costDays).toBe(1);
+    expect(result.all[0].costPerDay).toBe(3);
+  });
+
+  it('ranks comfortable settings by kg/degree-day and pushes uncomfortable ones last', () => {
+    const result = settingsEfficiency(
+      [
+        day(0, {
+          espAvg: 2,
+          kg: 32,
+          kgPerDay: 32,
+          f1Max: 21,
+          f2Max: 22,
+          ...SETTING_A,
+        }),
+        day(1, {
+          espAvg: 2,
+          kg: 32,
+          kgPerDay: 32,
+          f1Max: 21,
+          f2Max: 22,
+          ...SETTING_A,
+        }),
+        day(2, {
+          espAvg: 2,
+          kg: 40,
+          kgPerDay: 40,
+          f1Max: 18,
+          f2Max: 18,
+          ...SETTING_B,
+        }),
+        day(3, {
+          espAvg: 2,
+          kg: 20,
+          kgPerDay: 20,
+          f1Max: 22,
+          f2Max: 22,
+          ...SETTING_C,
+        }),
+        day(4, {
+          espAvg: 2,
+          kg: 20,
+          kgPerDay: 20,
+          f1Max: 22,
+          f2Max: 22,
+          ...SETTING_C,
+        }),
+        day(5, {
+          espAvg: 2,
+          kg: 20,
+          kgPerDay: 20,
+          f1Max: 22,
+          f2Max: 22,
+          ...SETTING_C,
+        }),
+      ],
+      BASE,
+    );
+
+    const bucket = result.buckets.find((candidate) => candidate.key === '0-5');
+    expect(bucket?.groups.map((group) => group.settingsKey)).toEqual([
+      settingsKeyOf(record(SETTING_C)),
+      settingsKeyOf(record(SETTING_A)),
+      settingsKeyOf(record(SETTING_B)),
+    ]);
+    const [c, a, b] = bucket!.groups;
+    expect(c.kgPerDegreeDay).toBeCloseTo(60 / 48);
+    expect(c.confidence).toBe('medium');
+    expect(a.kgPerDegreeDay).toBeCloseTo(2);
+    expect(b.comfortOk).toBe(false);
+  });
+
+  it('uses the documented confidence thresholds', () => {
+    const make = (count: number, key: Partial<SeasonRecord>) =>
+      settingsEfficiency(
+        Array.from({ length: count }, (_, index) =>
+          day(index, {
+            espAvg: 2,
+            kg: 16,
+            kgPerDay: 16,
+            f1Max: 22,
+            f2Max: 22,
+            ...key,
+          }),
+        ),
+        BASE,
+      ).all[0];
+
+    expect(make(7, SETTING_A).confidence).toBe('high');
+    expect(make(3, SETTING_B).confidence).toBe('medium');
+    expect(make(2, SETTING_C).confidence).toBe('low');
+  });
+
+  it('treats missing indoor temperatures as unknown comfort', () => {
+    const result = settingsEfficiency(
+      [
+        day(0, {
+          espAvg: 2,
+          kg: 32,
+          kgPerDay: 32,
+          ...SETTING_A,
+        }),
+      ],
+      BASE,
+    );
+
+    expect(result.all[0].indoorAvg).toBeNull();
+    expect(result.all[0].comfortOk).toBeNull();
+  });
+
+  it('uses an inclusive 20.5–23.5°C comfort band', () => {
+    const comfortAt = (indoor: number) =>
+      settingsEfficiency(
+        [
+          day(0, {
+            espAvg: 2,
+            kg: 32,
+            kgPerDay: 32,
+            f1Max: indoor,
+            f2Max: indoor,
+            ...SETTING_A,
+          }),
+        ],
+        BASE,
+      ).all[0].comfortOk;
+
+    expect(comfortAt(20.5)).toBe(true);
+    expect(comfortAt(23.5)).toBe(true);
+    expect(comfortAt(20.4)).toBe(false);
+    expect(comfortAt(23.6)).toBe(false);
+  });
+
+  it('filters rows too close to the base temperature or without a positive kg value', () => {
+    const result = settingsEfficiency(
+      [
+        day(0, { espAvg: 17, kg: 30, kgPerDay: 30, ...SETTING_A }),
+        day(1, { espAvg: 2, kg: 0, kgPerDay: 0, ...SETTING_A }),
+        day(2, { espAvg: 2, kg: -5, kgPerDay: -5, ...SETTING_A }),
+        day(3, { espAvg: 2, kg: 30, kgPerDay: 30 }),
+      ],
+      BASE,
+    );
+
+    expect(result.all).toHaveLength(0);
+  });
+
+  it('maps outdoor temperatures to the right bucket boundaries', () => {
+    expect(bucketOf(-5.1).key).toBe('lt-5');
+    expect(bucketOf(-5).key).toBe('m5-0');
+    expect(bucketOf(0).key).toBe('0-5');
+    expect(bucketOf(5).key).toBe('5-10');
+    expect(bucketOf(15).key).toBe('gte15');
+  });
+
+  it('describes settings consistently', () => {
+    const row = record(SETTING_A);
+    expect(hasSettings(row)).toBe(true);
+    expect(hasSettings(record())).toBe(false);
+    expect(settingsKeyOf(row)).toBe('3|10|20|21|0|1');
+    expect(settingsLabel(row)).toBe('3 / 10 · 20 · 21°C · 0 · 1');
+  });
+});
+
+describe('recommended setting', () => {
+  const records = [
+    day(0, {
+      espAvg: 2,
+      kg: 32,
+      kgPerDay: 32,
+      f1Max: 21,
+      f2Max: 22,
+      ...SETTING_A,
+    }),
+    day(1, {
+      espAvg: 2,
+      kg: 32,
+      kgPerDay: 32,
+      f1Max: 21,
+      f2Max: 22,
+      ...SETTING_A,
+    }),
+    day(2, {
+      espAvg: 2,
+      kg: 24,
+      kgPerDay: 24,
+      f1Max: 21,
+      f2Max: 22,
+      ...SETTING_B,
+    }),
+    day(3, {
+      espAvg: 7,
+      kg: 16,
+      kgPerDay: 16,
+      f1Max: 21,
+      f2Max: 22,
+      ...SETTING_C,
+    }),
+  ];
+
+  it('picks the best comfortable setting in the exact bucket and reports the saving', () => {
+    const latestUsesA = [...records, day(4, {
+      espAvg: 2,
+      kg: 32,
+      kgPerDay: 32,
+      f1Max: 21,
+      f2Max: 22,
+      ...SETTING_A,
+    })];
+    const match = recommendedSetting(latestUsesA, 2, BASE);
+
+    expect(match?.bucket.key).toBe('0-5');
+    expect(match?.group.settingsKey).toBe(settingsKeyOf(record(SETTING_B)));
+    expect(match?.exactMatch).toBe(true);
+    expect(match?.savingPct).toBeCloseTo((2 - 1.5) / 2 * 100);
+    expect(match?.isCurrent).toBe(false);
+  });
+
+  it('marks the recommendation as current when the latest row already uses it', () => {
+    const latestUsesB = [...records, day(4, {
+      espAvg: 2,
+      kg: 24,
+      kgPerDay: 24,
+      f1Max: 21,
+      f2Max: 22,
+      ...SETTING_B,
+    })];
+    const match = recommendedSetting(latestUsesB, 2, BASE);
+
+    expect(match?.group.settingsKey).toBe(settingsKeyOf(record(SETTING_B)));
+    expect(match?.isCurrent).toBe(true);
+    expect(match?.savingPct).toBeCloseTo(0);
+  });
+
+  it('falls back to the nearest non-empty bucket', () => {
+    const match = recommendedSetting(records, 12, BASE);
+
+    expect(match?.bucket.key).toBe('5-10');
+    expect(match?.exactMatch).toBe(false);
+    expect(match?.group.settingsKey).toBe(settingsKeyOf(record(SETTING_C)));
+  });
+
+  it('returns null when there is no current temperature or no usable groups', () => {
+    expect(recommendedSetting(records, null, BASE)).toBeNull();
+    expect(recommendedSetting([], 2, BASE)).toBeNull();
+  });
+
+  it('still recommends the best option when no comfortable setting exists', () => {
+    const onlyUncomfortable = [
+      day(0, {
+        espAvg: 2,
+        kg: 24,
+        kgPerDay: 24,
+        f1Max: 18,
+        f2Max: 18,
+        ...SETTING_A,
+      }),
+      day(1, {
+        espAvg: 2,
+        kg: 32,
+        kgPerDay: 32,
+        f1Max: 18,
+        f2Max: 18,
+        ...SETTING_B,
+      }),
+    ];
+
+    const match = recommendedSetting(onlyUncomfortable, 2, BASE);
+    expect(match?.group.comfortOk).toBe(false);
+    expect(match?.group.settingsKey).toBe(settingsKeyOf(record(SETTING_A)));
+  });
+});
+
+describe('efficiency degradation', () => {
+  it('compares early and late halves and fits a trend', () => {
+    const rows = [
+      ...Array.from({ length: 4 }, (_, index) =>
+        day(index, { espAvg: 2, kg: 32, kgPerDay: 32 }),
+      ),
+      ...Array.from({ length: 4 }, (_, index) =>
+        day(index + 4, { espAvg: 2, kg: 48, kgPerDay: 48 }),
+      ),
+    ];
+
+    const result = efficiencyDegradation(rows, BASE);
+
+    expect(result?.early).toBeCloseTo(2);
+    expect(result?.late).toBeCloseTo(3);
+    expect(result?.changePct).toBeCloseTo(50);
+    expect(result?.status).toBe('degrading');
+    expect(result?.slopePer30d).toBeCloseTo((4 / 21) * 30);
+    expect(result?.records).toBe(8);
+    expect(result?.days).toBe(8);
+  });
+
+  it('classifies small changes as stable and lower consumption as improving', () => {
+    const stable = efficiencyDegradation(
+      [
+        ...Array.from({ length: 4 }, (_, index) =>
+          day(index, { espAvg: 2, kg: 32, kgPerDay: 32 }),
+        ),
+        ...Array.from({ length: 4 }, (_, index) =>
+          day(index + 4, { espAvg: 2, kg: 32.8, kgPerDay: 32.8 }),
+        ),
+      ],
+      BASE,
+    );
+    expect(stable?.status).toBe('stable');
+
+    const improving = efficiencyDegradation(
+      [
+        ...Array.from({ length: 4 }, (_, index) =>
+          day(index, { espAvg: 2, kg: 32, kgPerDay: 32 }),
+        ),
+        ...Array.from({ length: 4 }, (_, index) =>
+          day(index + 4, { espAvg: 2, kg: 16, kgPerDay: 16 }),
+        ),
+      ],
+      BASE,
+    );
+    expect(improving?.status).toBe('improving');
+  });
+
+  it('requires enough usable records and enough days', () => {
+    const threeRows = Array.from({ length: 3 }, (_, index) =>
+      day(index, { espAvg: 2, kg: 32, kgPerDay: 32 }),
+    );
+    expect(efficiencyDegradation(threeRows, BASE)).toBeNull();
+
+    const fourShortRows = Array.from({ length: 4 }, (_, index) =>
+      day(index, { espAvg: 2, kg: 32, kgPerDay: 32, hours: 24 }),
+    );
+    expect(efficiencyDegradation(fourShortRows, BASE)).toBeNull();
+
+    const fourLongRows = Array.from({ length: 4 }, (_, index) =>
+      day(index, { espAvg: 2, kg: 64, kgPerDay: 32, hours: 48 }),
+    );
+    expect(efficiencyDegradation(fourLongRows, BASE)?.records).toBe(4);
+  });
+});
+
+describe('refill projection', () => {
+  it('normalises gaps per bag and projects from the latest refill', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const result = refill([
+      record({ timestamp: start, bags: 10 }),
+      record({ timestamp: start + 100 * HOUR, bags: 10 }),
+    ]);
+
+    expect(result?.avgGapH).toBeCloseTo(50);
+    expect(result?.latest.bags).toBe(10);
+    const next = result!.nextTs!;
+    const projected = start + 150 * HOUR;
+    // The projection is rounded to the nearest local hour.
+    expect(Math.abs(next - projected)).toBeLessThanOrEqual(30 * 60_000);
+    expect(new Date(next).getMinutes()).toBe(0);
+    expect(new Date(next).getSeconds()).toBe(0);
+  });
+
+  it('averages up to three per-bag gaps', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const result = refill([
+      record({ timestamp: start, bags: 10 }),
+      record({ timestamp: start + 100 * HOUR, bags: 10 }),
+      record({ timestamp: start + 300 * HOUR, bags: 5 }),
+      record({ timestamp: start + 600 * HOUR, bags: 15 }),
+    ]);
+
+    expect(result?.avgGapH).toBeCloseTo((50 + 200 + 100) / 3);
+  });
+
+  it('returns null without refills and no projection from a single refill', () => {
+    expect(refill([])).toBeNull();
+    expect(refill([record({ bags: 0 })])).toBeNull();
+
+    const single = refill([record({ timestamp: Date.UTC(2026, 0, 1), bags: 10 })]);
+    expect(single?.avgGapH).toBeNull();
+    expect(single?.nextTs).toBeNull();
+  });
+});
+
+describe('stock, autonomy and recent consumption', () => {
+  it('converts stock to bags and prefers the explicit bag value', () => {
+    const kpis: Partial<Kpis> = { stockBags: 10, stockKg: 300 };
+    expect(stockBagsOf(kpis)).toBe(10);
+    expect(stockBagsOf({ stockKg: 30 })).toBe(2);
+    expect(stockBagsOf({ stockKg: 30 }, 10)).toBe(3);
+    expect(stockBagsOf({})).toBeNull();
+  });
+
+  it('computes autonomy and rejects non-positive or non-finite rates', () => {
+    expect(autonomyFrom(10, 2)).toBe(5);
+    expect(autonomyFrom(0, 2)).toBe(0);
+    expect(autonomyFrom(10, 0)).toBeNull();
+    expect(autonomyFrom(10, -1)).toBeNull();
+    expect(autonomyFrom(null, 2)).toBeNull();
+    expect(autonomyFrom(10, Number.NaN)).toBeNull();
+  });
+
+  it('anchors the recent window to the latest record', () => {
+    const records = [
+      day(0, { bagsPerDay: 9 }),
+      day(3, { bagsPerDay: 2 }),
+      day(10, { bagsPerDay: 4 }),
+    ];
+
+    expect(recentRecords(records, 7).map((row) => row.rowNumber)).toEqual([4, 11]);
+    expect(averageRecentConsumption(records, 7)).toBe(3);
+    expect(averageRecentConsumption([], 7)).toBeNull();
+  });
+
+  it('reads latest consumption from records before the KPI fallback', () => {
+    const kpis: Partial<Kpis> = { latestKgPerDay: 45 };
+    expect(
+      latestConsumptionBagsPerDay(
+        [day(0, { bagsPerDay: 3, kgPerDay: 60 })],
+        kpis,
+      ),
+    ).toBe(3);
+    expect(
+      latestConsumptionBagsPerDay(
+        [day(0, { bagsPerDay: null, kgPerDay: 30 })],
+        kpis,
+      ),
+    ).toBe(2);
+    expect(latestConsumptionBagsPerDay([], kpis)).toBe(3);
+    expect(latestConsumptionBagsPerDay([], {})).toBeNull();
+  });
+});
+
+describe('weather normalisation and cost conversion', () => {
+  it('normalises daily kg to a reference outdoor temperature', () => {
+    expect(normalise(record({ espAvg: 5, kgPerDay: 26 }), BASE, 5)).toEqual({
+      temp: 5,
+      kgPerDegreeDay: 2,
+      normalized: 26,
+    });
+    expect(normalise(record({ espAvg: 16.5, kgPerDay: 10 }), BASE, 5)).toBeNull();
+    expect(normalise(record({ espAvg: null, kgPerDay: 10 }), BASE, 5)).toBeNull();
+  });
+
+  it('weights the season average by degree-days', () => {
+    const average = seasonNormalizedAverage(
+      [
+        day(0, { espAvg: 5, kg: 26, kgPerDay: 26, hours: 24 }),
+        day(1, { espAvg: 1, kg: 78, kgPerDay: 39, hours: 48 }),
+      ],
+      BASE,
+      5,
+    );
+
+    expect(average).toBeCloseTo((104 / 47) * 13);
+  });
+
+  it('skips rows without hours or a usable normalised value', () => {
+    expect(
+      seasonNormalizedAverage(
+        [
+          day(0, { espAvg: 5, kg: 26, kgPerDay: 26, hours: null }),
+          day(1, { espAvg: 16.5, kg: 26, kgPerDay: 26, hours: 24 }),
+        ],
+        BASE,
+        5,
+      ),
+    ).toBeNull();
+  });
+
+  it('computes kg per degree only for positive work', () => {
+    expect(kgPerDegree(record({ kgPerDay: 10 }), 5)).toBe(2);
+    expect(kgPerDegree(record({ kgPerDay: 10 }), 0)).toBeNull();
+    expect(kgPerDegree(record({ kgPerDay: 10 }), null)).toBeNull();
+    expect(kgPerDegree(record({ kgPerDay: null }), 5)).toBeNull();
+  });
+
+  it('converts BGN to EUR and rounds to cents', () => {
+    expect(toEur(100, 'EUR')).toBe(100);
+    expect(toEur(BGN_PER_EUR * 100, 'BGN')).toBe(100);
+    expect(toEur(100.005, 'EUR')).toBe(100.01);
+    expect(toEur(null, 'BGN')).toBeNull();
+  });
+});

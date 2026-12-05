@@ -49,79 +49,40 @@ import {
   movingAverage,
   upsertChart,
 } from '../shared/chart.utils';
+import {
+  BGN_PER_EUR,
+  Confidence,
+  KG_PER_BAG,
+  SHORT_INTERVAL_HOURS,
+  TrendStatus,
+  averageRecentConsumption as computeAverageRecentConsumption,
+  autonomyFrom as computeAutonomyFrom,
+  bagsOf as bagsFromRecord,
+  cumulative as computeCumulative,
+  cumulativeSlope as computeCumulativeSlope,
+  efficiencyDegradation as computeEfficiencyDegradation,
+  kgPerDegree as computeKgPerDegree,
+  latestConsumptionBagsPerDay as computeLatestConsumption,
+  normalise as normaliseRecord,
+  outdoorOf as outdoorFromRecord,
+  recommendedSetting as computeRecommendedSetting,
+  refill as computeRefill,
+  rolling as computeRolling,
+  seasonNormalizedAverage as computeSeasonNormalizedAverage,
+  settingsEfficiency as computeSettingsEfficiency,
+  stockBagsOf as computeStockBags,
+  tempFit as computeTempFit,
+  tempPoints as computeTempPoints,
+  toEur as convertToEur,
+  workOf as workFromRecord,
+} from './analytics';
 
 Chart.register(...registerables);
 
 type View = 'climate' | 'season' | 'compare' | 'history';
 type Num = number | null | undefined;
-type TrendStatus = 'improving' | 'stable' | 'degrading';
-type Confidence = 'low' | 'medium' | 'high';
 
-const BGN_PER_EUR = 1.95583;
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
-const DAY_MS = 24 * 3_600_000;
-/** Rows with (base − outdoor) below this are skipped: the division explodes near the base temperature. */
-const MIN_DEGREE_DELTA = 2;
-/** Rolling windows with less accumulated heat are too noisy to plot as kg/degree-day. */
-const MIN_ROLLING_DEGREE_DAYS = 2;
-/** Intervals shorter than this are drawn with a different marker (noisy data). */
-const SHORT_INTERVAL_HOURS = 24;
-/** Indoor comfort band used when ranking burner settings. */
-const COMFORT_MIN = 20.5;
-const COMFORT_MAX = 23.5;
-/** Outdoor-temperature buckets for the settings-efficiency table. */
-const OUTDOOR_BUCKETS: {
-  key: string;
-  label: string;
-  min: number;
-  max: number;
-}[] = [
-  { key: 'lt-5', label: '< -5°C', min: -Infinity, max: -5 },
-  { key: 'm5-0', label: '-5…0°C', min: -5, max: 0 },
-  { key: '0-5', label: '0…5°C', min: 0, max: 5 },
-  { key: '5-10', label: '5…10°C', min: 5, max: 10 },
-  { key: '10-15', label: '10…15°C', min: 10, max: 15 },
-  { key: 'gte15', label: '≥ 15°C', min: 15, max: Infinity },
-];
-
-interface SettingsEfficiencyGroup {
-  key: string;
-  settingsKey: string;
-  label: string;
-  bucketKey: string;
-  records: number;
-  days: number;
-  kg: number;
-  degreeDays: number;
-  cost: number;
-  costDays: number;
-  indoorWeighted: number;
-  indoorDays: number;
-  kgPerDay: number | null;
-  kgPerDegreeDay: number | null;
-  costPerDay: number | null;
-  indoorAvg: number | null;
-  comfortOk: boolean | null;
-  confidence: Confidence;
-}
-
-interface SettingsBucket {
-  key: string;
-  label: string;
-  min: number;
-  max: number;
-  groups: SettingsEfficiencyGroup[];
-}
-
-interface EfficiencyDegradation {
-  early: number;
-  late: number;
-  changePct: number;
-  slopePer30d: number | null;
-  status: TrendStatus;
-  records: number;
-  days: number;
-}
 
 @Component({
   selector: 'app-dashboard',
@@ -140,7 +101,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   readonly i18n = inject(I18nService);
 
-  public KG_PER_BAG = 15; // same as bagWeightKg in the Apps Script
+  public KG_PER_BAG = KG_PER_BAG; // same as bagWeightKg in the Apps Script
 
   constructor(private userService: UserService) {
     this.userService
@@ -315,140 +276,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   /** One point per day that has both an outdoor temperature and a consumption value. */
-  tempPoints = computed(() => {
-    const points: { x: number; y: number; record: SeasonRecord }[] = [];
-    this.records().forEach((record) => {
-      const temperature = this.outdoorOf(record);
-      const bags = this.bagsOf(record);
-      if (temperature == null || bags == null) return;
-      if (!Number.isFinite(temperature) || !Number.isFinite(bags)) return;
-      points.push({ x: temperature, y: bags, record });
-    });
-    return points;
-  });
+  tempPoints = computed(() => computeTempPoints(this.records()));
 
   /** Least-squares fit of consumption against outdoor temperature. */
-  tempFit = computed(() => {
-    const points = this.tempPoints();
-    if (points.length < 2) return null;
-
-    let sumX = 0;
-    let sumY = 0;
-    let sumXY = 0;
-    let sumXX = 0;
-    for (const point of points) {
-      sumX += point.x;
-      sumY += point.y;
-      sumXY += point.x * point.y;
-      sumXX += point.x * point.x;
-    }
-
-    const n = points.length;
-    const denominator = n * sumXX - sumX * sumX;
-    if (!denominator) return null;
-
-    const slope = (n * sumXY - sumX * sumY) / denominator;
-    const intercept = (sumY - slope * sumX) / n;
-    const meanY = sumY / n;
-
-    let total = 0;
-    let residual = 0;
-    for (const point of points) {
-      const predicted = slope * point.x + intercept;
-      total += (point.y - meanY) ** 2;
-      residual += (point.y - predicted) ** 2;
-    }
-
-    return {
-      slope,
-      intercept,
-      r2: total > 0 ? Math.max(0, 1 - residual / total) : null,
-    };
-  });
+  tempFit = computed(() => computeTempFit(this.records()));
 
   /**
    * Cumulative heating degree-days against cumulative kg for the season.
    * Each record is one day, so a day contributes max(0, base − outdoor).
    */
-  cumulative = computed(() => {
-    const base = this.baseTemp();
-    let degreeDays = 0;
-    let kg = 0;
-    const points: {
-      x: number;
-      y: number;
-      kg: number;
-      record: SeasonRecord;
-    }[] = [];
+  cumulative = computed(() => computeCumulative(this.records(), this.baseTemp()));
 
-    this.records().forEach((record) => {
-      const temperature = this.outdoorOf(record);
-      const dayKg = record.kg;
-      if (temperature == null || dayKg == null) return;
-      if (!Number.isFinite(temperature) || !Number.isFinite(dayKg)) return;
-      degreeDays += Math.max(0, base - temperature);
-      kg += dayKg;
-      points.push({ x: degreeDays, y: kg, kg: dayKg, record });
-    });
-
-    return points;
-  });
-
-  cumulativeSlope = computed(() => {
-    const points = this.cumulative();
-    if (!points.length) return null;
-    const last = points[points.length - 1];
-    return last.x > 0 ? last.y / last.x : null;
-  });
+  cumulativeSlope = computed(() => computeCumulativeSlope(this.cumulative()));
 
   /**
    * Rolling kg per degree-day: for each day, divide the kg consumed in the
    * trailing N calendar days by the degree-days accumulated in the same window.
    * Days missing consumption or outdoor temperature do not contribute.
    */
-  rolling = computed(() => {
-    const base = this.baseTemp();
-    const periodMs = this.rollingDays() * DAY_MS;
-    const records = this.records();
-    const points: {
-      x: number;
-      y: number;
-      kg: number;
-      degreeDays: number;
-      days: number;
-      record: SeasonRecord;
-    }[] = [];
-
-    records.forEach((record, index) => {
-      let kg = 0;
-      let degreeDays = 0;
-      let days = 0;
-
-      for (let i = index; i >= 0; i--) {
-        const candidate = records[i];
-        if (record.timestamp - candidate.timestamp >= periodMs) break;
-        const temperature = this.outdoorOf(candidate);
-        const dayKg = candidate.kg;
-        if (temperature == null || dayKg == null) continue;
-        if (!Number.isFinite(temperature) || !Number.isFinite(dayKg)) continue;
-        kg += dayKg;
-        degreeDays += Math.max(0, base - temperature);
-        days += 1;
-      }
-
-      if (days < 2 || degreeDays < MIN_ROLLING_DEGREE_DAYS) return;
-      points.push({
-        x: record.timestamp,
-        y: kg / degreeDays,
-        kg,
-        degreeDays,
-        days,
-        record,
-      });
-    });
-
-    return points;
-  });
+  rolling = computed(() =>
+    computeRolling(this.records(), this.baseTemp(), this.rollingDays()),
+  );
 
   rollingValue = computed(() => this.rolling().at(-1)?.y ?? null);
 
@@ -461,326 +309,26 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   /** Burner settings grouped by outdoor-temperature bucket, ranked by weather-normalized efficiency. */
-  settingsEfficiency = computed<{
-    buckets: SettingsBucket[];
-    all: SettingsEfficiencyGroup[];
-  }>(() => {
-    const base = this.baseTemp();
-    const buckets: SettingsBucket[] = OUTDOOR_BUCKETS.map((bucket) => ({
-      ...bucket,
-      groups: [],
-    }));
-    const map = new Map<string, SettingsEfficiencyGroup>();
-
-    const intervalDays = (record: SeasonRecord) => {
-      const hours = record.hours;
-      return hours != null && Number.isFinite(hours) && hours > 0
-        ? hours / 24
-        : 1;
-    };
-
-    this.records().forEach((record) => {
-      if (!this.hasSettings(record)) return;
-      const temperature = this.outdoorOf(record);
-      const kgPerDay = record.kgPerDay;
-      if (
-        temperature == null ||
-        kgPerDay == null ||
-        !Number.isFinite(temperature) ||
-        !Number.isFinite(kgPerDay)
-      )
-        return;
-
-      const delta = base - temperature;
-      if (delta < MIN_DEGREE_DELTA) return;
-
-      const days = intervalDays(record);
-      const kg = record.kg ?? kgPerDay * days;
-      if (kg == null || !Number.isFinite(kg) || kg <= 0) return;
-
-      const degreeDays = delta * days;
-      const bucket = this.bucketOf(temperature);
-      const settingsKey = this.settingsKeyOf(record);
-      const mapKey = `${bucket.key}::${settingsKey}`;
-      let group = map.get(mapKey);
-      if (!group) {
-        group = {
-          key: mapKey,
-          settingsKey,
-          label: this.settingsLabel(record),
-          bucketKey: bucket.key,
-          records: 0,
-          days: 0,
-          kg: 0,
-          degreeDays: 0,
-          cost: 0,
-          costDays: 0,
-          indoorWeighted: 0,
-          indoorDays: 0,
-          kgPerDay: null,
-          kgPerDegreeDay: null,
-          costPerDay: null,
-          indoorAvg: null,
-          comfortOk: null,
-          confidence: 'low',
-        };
-        map.set(mapKey, group);
-      }
-
-      group.records += 1;
-      group.days += days;
-      group.kg += kg;
-      group.degreeDays += degreeDays;
-
-      const costPerDay = record.costPerDay;
-      if (costPerDay != null && Number.isFinite(costPerDay)) {
-        group.cost += costPerDay * days;
-        group.costDays += days;
-      }
-
-      const indoor = this.indoorOf(record);
-      if (indoor != null) {
-        group.indoorWeighted += indoor * days;
-        group.indoorDays += days;
-      }
-    });
-
-    const all = [...map.values()];
-    all.forEach((group) => {
-      group.kgPerDay = group.days > 0 ? group.kg / group.days : null;
-      group.kgPerDegreeDay =
-        group.degreeDays > 0 ? group.kg / group.degreeDays : null;
-      group.costPerDay =
-        group.costDays > 0 ? group.cost / group.costDays : null;
-      group.indoorAvg =
-        group.indoorDays > 0
-          ? group.indoorWeighted / group.indoorDays
-          : null;
-      group.comfortOk =
-        group.indoorAvg == null
-          ? null
-          : group.indoorAvg >= COMFORT_MIN &&
-            group.indoorAvg <= COMFORT_MAX;
-      group.confidence =
-        group.days >= 7 ? 'high' : group.days >= 3 ? 'medium' : 'low';
-    });
-
-    all.forEach((group) => {
-      buckets
-        .find((bucket) => bucket.key === group.bucketKey)
-        ?.groups.push(group);
-    });
-
-    buckets.forEach((bucket) => {
-      bucket.groups.sort((a, b) => {
-        const aComfort = a.comfortOk === false ? 1 : 0;
-        const bComfort = b.comfortOk === false ? 1 : 0;
-        if (aComfort !== bComfort) return aComfort - bComfort;
-        return (a.kgPerDegreeDay ?? Infinity) - (b.kgPerDegreeDay ?? Infinity);
-      });
-    });
-
-    return { buckets: buckets.filter((bucket) => bucket.groups.length), all };
-  });
+  settingsEfficiency = computed(() =>
+    computeSettingsEfficiency(this.records(), this.baseTemp()),
+  );
 
   /** Best setting for the current outdoor temperature, with a fallback to the nearest bucket. */
-  recommendedSetting = computed<{
-    group: SettingsEfficiencyGroup;
-    bucket: SettingsBucket;
-    current: number;
-    exactMatch: boolean;
-    currentLabel: string | null;
-    currentGroup: SettingsEfficiencyGroup | null;
-    savingPct: number | null;
-    isCurrent: boolean;
-  } | null>(() => {
-    const current = this.currentOutdoorTemp();
-    const efficiency = this.settingsEfficiency();
-    if (current == null || !efficiency.all.length) return null;
-
-    const bestOf = (bucket: SettingsBucket) => {
-      const comfortable = bucket.groups.filter(
-        (group) =>
-          group.kgPerDegreeDay != null && group.comfortOk !== false,
-      );
-      const pool = comfortable.length
-        ? comfortable
-        : bucket.groups.filter((group) => group.kgPerDegreeDay != null);
-      return pool[0] ?? null;
-    };
-
-    const exactBucket = efficiency.buckets.find(
-      (bucket) => current >= bucket.min && current < bucket.max,
-    );
-    let bucket = exactBucket ?? null;
-    let group = bucket ? bestOf(bucket) : null;
-    let exactMatch = group !== null;
-
-    if (!group) {
-      const midpoint = (candidate: SettingsBucket) => {
-        if (Number.isFinite(candidate.min) && Number.isFinite(candidate.max))
-          return (candidate.min + candidate.max) / 2;
-        return current;
-      };
-      const nearest = [...efficiency.buckets].sort(
-        (a, b) =>
-          Math.abs(midpoint(a) - current) -
-          Math.abs(midpoint(b) - current),
-      );
-      for (const candidate of nearest) {
-        const best = bestOf(candidate);
-        if (best) {
-          bucket = candidate;
-          group = best;
-          exactMatch = false;
-          break;
-        }
-      }
-    }
-
-    if (!group || !bucket) return null;
-
-    const latest = this.latest();
-    const currentKey =
-      latest && this.hasSettings(latest) ? this.settingsKeyOf(latest) : null;
-    const currentLabel =
-      latest && this.hasSettings(latest) ? this.settingsLabel(latest) : null;
-    const currentGroup = currentKey
-      ? (bucket.groups.find((candidate) => candidate.settingsKey === currentKey) ??
-        null)
-      : null;
-    const savingPct =
-      currentGroup?.kgPerDegreeDay != null &&
-      group.kgPerDegreeDay != null &&
-      currentGroup.kgPerDegreeDay > 0
-        ? ((currentGroup.kgPerDegreeDay - group.kgPerDegreeDay) /
-            currentGroup.kgPerDegreeDay) *
-          100
-        : null;
-
-    return {
-      group,
-      bucket,
-      current,
-      exactMatch,
-      currentLabel,
-      currentGroup,
-      savingPct,
-      isCurrent: currentKey === group.settingsKey,
-    };
-  });
+  recommendedSetting = computed(() =>
+    computeRecommendedSetting(
+      this.records(),
+      this.currentOutdoorTemp(),
+      this.baseTemp(),
+    ),
+  );
 
   /** Early-vs-late season efficiency change at the selected base temperature. */
-  efficiencyDegradation = computed<EfficiencyDegradation | null>(() => {
-    const base = this.baseTemp();
-    const rows = this.records()
-      .map((record) => {
-        const temperature = this.outdoorOf(record);
-        const kgPerDay = record.kgPerDay;
-        if (
-          temperature == null ||
-          kgPerDay == null ||
-          !Number.isFinite(temperature) ||
-          !Number.isFinite(kgPerDay)
-        )
-          return null;
-        const delta = base - temperature;
-        if (delta < MIN_DEGREE_DELTA) return null;
-        const days =
-          record.hours != null &&
-          Number.isFinite(record.hours) &&
-          record.hours > 0
-            ? record.hours / 24
-            : 1;
-        const kg = record.kg ?? kgPerDay * days;
-        if (kg == null || !Number.isFinite(kg) || kg <= 0) return null;
-        return { ts: record.timestamp, kg, degreeDays: delta * days, days };
-      })
-      .filter(
-        (
-          row,
-        ): row is {
-          ts: number;
-          kg: number;
-          degreeDays: number;
-          days: number;
-        } => row !== null,
-      )
-      .sort((a, b) => a.ts - b.ts);
-
-    if (rows.length < 4) return null;
-    const totalDays = rows.reduce((sum, row) => sum + row.days, 0);
-    if (totalDays < 7) return null;
-
-    const aggregate = (part: typeof rows) => {
-      const kg = part.reduce((sum, row) => sum + row.kg, 0);
-      const degreeDays = part.reduce((sum, row) => sum + row.degreeDays, 0);
-      return degreeDays > 0 ? kg / degreeDays : null;
-    };
-
-    const middle = Math.floor(rows.length / 2);
-    const early = aggregate(rows.slice(0, middle));
-    const late = aggregate(rows.slice(middle));
-    if (early == null || late == null || early <= 0) return null;
-
-    const changePct = ((late - early) / early) * 100;
-
-    // Linear trend of kg/degree-day over days since the first usable row.
-    const first = rows[0].ts;
-    const points = rows.map((row) => ({
-      x: (row.ts - first) / DAY_MS,
-      y: row.kg / row.degreeDays,
-    }));
-    const n = points.length;
-    const sumX = points.reduce((sum, point) => sum + point.x, 0);
-    const sumY = points.reduce((sum, point) => sum + point.y, 0);
-    const sumXY = points.reduce((sum, point) => sum + point.x * point.y, 0);
-    const sumXX = points.reduce((sum, point) => sum + point.x * point.x, 0);
-    const denominator = n * sumXX - sumX * sumX;
-    const slope = denominator
-      ? (n * sumXY - sumX * sumY) / denominator
-      : null;
-
-    return {
-      early,
-      late,
-      changePct,
-      slopePer30d: slope == null ? null : slope * 30,
-      status:
-        changePct >= 5
-          ? 'degrading'
-          : changePct <= -5
-            ? 'improving'
-            : 'stable',
-      records: rows.length,
-      days: totalDays,
-    };
-  });
+  efficiencyDegradation = computed(() =>
+    computeEfficiencyDegradation(this.records(), this.baseTemp()),
+  );
 
   /** Refill = a dated row with bags > 0. Next refill = latest refill + average of the last 3 gaps. */
-  refill = computed(() => {
-    const refills = this.records().filter((r) => (r.bags ?? 0) > 0);
-    const latest = refills.at(-1);
-    if (!latest) return null;
-
-    const pts = refills.slice(-4); // up to 4 refills -> 3 gaps
-    const gaps = pts
-      .slice(1)
-      .map(
-        (r, i) => ((r.timestamp - pts[i].timestamp) / 3_600_000 / r.bags!) * 5,
-      );
-    const avgGapH = gaps.length
-      ? gaps.reduce((a, b) => a + b, 0) / gaps.length
-      : null;
-
-    let nextTs: number | null = null;
-    if (avgGapH !== null) {
-      const d = new Date(latest.timestamp + avgGapH * 3_600_000);
-      d.setMinutes(d.getMinutes() >= 30 ? 60 : 0, 0, 0); // nearest hour
-      nextTs = d.getTime();
-    }
-    return { latest, avgGapH, nextTs };
-  });
+  refill = computed(() => computeRefill(this.records()));
 
   private locale() {
     return this.i18n.lang() === 'bg' ? 'bg-BG' : 'en-GB';
@@ -948,24 +496,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   /** Consumption (bags/day) from the latest recorded day. */
-  latestConsumptionBagsPerDay = computed<number | null>(() => {
-    const k = this.kpis();
-    const latest = this.latest() ?? k.latest ?? null;
-    return (
-      (latest ? this.bagsOf(latest) : null) ??
-      (k.latestKgPerDay != null ? k.latestKgPerDay / this.KG_PER_BAG : null)
-    );
-  });
+  latestConsumptionBagsPerDay = computed<number | null>(() =>
+    computeLatestConsumption(this.records(), this.kpis(), this.KG_PER_BAG),
+  );
 
   /** Average consumption (bags/day) over the last 7 days of records. */
-  averageLast7Consumption = computed<number | null>(() => {
-    const recent = this.recentRecords(7)
-      .map((r) => this.bagsOf(r))
-      .filter((v): v is number => v != null && Number.isFinite(v));
-    return recent.length
-      ? recent.reduce((a, b) => a + b, 0) / recent.length
-      : null;
-  });
+  averageLast7Consumption = computed<number | null>(() =>
+    computeAverageRecentConsumption(this.records(), 7),
+  );
 
   runOutDateLastRecorded = computed(() => {
     this.now();
@@ -977,18 +515,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   private stockBagsOf(k: Partial<Kpis>): number | null {
-    return (
-      k.stockBags ?? (k.stockKg != null ? k.stockKg / this.KG_PER_BAG : null)
-    );
+    return computeStockBags(k, this.KG_PER_BAG);
   }
 
   private autonomyFrom(stockBags: Num, ratePerDay: Num): number | null {
-    const s = stockBags == null ? null : Number(stockBags);
-    const r = ratePerDay == null ? null : Number(ratePerDay);
-    if (s == null || r == null || !Number.isFinite(s) || !Number.isFinite(r))
-      return null;
-    if (r <= 0) return null;
-    return s / r;
+    return computeAutonomyFrom(stockBags, ratePerDay);
   }
 
   private runOutDateFromDays(days: Num): string {
@@ -1088,53 +619,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     v === null || v === undefined ? '—' : `${this.num(v, digits)}${suffix}`;
   burner = (r: SeasonRecord) =>
     [r.feed, r.pause, r.fan].filter(Boolean).join(' / ') || '—';
-  private bagsOf = (r: SeasonRecord) =>
-    r.bagsPerDay ?? (r.kgPerDay == null ? null : r.kgPerDay / this.KG_PER_BAG);
-  /** Records in a trailing window of `days` days, anchored to the latest record. */
-  private recentRecords = (days: number): SeasonRecord[] => {
-    const records = this.records();
-    const latestTimestamp = records.at(-1)?.timestamp;
-    if (latestTimestamp == null) return [];
-    const cutoff = latestTimestamp - days * DAY_MS;
-    return records.filter((record) => record.timestamp >= cutoff);
-  };
+  private bagsOf = (r: SeasonRecord) => bagsFromRecord(r);
   /** Work per day: (avg floor-1 + floor-2)/2 − outdoor web avg; null when any input is missing. */
-  private workOf = (r: SeasonRecord): number | null => {
-    const f1 = r.f1Max;
-    const f2 = r.f2Max;
-    const out = r.webAvg;
-    return f1 == null || f2 == null || out == null ? null : (f1 + f2) / 2 - out;
-  };
+  private workOf = (r: SeasonRecord): number | null => workFromRecord(r);
   /** Outdoor temperature of the row: own ESP sensor first, web value as fallback (older seasons). */
-  private outdoorOf = (r: SeasonRecord): number | null =>
-    r.espAvg ?? r.webAvg ?? null;
-
-  /** Average of the two floor sensors, used as an indoor-temperature proxy. */
-  private indoorOf = (r: SeasonRecord): number | null =>
-    r.f1Max == null || r.f2Max == null ? null : (r.f1Max + r.f2Max) / 2;
-
-  private hasSettings = (r: SeasonRecord): boolean =>
-    [r.feed, r.pause, r.fan, r.targetTemp, r.correction, r.cleaner].some(
-      (value) => value != null && String(value).trim() !== '',
-    );
-
-  private settingsKeyOf = (r: SeasonRecord): string =>
-    [r.feed, r.pause, r.fan, r.targetTemp, r.correction, r.cleaner]
-      .map((value) => (value == null ? '' : String(value)))
-      .join('|');
-
-  private settingsLabel = (r: SeasonRecord): string => {
-    const part = (value: unknown) =>
-      value == null || value === '' ? '—' : String(value);
-    return `${part(r.feed)} / ${part(r.pause)} · ${part(r.fan)} · ${part(
-      r.targetTemp,
-    )}°C · ${part(r.correction)} · ${part(r.cleaner)}`;
-  };
-
-  private bucketOf = (temperature: number) =>
-    OUTDOOR_BUCKETS.find(
-      (bucket) => temperature >= bucket.min && temperature < bucket.max,
-    ) ?? OUTDOOR_BUCKETS[OUTDOOR_BUCKETS.length - 1];
+  private outdoorOf = (r: SeasonRecord): number | null => outdoorFromRecord(r);
 
   confidenceLabel = (confidence: Confidence) =>
     this.t(
@@ -1152,12 +641,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   /** Weather-normalized consumption of one row, or null when it can't be computed reliably. */
   private normalise(r: SeasonRecord, base: number, ref: number) {
-    const temp = this.outdoorOf(r);
-    if (temp == null || r.kgPerDay == null) return null;
-    const delta = base - temp;
-    if (delta < MIN_DEGREE_DELTA) return null;
-    const kgPerDegreeDay = r.kgPerDay / delta;
-    return { temp, kgPerDegreeDay, normalized: kgPerDegreeDay * (base - ref) };
+    return normaliseRecord(r, base, ref);
   }
 
   // ---- actions ----
@@ -1571,13 +1055,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
 
     // kg per degree of heating: daily consumption ÷ work (indoor − outdoor °C)
-    const kgPerDegree = records.map((r, index) => {
-      const degrees = work[index];
-      const kg = r.kgPerDay;
-      return degrees == null || kg == null || degrees <= 0
-        ? null
-        : kg / degrees;
-    });
+    const kgPerDegree = records.map((record, index) =>
+      computeKgPerDegree(record, work[index]),
+    );
     this.upsert('costPerDegree', this.costPerDegreeRef, {
       type: 'line',
       data: {
@@ -1636,15 +1116,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const raw = records.map((r) => r.kgPerDay);
 
     // Season average, weighted by degree-days (long intervals count more than short ones).
-    let kgSum = 0;
-    let degreeDays = 0;
-    records.forEach((r, i) => {
-      const n = rows[i];
-      if (!n || r.kg == null || !r.hours) return;
-      kgSum += r.kg;
-      degreeDays += ((b - n.temp) * r.hours) / 24;
-    });
-    const seasonAvg = degreeDays > 0 ? (kgSum / degreeDays) * (b - ref) : null;
+    const seasonAvg = computeSeasonNormalizedAverage(records, b, ref);
 
     const short = records.map((r) => (r.hours ?? 0) < SHORT_INTERVAL_HOURS);
     const axisTitle = (text: string) => ({
@@ -2047,11 +1519,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
 
     // Costs in EUR (BGN seasons are converted); seasons without a cost column are skipped.
-    const toEur = (value: number | null, currency: string) =>
-      value === null
-        ? null
-        : Math.round((currency === 'BGN' ? value / BGN_PER_EUR : value) * 100) /
-          100;
     const costSeasons = data.seasons
       .map((season, index) => ({ season, index }))
       .filter(({ season }) =>
@@ -2065,7 +1532,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           label: season.name,
           currency: season.currency,
           data: season.months.map((month) =>
-            toEur(month.recordedCost ?? null, season.currency),
+            convertToEur(month.recordedCost ?? null, season.currency),
           ),
           original: season.months.map((month) => month.recordedCost ?? null),
           backgroundColor: `${P[index % P.length]}bb`,
