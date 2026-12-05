@@ -84,6 +84,9 @@ type Num = number | null | undefined;
 
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
 
+/** Minimum upward scroll (px) before the hidden sticky toolbar is shown again. */
+const SHOW_TABS_AFTER_UP_SCROLL = 48;
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -187,7 +190,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   view = signal<View>('climate');
   /** Auto-hiding tab toolbar for phones in portrait. */
   tabsVisible = signal(true);
+  private readonly toolbarAnchor = viewChild<ElementRef<HTMLElement>>(
+    'toolbarAnchor',
+  );
   private lastScrollY = 0;
+  private upScroll = 0;
+  private toolbarTop = 0;
+  private toolbarTopMeasured = false;
   private readonly phonePortrait = window.matchMedia(
     '(orientation: portrait) and (max-width: 600px)',
   );
@@ -567,11 +576,50 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (Math.abs(delta) < 6) return;
 
     this.lastScrollY = scrollY;
-    const visible = scrollY <= 96 || delta < 0;
-    if (visible !== this.tabsVisible()) this.tabsVisible.set(visible);
+
+    // Keep the bar visible while it still occupies its natural position in the page.
+    if (scrollY <= this.getToolbarTop()) {
+      this.upScroll = 0;
+      if (!this.tabsVisible()) this.tabsVisible.set(true);
+      return;
+    }
+
+    if (delta > 0) {
+      this.upScroll = 0;
+      if (this.tabsVisible()) this.tabsVisible.set(false);
+      return;
+    }
+
+    // Scrolling up: wait for a bit of travel so a tiny nudge does not bring the bar back.
+    this.upScroll -= delta;
+    if (!this.tabsVisible() && this.upScroll >= SHOW_TABS_AFTER_UP_SCROLL) {
+      this.upScroll = 0;
+      this.tabsVisible.set(true);
+    }
+  }
+
+  private getToolbarTop(): number {
+    if (this.toolbarTopMeasured) return this.toolbarTop;
+
+    const anchor = this.toolbarAnchor()?.nativeElement;
+    if (!anchor) return Number.POSITIVE_INFINITY;
+
+    // The anchor sits in normal flow just before the sticky bar, so its document
+    // position stays the toolbar's original position even while the bar is stuck.
+    this.toolbarTop = anchor.getBoundingClientRect().top + window.scrollY;
+    this.toolbarTopMeasured = true;
+    return this.toolbarTop;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    // Layout above the bar can change (rotation, browser chrome, narrow wrap).
+    this.toolbarTopMeasured = false;
+    if (!this.phonePortrait.matches && !this.tabsVisible()) this.tabsVisible.set(true);
   }
 
   showTabs(): void {
+    this.upScroll = 0;
     this.tabsVisible.set(true);
   }
 
