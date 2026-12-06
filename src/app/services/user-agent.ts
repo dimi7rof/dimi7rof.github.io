@@ -16,6 +16,14 @@ export interface DeviceInfo {
   /** Hardware model when exposed (e.g. "Pixel 8"); empty when unavailable. */
   device: string;
   deviceType: DeviceType;
+  /** CPU architecture from Client Hints (e.g. "x86", "arm"); empty elsewhere. */
+  architecture: string;
+  /** Bitness of the browser process (e.g. "64", "86"); empty when unknown. */
+  bitness: string;
+  /** Full browser version list, e.g. "120.0.6099.109"; empty when frozen. */
+  browserFullVersion: string;
+  /** Device form factor: "desktop", "mobile", "tablet", "tv", etc. */
+  formFactor: string;
 }
 
 /** The subset of User-Agent Client Hints values consumed by the tracker. */
@@ -24,6 +32,10 @@ export interface ClientHints {
   platform?: string;
   platformVersion?: string;
   mobile?: boolean;
+  architecture?: string;
+  bitness?: string;
+  fullVersionList?: { brand: string; version: string }[];
+  formFactors?: string[];
 }
 
 /** Windows NT version -> marketing version, used when Client Hints are absent. */
@@ -65,7 +77,32 @@ export function detectDevice(
     browserVersion: browser.version,
     device: detectModel(userAgent, hints),
     deviceType: detectDeviceType(userAgent, hints, maxTouchPoints),
+    architecture: hints.architecture ?? '',
+    bitness: hints.bitness ?? '',
+    browserFullVersion: fullVersionOf(browser.name, hints.fullVersionList),
+    formFactor: hints.formFactors?.[0] ?? '',
   };
+}
+
+/** Picks the version of the matching brand from the full version list. */
+function fullVersionOf(
+  browser: string,
+  fullVersionList: { brand: string; version: string }[] = [],
+): string {
+  const brands: Record<string, string[]> = {
+    Edge: ['Microsoft Edge', 'Edge'],
+    Opera: ['Opera'],
+    'Samsung Internet': ['Samsung Internet'],
+    Firefox: ['Firefox'],
+    Chrome: ['Google Chrome', 'Chromium'],
+    Safari: ['Safari'],
+  };
+
+  for (const brand of brands[browser] ?? []) {
+    const entry = fullVersionList.find((item) => item.brand === brand);
+    if (entry) return entry.version;
+  }
+  return '';
 }
 
 function detectBrowser(userAgent: string): BrowserInfo {

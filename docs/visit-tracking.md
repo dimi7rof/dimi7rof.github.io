@@ -5,53 +5,94 @@ fire-and-forget: IP, geolocation and Client Hints failures never block the page.
 
 The payload is a flat JSON object `POST`ed as `text/plain` to the Apps Script
 web app in `IP_URL` (text/plain avoids a CORS preflight that Apps Script cannot
-answer).
+answer). The visitors page reads the same data back with
+`GET ?action=getVisitors`.
 
 ## Payload
 
-| Key              | Source                                | Notes                                               |
-| ---------------- | ------------------------------------- | --------------------------------------------------- |
-| `ip`             | `api.ipify.org`                       | Existing field                                      |
-| `os`             | UA / Client Hints                     | `Windows`, `macOS`, `iOS`, `iPadOS`, `Android`, ... |
-| `osVersion`      | Client Hints, else UA                 | `11`, `14.5`, `17.4.1`, ...                         |
-| `browser`        | UA                                    | `Chrome`, `Safari`, `Edge`, `Firefox`, `Opera`, ... |
-| `browserVersion` | UA                                    | `120.0.6099.119`, ...                               |
-| `device`         | Client Hints `model`, else Android UA | e.g. `Pixel 8`; empty for Safari/Firefox            |
-| `deviceType`     | UA + `mobile` hint                    | `mobile`, `tablet`, `desktop`                       |
-| `city`           | `ipapi.co`                            | Existing field                                      |
-| `region`         | `ipapi.co`                            | New                                                 |
-| `country`        | `ipapi.co`                            | Existing field                                      |
-| `countryCode`    | `ipapi.co` `country_code`             | New, ISO 3166-1 alpha-2                             |
-| `timezone`       | `ipapi.co`                            | New, IANA name                                      |
-| `org`            | `ipapi.co`                            | Existing field                                      |
-| `asn`            | `ipapi.co`                            | New, e.g. `AS15169 Google LLC`                      |
-| `lang`           | `navigator.language`                  | New                                                 |
-| `page`           | caller                                | Existing field, `dashboard` / `cv-green`            |
-| `ref`            | `document.referrer`, first of session | New, external host or `direct`                      |
-| `utm`            | `utm_source/medium/campaign`          | New, `source/medium/campaign`, kept for the session |
-| `visit`          | `localStorage` counter                | New, 1 on the first tracked page view               |
+| Group               | Keys                                                                                                                                                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network / location  | `ip`, `city`, `region`, `country`, `countryCode`, `timezone`, `org`, `asn`, `postal`, `latitude`, `longitude`, `continentCode`, `callingCode`, `currency`, `locationLanguages`                                                                                                                                 |
+| Device / browser    | `device`, `deviceType`, `architecture`, `bitness`, `formFactor`, `os`, `osVersion`, `browser`, `browserVersion`, `browserFullVersion`                                                                                                                                                                          |
+| Browser environment | `languages`, `lang`, `userAgent`, `screen`, `viewport`, `pixelRatio`, `colorDepth`, `orientation`, `cores`, `memory`, `touchPoints`, `connection`, `downlink`, `colorScheme`, `reducedMotion`, `contrast`, `hdr`, `cookieEnabled`, `doNotTrack`, `pdfViewer`, `webglVendor`, `webglRenderer`, `timezoneOffset` |
+| Attribution / page  | `page`, `ref`, `utm`, `visit`                                                                                                                                                                                                                                                                                  |
 
 Geolocation is cached in `sessionStorage` for 30 minutes, so navigating between
-pages does not hit `ipapi.co` twice.
+pages does not hit `ipapi.co` twice. `ref` and `utm` keep the landing source for
+the whole session, and `visit` is a first-party `localStorage` counter.
 
-## Backend changes
+## Sheet columns (row 1 of the `ip` sheet)
 
-Visits are written through the Apps Script web app (`IP_URL`), and since `getAll`
-targets the same URL, the visitors page reads them back from it too:
-`GET ?action=getVisitors&filter=&ip=&page=&size=`.
+Existing columns A–T keep their order so old rows stay aligned; the new fields
+are appended in U–BA.
 
-### 1. Sheet columns
+```text
+dateTime	ip	os	browser	city	country	org	page	device	deviceType	osVersion	browserVersion	region	countryCode	timezone	asn	lang	ref	utm	visit	postal	latitude	longitude	continentCode	callingCode	currency	locationLanguages	architecture	bitness	browserFullVersion	formFactor	languages	userAgent	screen	viewport	pixelRatio	colorDepth	orientation	cores	memory	touchPoints	connection	downlink	colorScheme	reducedMotion	contrast	hdr	cookieEnabled	doNotTrack	pdfViewer	webglVendor	webglRenderer	timezoneOffset
+```
 
-The sheet is `ip`, with the timestamp in column A and the tracker fields
-appended after `page`:
+## `doPost`
 
-| A        | B   | C   | D       | E    | F       | G   | H    | I      | J          | K         | L              | M      | N           | O        | P   | Q    | R   | S   | T     |
-| -------- | --- | --- | ------- | ---- | ------- | --- | ---- | ------ | ---------- | --------- | -------------- | ------ | ----------- | -------- | --- | ---- | --- | --- | ----- |
-| dateTime | ip  | os  | browser | city | country | org | page | device | deviceType | osVersion | browserVersion | region | countryCode | timezone | asn | lang | ref | utm | visit |
-
-### 2. `doPost`
+Header-driven: the script writes each payload value into the column whose header
+matches its key, so the sheet order is whatever row 1 says.
 
 ```js
+// Fallback order for sheets without a header row.
+const VISITOR_COLUMNS = [
+  'dateTime',
+  'ip',
+  'os',
+  'browser',
+  'city',
+  'country',
+  'org',
+  'page',
+  'device',
+  'deviceType',
+  'osVersion',
+  'browserVersion',
+  'region',
+  'countryCode',
+  'timezone',
+  'asn',
+  'lang',
+  'ref',
+  'utm',
+  'visit',
+  'postal',
+  'latitude',
+  'longitude',
+  'continentCode',
+  'callingCode',
+  'currency',
+  'locationLanguages',
+  'architecture',
+  'bitness',
+  'browserFullVersion',
+  'formFactor',
+  'languages',
+  'userAgent',
+  'screen',
+  'viewport',
+  'pixelRatio',
+  'colorDepth',
+  'orientation',
+  'cores',
+  'memory',
+  'touchPoints',
+  'connection',
+  'downlink',
+  'colorScheme',
+  'reducedMotion',
+  'contrast',
+  'hdr',
+  'cookieEnabled',
+  'doNotTrack',
+  'pdfViewer',
+  'webglVendor',
+  'webglRenderer',
+  'timezoneOffset',
+];
+
 function doPost(e) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ip');
 
@@ -60,30 +101,13 @@ function doPost(e) {
   }
 
   const data = JSON.parse(e.postData.contents);
+  const headers = readHeaders(sheet);
 
-  sheet.appendRow([
-    new Date(),
-    data.ip || 'hidden',
-    data.os || '',
-    data.browser || '',
-    data.city || '',
-    data.country || '',
-    data.org || '',
-    data.page || '',
-    // Added by the visit tracker.
-    data.device || '',
-    data.deviceType || '',
-    data.osVersion || '',
-    data.browserVersion || '',
-    data.region || '',
-    data.countryCode || '',
-    data.timezone || '',
-    data.asn || '',
-    data.lang || '',
-    data.ref || '',
-    data.utm || '',
-    data.visit || '',
-  ]);
+  sheet.appendRow(
+    headers.map((header) =>
+      header === 'dateTime' ? new Date() : cell(data[header]),
+    ),
+  );
 
   if (data.country !== 'BG') {
     sendEmail(data);
@@ -93,7 +117,7 @@ function doPost(e) {
 }
 ```
 
-### 3. `doGet`
+## `doGet`
 
 ```js
 function doGet(e) {
@@ -124,8 +148,15 @@ function getVisitors(params) {
   }
 
   const values = sheet.getDataRange().getValues();
-  const rows =
-    values.length && isHeaderRow(values[0]) ? values.slice(1) : values;
+  const hasHeader = values.length > 0 && isHeaderRow(values[0]);
+  const headers = hasHeader
+    ? values[0].map(cleanHeader)
+    : VISITOR_COLUMNS.slice();
+  const rows = hasHeader ? values.slice(1) : values;
+
+  const ipIndex = headers.indexOf('ip') === -1 ? 1 : headers.indexOf('ip');
+  const dateIndex =
+    headers.indexOf('dateTime') === -1 ? 0 : headers.indexOf('dateTime');
 
   const excludedIp =
     String(params.filter) === 'true' ? String(params.ip || '') : '';
@@ -133,43 +164,63 @@ function getVisitors(params) {
   const page = Math.max(0, Number(params.page) || 0);
 
   return rows
-    .filter((row) => row[0])
-    .filter((row) => !excludedIp || String(row[1]) !== excludedIp)
-    .sort((a, b) => new Date(b[0]) - new Date(a[0]))
+    .filter((row) => row[dateIndex])
+    .filter((row) => !excludedIp || String(row[ipIndex]) !== excludedIp)
+    .sort((a, b) => new Date(b[dateIndex]) - new Date(a[dateIndex]))
     .slice(page * size, page * size + size)
-    .map(toVisitor);
+    .map((row) => toVisitor(headers, row));
 }
 
-function toVisitor(row) {
-  return {
-    dateTime: formatVisitDate(row[0]),
-    ip: row[1] || '',
-    os: row[2] || '',
-    browser: row[3] || '',
-    city: row[4] || '',
-    country: row[5] || '',
-    org: row[6] || '',
-    page: row[7] || '',
-    device: row[8] || '',
-    deviceType: row[9] || '',
-    osVersion: row[10] || '',
-    browserVersion: row[11] || '',
-    region: row[12] || '',
-    countryCode: row[13] || '',
-    timezone: row[14] || '',
-    asn: row[15] || '',
-    lang: row[16] || '',
-    ref: row[17] || '',
-    utm: row[18] || '',
-    visit: row[19] ? Number(row[19]) : null,
-  };
+function toVisitor(headers, row) {
+  const visitor = {};
+
+  headers.forEach((header, index) => {
+    if (!header) return;
+    visitor[header] = typedCell(header, row[index]);
+  });
+
+  return visitor;
+}
+
+function typedCell(header, value) {
+  if (value === undefined || value === null || value === '') return '';
+  if (header === 'dateTime') return formatVisitDate(value);
+
+  if (header === 'visit' || header === 'latitude' || header === 'longitude') {
+    const number = Number(value);
+    return isNaN(number) ? '' : number;
+  }
+
+  return value;
+}
+
+function readHeaders(sheet) {
+  const lastColumn = sheet.getLastColumn();
+  if (!lastColumn) return VISITOR_COLUMNS;
+
+  const firstRow = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+  const headers = firstRow.map(cleanHeader);
+
+  return isHeaderRow(firstRow) && headers.every(Boolean)
+    ? headers
+    : VISITOR_COLUMNS;
 }
 
 function isHeaderRow(row) {
+  if (!row) return false;
+
   return (
     String(row[0]).toLowerCase().indexOf('date') !== -1 ||
     String(row[1]).toLowerCase() === 'ip'
   );
+}
+
+function cleanHeader(value) {
+  return String(value || '').trim();
+}
+
+function cell(value) {
+  return value === undefined || value === null ? '' : value;
 }
 
 function formatVisitDate(value) {
@@ -190,15 +241,14 @@ function jsonResponse(payload) {
 }
 ```
 
-Rows written before this change simply return empty strings for the new keys,
-and the visitors table renders `—` for a missing device or source. `getStat`
-still reads from `environment.backendUrl`; only visitors moved to the script.
+Rows written before a column was added simply return empty strings for that
+key, and the visitors table renders `—` for a missing device or source.
+`getStat` still reads from `environment.backendUrl`; only visitors moved to the
+script.
 
 ## Privacy
 
 This is a public CV site logging IP addresses, which is already personal data
-under the GDPR. The new fields deliberately stay coarse: `deviceType` instead
-of screen resolution/DPI/fonts, a first-party visit counter instead of a
-persistent identifier, and no canvas or hardware fingerprinting. Update the
-privacy notice to mention device, referrer and campaign attribution, and check
-`ipapi.co`'s terms for storing derived location data.
+under the GDPR. `deviceType`, `screen`, `pixelRatio`, `webglVendor` and
+`webglRenderer` together form a fairly strong fingerprint, so keep that in mind
+when deciding how long rows are retained and what the privacy notice says.

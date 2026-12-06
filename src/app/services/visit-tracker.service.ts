@@ -20,6 +20,39 @@ interface LocationInfo {
   timezone?: string;
   org?: string;
   asn?: string;
+  postal?: string;
+  latitude?: number;
+  longitude?: number;
+  continentCode?: string;
+  callingCode?: string;
+  currency?: string;
+  languages?: string;
+}
+
+/** Everything the browser exposes locally, without any network call. */
+interface EnvironmentInfo {
+  languages: string;
+  userAgent: string;
+  screen: string;
+  viewport: string;
+  pixelRatio: string;
+  colorDepth: string;
+  orientation: string;
+  cores: string;
+  memory: string;
+  touchPoints: string;
+  connection: string;
+  downlink: string;
+  colorScheme: string;
+  reducedMotion: string;
+  contrast: string;
+  hdr: string;
+  cookieEnabled: string;
+  doNotTrack: string;
+  pdfViewer: string;
+  webglVendor: string;
+  webglRenderer: string;
+  timezoneOffset: string;
 }
 
 /** Page-level facts captured synchronously, before any network round trip. */
@@ -102,9 +135,85 @@ export class VisitTrackerService {
       timezone: location?.timezone ?? '',
       org: location?.org ?? '',
       asn: location?.asn ?? '',
+      postal: location?.postal ?? '',
+      latitude: location?.latitude ?? '',
+      longitude: location?.longitude ?? '',
+      continentCode: location?.continentCode ?? '',
+      callingCode: location?.callingCode ?? '',
+      currency: location?.currency ?? '',
+      locationLanguages: location?.languages ?? '',
+      architecture: device.architecture,
+      bitness: device.bitness,
+      browserFullVersion: device.browserFullVersion,
+      formFactor: device.formFactor,
+      ...this.environment(),
       ...context,
     };
   }
+
+  /**
+   * Local-only browser facts. Every field is guarded because feature detection
+   * differs wildly between browsers and some APIs throw in hardened contexts.
+   */
+  private environment(): EnvironmentInfo {
+    const nav = navigator as any;
+    const screen = window.screen;
+    const gpu = this.webgl();
+
+    return {
+      languages: (nav.languages ?? [nav.language ?? '']).join(', '),
+      userAgent: nav.userAgent ?? '',
+      screen: screen ? `${screen.width}x${screen.height}` : '',
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      pixelRatio: String(window.devicePixelRatio ?? ''),
+      colorDepth: String(screen?.colorDepth ?? ''),
+      orientation: screen?.orientation?.type ?? '',
+      cores: String(nav.hardwareConcurrency ?? ''),
+      memory: String(nav.deviceMemory ?? ''),
+      touchPoints: String(nav.maxTouchPoints ?? 0),
+      connection: nav.connection?.effectiveType ?? nav.mozConnection?.effectiveType ?? '',
+      downlink: String(nav.connection?.downlink ?? nav.mozConnection?.downlink ?? ''),
+      colorScheme: this.media('(prefers-color-scheme: dark)', 'dark'),
+      reducedMotion: this.media('(prefers-reduced-motion: reduce)', 'reduce'),
+      contrast: this.media('(prefers-contrast: more)', 'more'),
+      hdr: this.media('(dynamic-range: high)', 'high'),
+      cookieEnabled: String(nav.cookieEnabled ?? ''),
+      doNotTrack: String(nav.doNotTrack ?? (window as any).doNotTrack ?? ''),
+      pdfViewer: String(nav.pdfViewerEnabled ?? ''),
+      webglVendor: gpu.vendor,
+      webglRenderer: gpu.renderer,
+      timezoneOffset: String(new Date().getTimezoneOffset()),
+    };
+  }
+
+  private media(query: string, when: string): string {
+    try {
+      return window.matchMedia(query).matches ? when : 'no';
+    } catch {
+      return '';
+    }
+  }
+
+  /** Unmasked GPU identity; empty when WebGL is unavailable or blocked. */
+  private webgl(): { vendor: string; renderer: string } {
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') as WebGLRenderingContext | null;
+      if (!gl) return { vendor: '', renderer: '' };
+
+      const debug = gl.getExtension('WEBGL_debug_renderer_info');
+      const vendor = debug
+        ? String(gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) ?? '')
+        : String(gl.getParameter(gl.VENDOR) ?? '');
+      const renderer = debug
+        ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) ?? '')
+        : String(gl.getParameter(gl.RENDERER) ?? '');
+      return { vendor, renderer };
+    } catch {
+      return { vendor: '', renderer: '' };
+    }
+  }
+
 
   private location(ip: string): Observable<LocationInfo | null> {
     const cached = this.cachedLocation(ip);
@@ -119,6 +228,13 @@ export class VisitTrackerService {
         timezone: raw?.timezone,
         org: raw?.org,
         asn: raw?.asn,
+        postal: raw?.postal,
+        latitude: raw?.latitude,
+        longitude: raw?.longitude,
+        continentCode: raw?.continent_code,
+        callingCode: raw?.calling_code,
+        currency: raw?.currency,
+        languages: raw?.languages,
       })),
       map((location) => {
         this.cacheLocation(ip, location);

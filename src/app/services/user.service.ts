@@ -78,6 +78,10 @@ export class UserService {
           'platform',
           'platformVersion',
           'mobile',
+          'architecture',
+          'bitness',
+          'fullVersionList',
+          'formFactors',
         ]),
       ),
     ).pipe(

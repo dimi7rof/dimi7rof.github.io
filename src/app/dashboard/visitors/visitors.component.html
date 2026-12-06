@@ -1,0 +1,112 @@
+<main class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">♨</div>
+      <div>
+        <div class="eyebrow">Dashboard</div>
+        <h1>Visitors</h1>
+      </div>
+    </div>
+    <div class="card-side">
+      <a routerLink="/" class="chart-btn">← Dashboard</a>
+    </div>
+  </header>
+
+  <section class="section-head">
+    <div>
+      <h2>Recorded visits</h2>
+      <p>
+        {{ rows().length }} rows on page {{ page() }}
+        @if (exclude()) {
+          · this device excluded
+        }
+      </p>
+    </div>
+    <div class="card-side">
+      <label class="exclude-toggle">
+        <input
+          type="checkbox"
+          [checked]="exclude()"
+          (change)="toggleExclude()"
+        />
+        Exclude this device
+      </label>
+      <button type="button" class="chart-btn" (click)="load()">
+        {{ loading() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="link-btn" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <article class="card table-card">
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">
+          Recorded visits
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Country</th>
+            <th scope="col">City</th>
+            <th scope="col">Provider</th>
+            <th scope="col">IP</th>
+            <th scope="col">Device</th>
+            <th scope="col">OS</th>
+            <th scope="col">Browser</th>
+            <th scope="col">Source</th>
+            <th scope="col" class="numeric">Visits</th>
+            <th scope="col">Date &amp; Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (visitor of rows(); track $index) {
+            <tr>
+              <td>{{ visitor.country || '—' }}</td>
+              <td>{{ visitor.city || '—' }}</td>
+              <td>{{ visitor.org || '—' }}</td>
+              <td>{{ visitor.ip || '—' }}</td>
+              <td>{{ deviceLabel(visitor) }}</td>
+              <td>{{ osLabel(visitor) || '—' }}</td>
+              <td>{{ browserLabel(visitor) || '—' }}</td>
+              <td>{{ sourceLabel(visitor) }}</td>
+              <td class="numeric">{{ visitor.visit ?? '—' }}</td>
+              <td>{{ visitor.dateTime || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10" class="empty">
+                {{ loading() ? 'Loading…' : 'No visits recorded yet.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <div class="card-side visitors-pager">
+    <button
+      type="button"
+      class="chart-btn"
+      [disabled]="page() <= 1"
+      (click)="previous()"
+    >
+      ← Previous
+    </button>
+    <span class="pill">Page {{ page() }}</span>
+    <button
+      type="button"
+      class="chart-btn"
+      [disabled]="!hasNext()"
+      (click)="next()"
+    >
+      Next →
+    </button>
+  </div>
+</main>

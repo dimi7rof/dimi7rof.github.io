@@ -39,5 +39,12 @@ export const routes: Routes = [
         (m) => m.SudokuComponent,
       ),
   },
+  {
+    path: 'visitors',
+    loadComponent: () =>
+      import('./dashboard/visitors/visitors.component').then(
+        (m) => m.VisitorsPageComponent,
+      ),
+  },
   { path: '**', redirectTo: '/' },
 ];

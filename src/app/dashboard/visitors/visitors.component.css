@@ -1,0 +1,18 @@
+.visitors-pager {
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.exclude-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.exclude-toggle input {
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
