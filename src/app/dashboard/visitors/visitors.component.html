@@ -16,7 +16,7 @@
     <div>
       <h2>Recorded visits</h2>
       <p>
-        {{ rows().length }} rows on page {{ page() }}
+        {{ rows().length }} recorded visits
         @if (exclude()) {
           · this device excluded
         }
@@ -31,16 +31,31 @@
         />
         Exclude this device
       </label>
-      <button type="button" class="chart-btn" (click)="load()">
+      <button type="button" class="chart-btn" (click)="refresh()">
         {{ loading() ? 'Refreshing…' : 'Refresh' }}
       </button>
     </div>
   </section>
 
+  <div class="load-more-container">
+    @if (!loading()) {
+      <button
+        type="button"
+        class="chart-btn"
+        (click)="load()"
+        [disabled]="error()"
+      >
+        {{ error() ? 'Error occurred' : 'Load More' }}
+      </button>
+    } @else {
+      <span>Loading…</span>
+    }
+  </div>
+
   @if (error()) {
     <div class="error" role="alert">
       <span>{{ error() }}</span>
-      <button type="button" class="link-btn" (click)="load()">Retry</button>
+      <button type="button" class="link-btn" (click)="refresh()">Retry</button>
     </div>
   }
 
@@ -65,19 +80,48 @@
           </tr>
         </thead>
         <tbody>
-          @for (visitor of rows(); track $index) {
-            <tr>
-              <td>{{ visitor.country || '—' }}</td>
-              <td>{{ visitor.city || '—' }}</td>
-              <td>{{ visitor.org || '—' }}</td>
-              <td>{{ visitor.ip || '—' }}</td>
-              <td>{{ deviceLabel(visitor) }}</td>
-              <td>{{ osLabel(visitor) || '—' }}</td>
-              <td>{{ browserLabel(visitor) || '—' }}</td>
-              <td>{{ sourceLabel(visitor) }}</td>
-              <td class="numeric">{{ visitor.visit ?? '—' }}</td>
-              <td>{{ visitor.dateTime || '—' }}</td>
-            </tr>
+          @for (row of displayRows(); track row.type + ':' + row.ip) {
+            @if (row.type === 'group') {
+              <tr class="visitor-row" (click)="onRowClick(row.ip)">
+                <td>{{ row.visitor.country || '—' }}</td>
+                <td>{{ row.visitor.city || '—' }}</td>
+                <td>{{ row.visitor.org || '—' }}</td>
+                <td>{{ row.ip }}</td>
+                <td>{{ deviceLabel(row.visitor) }}</td>
+                <td>{{ osLabel(row.visitor) || '—' }}</td>
+                <td>{{ browserLabel(row.visitor) || '—' }}</td>
+                <td>{{ sourceLabel(row.visitor) }}</td>
+                <td class="numeric">{{ row.visits }}</td>
+                <td>
+                  {{ row.visitor.dateTime || '—' }}
+                  <button
+                    type="button"
+                    class="visitor-toggle"
+                    (click)="onToggleClick(row.ip, $event)"
+                  >
+                    {{ expandedIp() === row.ip ? 'Hide' : 'Details' }}
+                  </button>
+                </td>
+              </tr>
+            } @else {
+              <tr class="visitor-detail">
+                <td colspan="10">
+                  @if (row.visitors.length > 0) {
+                    <div class="visitor-detail__title">Visit Details</div>
+                  }
+                  @for (visitor of row.visitors; track visitor.dateTime) {
+                    <div class="visitor-detail__item">
+                      <span>{{ visitor.dateTime || '—' }}</span>
+                      <span>{{ deviceLabel(visitor) }}</span>
+                      <span>{{ osLabel(visitor) || '—' }}</span>
+                      <span>{{ browserLabel(visitor) || '—' }}</span>
+                      <span>{{ sourceLabel(visitor) }}</span>
+                      <span class="numeric">{{ visitor.visit ?? '—' }}</span>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
           } @empty {
             <tr>
               <td colspan="10" class="empty">
@@ -90,23 +134,5 @@
     </div>
   </article>
 
-  <div class="card-side visitors-pager">
-    <button
-      type="button"
-      class="chart-btn"
-      [disabled]="page() <= 1"
-      (click)="previous()"
-    >
-      ← Previous
-    </button>
-    <span class="pill">Page {{ page() }}</span>
-    <button
-      type="button"
-      class="chart-btn"
-      [disabled]="!hasNext()"
-      (click)="next()"
-    >
-      Next →
-    </button>
-  </div>
+
 </main>

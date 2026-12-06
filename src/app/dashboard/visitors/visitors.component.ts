@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -31,6 +32,23 @@ interface Visitor {
   visit?: number;
 }
 
+/** One aggregated row per IP, plus the row that reveals its visit history. */
+type DisplayRow =
+  | {
+      type: 'group';
+      ip: string;
+      visits: number;
+      visitor: Visitor;
+      visitors: Visitor[];
+    }
+  | {
+      type: 'detail';
+      ip: string;
+      visits: number;
+      visitor: Visitor;
+      visitors: Visitor[];
+    };
+
 /**
  * Hidden visitors page, reachable only from the "DeepSeek" word in the
  * dashboard footer. Not linked from any navigation.
@@ -49,13 +67,14 @@ export class VisitorsPageComponent implements OnInit {
 
   readonly rows = signal<Visitor[]>([]);
   readonly exclude = signal(false);
-  readonly page = signal(1);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly pageSize = environment.pageSize;
 
   private myIp = '';
   private loadSeq = 0;
+  readonly expandedIp = signal<string | null>(null);
+  readonly allVisitors = signal<Visitor[]>([]);
 
   ngOnInit(): void {
     this.user
@@ -84,7 +103,7 @@ export class VisitorsPageComponent implements OnInit {
     this.error.set('');
 
     this.user
-      .getAll(this.exclude(), this.myIp, this.page() - 1)
+      .getAll(this.exclude(), this.myIp, 0)
       .pipe(
         timeout(20_000),
         catchError(() => {
@@ -101,30 +120,103 @@ export class VisitorsPageComponent implements OnInit {
         if (seq !== this.loadSeq) return;
         this.rows.set(Array.isArray(data) ? data : []);
         this.loading.set(false);
+
+        // Accumulate visits so the table can aggregate across loads.
+        const newVisitors = Array.isArray(data) ? data : [];
+        const known = new Set(
+          this.allVisitors().map((v) => `${v.ip ?? ''}|${v.dateTime ?? ''}`),
+        );
+        const fresh = newVisitors.filter(
+          (v) => !known.has(`${v.ip ?? ''}|${v.dateTime ?? ''}`),
+        );
+        if (fresh.length) {
+          this.allVisitors.set([...this.allVisitors(), ...fresh]);
+        }
       });
+  }
+
+  refresh(): void {
+    // A fresh lookup cycle starts without previously accumulated visits.
+    this.allVisitors.set([]);
+    this.load();
   }
 
   toggleExclude(): void {
     this.exclude.update((value) => !value);
-    this.page.set(1);
+    this.allVisitors.set([]);
     this.load();
   }
 
-  previous(): void {
-    if (this.page() <= 1) return;
-    this.page.update((page) => page - 1);
-    this.load();
+  toggleExpand(ip: string): void {
+    this.expandedIp.update((current) => (current === ip ? null : ip));
   }
 
-  next(): void {
-    if (!this.hasNext()) return;
-    this.page.update((page) => page + 1);
-    this.load();
+  onRowClick(ip: string): void {
+    this.toggleExpand(ip);
   }
 
-  hasNext(): boolean {
-    return this.rows().length >= this.pageSize;
+  onToggleClick(ip: string, event: MouseEvent): void {
+    // Keep the click from bubbling up to the row toggle.
+    event.stopPropagation();
+    this.toggleExpand(ip);
   }
+
+  /**
+   * Normalizes an IP address for grouping: trims whitespace and lower-cases
+   * so that semantically identical IPs are always grouped together.
+   */
+  private normalizedIp(ip: string | undefined): string {
+    return (ip || '').trim().toLowerCase() || 'unknown';
+  }
+
+  /**
+   * One row per IP: the visits are bucketed by IP, their visit counts are summed
+   * and the buckets are sorted by total visits, most active first. While an IP
+   * is expanded a follow-up "detail" row is inserted into the same list.
+   */
+  readonly displayRows = computed<DisplayRow[]>(() => {
+    const buckets = new Map<string, Visitor[]>();
+
+    for (const visitor of this.allVisitors()) {
+      const key = this.normalizedIp(visitor.ip);
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(visitor);
+      else buckets.set(key, [visitor]);
+    }
+
+    const groups = Array.from(buckets.entries())
+      .map(([ip, visitors]) => ({
+        ip, // display the normalized key (or original if you prefer)
+        visits: visitors.reduce(
+          (sum, visitor) => sum + (Number(visitor.visit) || 1),
+          0,
+        ),
+        visitor: visitors[0],
+        visitors,
+      }))
+      .sort((a, b) => b.visits - a.visits);
+
+    const rows: DisplayRow[] = [];
+    for (const group of groups) {
+      rows.push({
+        type: 'group',
+        ip: group.ip,
+        visits: group.visits,
+        visitor: group.visitor,
+        visitors: group.visitors,
+      });
+      if (this.expandedIp() === group.ip) {
+        rows.push({
+          type: 'detail',
+          ip: group.ip,
+          visits: group.visits,
+          visitor: group.visitor,
+          visitors: group.visitors,
+        });
+      }
+    }
+    return rows;
+  });
 
   osLabel(visitor: Visitor): string {
     return this.join(visitor.os, visitor.osVersion);

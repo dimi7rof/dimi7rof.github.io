@@ -42,8 +42,8 @@ export class UserService {
           action: 'getVisitors',
           filter: String(filter),
           ip,
-          page: String(page),
-          size: String(environment.pageSize),
+          page: String(0),
+          size: String(10000),
         },
       })
       .pipe(timeout(300000));
