@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ClimateComponent } from '../climate/climate.component';
 import { I18nService } from '../services/i18n.service';
 import { VisitTrackerService } from '../services/visit-tracker.service';
@@ -33,7 +33,6 @@ const SHOW_TABS_AFTER_UP_SCROLL = 48;
   standalone: true,
   imports: [
     ClimateComponent,
-    RouterLink,
     SeasonTabComponent,
     CompareTabComponent,
     HistoryTabComponent,
