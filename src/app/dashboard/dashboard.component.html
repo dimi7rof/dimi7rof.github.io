@@ -44,6 +44,14 @@
           <path d="M21 4v5h-5" />
         </svg>
       </button>
+      <button type="button" class="refresh-btn" [title]="t('scrollTop')" [attr.aria-label]="t('scrollTop')"
+        (click)="scrollToTop()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5" />
+          <path d="M5 12l7-7 7 7" />
+        </svg>
+      </button>
       <select id="languageSelect" (change)="onLangChange($event)" [attr.aria-label]="t('languageLabel')">
         <option value="bg" [selected]="i18n.lang() === 'bg'">Български</option>
         <option value="en" [selected]="i18n.lang() === 'en'">English</option>

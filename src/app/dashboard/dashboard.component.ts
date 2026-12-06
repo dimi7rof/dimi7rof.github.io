@@ -644,6 +644,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.tabsVisible.set(true);
   }
 
+  scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   openCv(): void {
     this.router.navigate(['/cv-blue']);
   }

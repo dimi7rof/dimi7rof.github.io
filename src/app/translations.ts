@@ -3,6 +3,7 @@ export type Lang = 'bg' | 'en';
 export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
   bg: {
     refresh: 'Обнови',
+    scrollTop: 'Към началото',
     eyebrow: 'Домашна енергия / телеметрия',
     appTitle: 'Мониторинг на отоплението',
     connected: 'Свързан с електронната таблица',
@@ -323,6 +324,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'kg per 1 °C · daily consumption ÷ work (average indoor − outdoor temperature)',
     perDegree: 'kg/1°C/day',
     refresh: 'Refresh',
+    scrollTop: 'Back to top',
     eyebrow: 'Home energy / telemetry',
     appTitle: 'Heating Monitor',
     connected: 'Spreadsheet connected',
