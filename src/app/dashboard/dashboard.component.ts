@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   HostListener,
+  Injector,
   OnInit,
   afterNextRender,
   computed,
@@ -46,6 +47,7 @@ export class DashboardComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly store = inject(DashboardStore);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   readonly tabs: { view: DashboardView; label: string }[] = [
     { view: 'climate', label: 'tabClimate' },
@@ -140,7 +142,9 @@ export class DashboardComponent implements OnInit {
   switchView(view: DashboardView): void {
     this.view.set(view);
     if (view === 'climate') {
-      afterNextRender(() => this.climate()?.redraw());
+      afterNextRender(() => this.climate()?.redraw(), {
+        injector: this.injector,
+      });
     }
   }
 

@@ -23,14 +23,15 @@
 </div>
 
 @if (loading() && !points().length) {
-<app-skeleton [count]="8" [height]="108" [gridClass]="'clim-grid'" />
+<app-skeleton [count]="8" [height]="100" [gridClass]="'clim-grid'" />
 } @else {
 <div class="grid clim-grid">
   @for (tile of tiles(); track tile.key) {
   <article class="card clim-tile" [style.--c]="tile.color">
     <div class="clim-label"><i></i>{{ t(tile.label) }}</div>
     <div class="clim-value">
-      @if (tile.latestText === null) { {{ t('notAvailable') }} } @else { {{ tile.latestText }}<small>{{ tile.unit }}</small> }
+      @if (tile.latestText === null) { {{ t('notAvailable') }} } @else { {{ tile.latestText }}<small>{{ tile.unit
+        }}</small> }
     </div>
     <div class="clim-bar">@if (tile.pos !== null) { <b [style.left.%]="tile.pos * 100"></b> }</div>
     <div class="clim-ends"><span>{{ tile.minText }}</span><span>{{ tile.maxText }}</span></div>
