@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import jsPDF from 'jspdf';
 import { cvData } from '../../assets/cv-data';
@@ -13,7 +13,7 @@ import { SkillsComponent } from './containers/skills.component/skills.component'
 import { SummaryComponent } from './containers/summary.component/summary.component';
 import { TitleComponent } from './containers/title.component/title.component';
 import { SummaryStatComponent } from './hidden/summary.component/summary.component';
-import { UserService } from '../services/user.service';
+import { VisitTrackerService } from '../services/visit-tracker.service';
 
 @Component({
   selector: 'cv-component',
@@ -37,28 +37,11 @@ import { UserService } from '../services/user.service';
 export class CVComponent {
   summaryPopupVisible = signal(false);
 
-  constructor(
-    private userService: UserService,
-    private router: Router,
-  ) {
-    this.userService.getUserIp().subscribe((ipData) => {
-      this.userService.getLocation(ipData.ip).subscribe((loc) => {
-        const userData = {
-          ip: ipData.ip,
-          os: this.userService.getOperatingSystem(),
-          browser: this.userService.getBrowserInfo(),
-          city: loc.city,
-          country: loc.country,
-          org: loc.org,
-          page: 'cv-green',
-        };
+  private readonly router = inject(Router);
+  private readonly tracker = inject(VisitTrackerService);
 
-        this.userService.sendUserData(userData).subscribe({
-          next: () => console.debug(userData.ip),
-          error: () => console.error('Error'),
-        });
-      });
-    });
+  constructor() {
+    this.tracker.track('cv-green');
   }
 
   back() {

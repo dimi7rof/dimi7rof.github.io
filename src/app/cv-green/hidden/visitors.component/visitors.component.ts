@@ -13,6 +13,19 @@ interface UserData {
   org: string;
   city: string;
   country: string;
+  /** Added by newer tracker versions; optional so old rows still render. */
+  osVersion?: string;
+  browserVersion?: string;
+  device?: string;
+  deviceType?: string;
+  region?: string;
+  countryCode?: string;
+  timezone?: string;
+  asn?: string;
+  lang?: string;
+  ref?: string;
+  utm?: string;
+  visit?: number;
 }
 
 @Component({
@@ -52,6 +65,25 @@ export class VisitorsComponent {
       });
   }
 
+  osLabel(user: UserData): string {
+    return this.join(user.os, user.osVersion);
+  }
+
+  browserLabel(user: UserData): string {
+    return this.join(user.browser, user.browserVersion);
+  }
+
+  deviceLabel(user: UserData): string {
+    return user.device || user.deviceType || '—';
+  }
+
+  sourceLabel(user: UserData): string {
+    const ref = user.ref?.trim() ?? '';
+    const utm = user.utm?.trim() ?? '';
+    if (ref && utm) return `${ref} · ${utm}`;
+    return ref || utm || '—';
+  }
+
   filter() {
     this.exclude.update((exclude) => !exclude);
     this.page.set(1);
@@ -70,5 +102,12 @@ export class VisitorsComponent {
 
   back() {
     this.router.navigate(['/cv-green']);
+  }
+
+  private join(...values: (string | undefined)[]): string {
+    return values
+      .map((value) => value?.trim() ?? '')
+      .filter((value) => value !== '')
+      .join(' ');
   }
 }
