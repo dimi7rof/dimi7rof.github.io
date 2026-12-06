@@ -15,6 +15,7 @@ import { Subscription, finalize, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { I18nService } from '../services/i18n.service';
 import { ClimatePoint } from '../models';
+import { ClimateStore } from './climate.store';
 import { PelletApiService } from '../services/pellet-api.service';
 import {
   ColdPoint,
@@ -85,6 +86,7 @@ function num(value: unknown): number | null {
 export class ClimateComponent implements OnInit, OnDestroy {
   private api = inject(PelletApiService);
   private destroyRef = inject(DestroyRef);
+  private store = inject(ClimateStore);
   readonly i18n = inject(I18nService);
 
   @ViewChild('waterChart', { static: true })
@@ -108,12 +110,14 @@ export class ClimateComponent implements OnInit, OnDestroy {
     pressure: colorOf('pressure'),
   };
 
-  points = signal<ClimatePoint[]>([]);
+  /** Loaded readings; kept in `ClimateStore` so they survive navigation. */
+  readonly points = this.store.points;
   hours = signal(24);
-  loading = signal(true);
+  // With previously loaded data, start populated instead of showing the skeleton.
+  loading = signal(!this.store.points().length);
   refreshing = signal(false);
   error = signal('');
-  lastSuccessAt = signal(0);
+  readonly lastSuccessAt = this.store.lastSuccessAt;
   private now = signal(Date.now());
   private charts: ChartStore = {};
   private timers: ReturnType<typeof setInterval>[] = [];
