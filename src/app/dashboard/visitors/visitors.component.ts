@@ -28,6 +28,7 @@ interface Visitor {
   country?: string;
   countryCode?: string;
   org?: string;
+  page?: string;
   ref?: string;
   utm?: string;
   visit?: number;
@@ -186,7 +187,7 @@ export class VisitorsPageComponent implements OnInit {
   /**
    * One row per IP+device: the visits are bucketed by IP and device combination,
    * the visit count is the number of entries in each group (not a field taken
-   * from the data) and the buckets are sorted by total visits, most active
+   * from the data) and the buckets are sorted by last visit, most recent
    * first. While an IP+device is expanded a follow-up "detail" row
    * is inserted into the same list. This prevents mobile/desktop from the same IP
    * being merged into a single group.
@@ -204,17 +205,23 @@ export class VisitorsPageComponent implements OnInit {
     const groups = Array.from(buckets.entries())
       .map(([key, visitors]) => {
         const [ip, device] = key.split('|');
+        // Most recent visit first; `visitor` is the group's last visit.
+        const sortedVisits = [...visitors].sort(
+          (a, b) => this.visitTimestamp(b) - this.visitTimestamp(a),
+        );
         return {
           key, // full grouping key "ip|device"
           ip,
           device,
           // Count the group; don't take the visit count from the data.
           visits: visitors.length,
-          visitor: visitors[0],
-          visitors,
+          visitor: sortedVisits[0],
+          visitors: sortedVisits,
+          lastVisit: this.visitTimestamp(sortedVisits[0]),
         };
       })
-      .sort((a, b) => b.visits - a.visits);
+      // Sort in by last visit, most recent first.
+      .sort((a, b) => b.lastVisit - a.lastVisit);
 
     const rows: DisplayRow[] = [];
     for (const group of groups) {
@@ -261,6 +268,18 @@ export class VisitorsPageComponent implements OnInit {
     const utm = visitor.utm?.trim() ?? '';
     if (ref && utm) return `${ref} · ${utm}`;
     return ref || utm || '—';
+  }
+
+  /**
+   * Epoch ms for a visit's `dateTime`; unknown or unparseable values sort
+   * last (`Number.NEGATIVE_INFINITY`). Backend timestamps look like
+   * "yyyy-MM-dd HH:mm:ss"; a space is normalized to `T` for reliable parsing.
+   */
+  private visitTimestamp(visitor: Visitor | undefined): number {
+    const raw = visitor?.dateTime?.trim();
+    if (!raw) return Number.NEGATIVE_INFINITY;
+    const time = Date.parse(raw.replace(' ', 'T'));
+    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
   }
 
   private join(...values: (string | number | undefined)[]): string {

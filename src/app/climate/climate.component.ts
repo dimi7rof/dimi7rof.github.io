@@ -25,6 +25,7 @@ import {
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { formatNumber } from '../shared/format';
+import { readStoredNumber, writeStoredNumber } from '../shared/storage';
 import {
   ChartFormat,
   ChartStore,
@@ -69,6 +70,10 @@ const colorOf = (key: SensorKey) => SENSORS.find((s) => s.key === key)!.color;
 const HOUR = 3_600_000;
 /** Number of readings used by the moving average shown in the climate charts. */
 const CHART_MA_WINDOW = 5;
+/** localStorage key for the selected time period (hours). */
+const HOURS_STORAGE_KEY = 'climateHours';
+/** Default selected time period (hours). */
+const DEFAULT_HOURS = 24;
 
 /** Coerce an API cell to a finite number, treating empty strings as missing. */
 function num(value: unknown): number | null {
@@ -112,7 +117,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
 
   /** Loaded readings; kept in `ClimateStore` so they survive navigation. */
   readonly points = this.store.points;
-  hours = signal(24);
+  hours = signal(this.restoreHours());
   // With previously loaded data, start populated instead of showing the skeleton.
   loading = signal(!this.store.points().length);
   refreshing = signal(false);
@@ -212,9 +217,19 @@ export class ClimateComponent implements OnInit, OnDestroy {
   t = (key: string) => this.i18n.t(key);
   setHours(hours: number) {
     this.hours.set(hours);
+    // Persist the selected time period across sessions.
+    writeStoredNumber(HOURS_STORAGE_KEY, hours);
     // The chart wrapper is display:none while the range has no readings, so the
     // canvas only becomes measurable after the DOM has updated.
     setTimeout(() => this.redraw());
+  }
+
+  /** Restore the last selected time period from localStorage; default 24h. */
+  private restoreHours(): number {
+    const saved = readStoredNumber(HOURS_STORAGE_KEY);
+    return saved !== null && this.ranges.includes(saved)
+      ? saved
+      : DEFAULT_HOURS;
   }
   rangeTitle(hours: number) {
     return this.t('lastHours').replace('{n}', String(hours));
@@ -340,9 +355,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
   ): any {
     const sensor = SENSORS.find((item) => item.key === key)!;
     const values = points.map((point) => point[key]);
-    const data = smooth
-      ? movingAverage(values, CHART_MA_WINDOW)
-      : values;
+    const data = smooth ? movingAverage(values, CHART_MA_WINDOW) : values;
     return {
       label: this.t(sensor.label),
       unit: sensor.unit,
