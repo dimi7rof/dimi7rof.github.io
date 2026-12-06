@@ -55,10 +55,9 @@ export class VisitorsPageComponent implements OnInit {
   readonly pageSize = environment.pageSize;
 
   private myIp = '';
+  private loadSeq = 0;
 
   ngOnInit(): void {
-    this.load();
-
     this.user
       .getUserIp()
       .pipe(
@@ -69,8 +68,9 @@ export class VisitorsPageComponent implements OnInit {
       )
       .subscribe((ip) => {
         this.myIp = ip;
-        // A filter toggled before the IP arrived needs one more request.
-        if (this.exclude()) this.load();
+        // Load with the resolved IP so the current filter/page state is
+        // applied to a real address instead of an empty placeholder.
+        this.load();
       });
 
     interval(60_000)
@@ -79,6 +79,7 @@ export class VisitorsPageComponent implements OnInit {
   }
 
   load(): void {
+    const seq = ++this.loadSeq;
     this.loading.set(true);
     this.error.set('');
 
@@ -87,12 +88,17 @@ export class VisitorsPageComponent implements OnInit {
       .pipe(
         timeout(20_000),
         catchError(() => {
+          // Ignore responses from superseded loads.
+          if (seq !== this.loadSeq) return of([]);
           this.error.set('Could not load visitors.');
           return of([]);
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((data: Visitor[]) => {
+        // Ignore stale responses so an older (unfiltered / unresolved-IP)
+        // result never overwrites a newer filtered one.
+        if (seq !== this.loadSeq) return;
         this.rows.set(Array.isArray(data) ? data : []);
         this.loading.set(false);
       });
@@ -139,9 +145,9 @@ export class VisitorsPageComponent implements OnInit {
     return ref || utm || '—';
   }
 
-  private join(...values: (string | undefined)[]): string {
+  private join(...values: (string | number | undefined)[]): string {
     return values
-      .map((value) => value?.trim() ?? '')
+      .map((value) => String(value ?? '').trim())
       .filter((value) => value !== '')
       .join(' ');
   }

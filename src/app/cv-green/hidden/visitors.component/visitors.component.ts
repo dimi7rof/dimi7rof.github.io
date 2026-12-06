@@ -53,7 +53,11 @@ export class VisitorsComponent {
     this.userService
       .getUserIp()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((ipData) => this.ip.set(ipData.ip));
+      .subscribe((ipData) => {
+        this.ip.set(ipData.ip);
+        // A filter toggled before the IP arrived needs one more request.
+        if (this.exclude()) this.getData();
+      });
   }
 
   getData() {
@@ -104,9 +108,9 @@ export class VisitorsComponent {
     this.router.navigate(['/cv-green']);
   }
 
-  private join(...values: (string | undefined)[]): string {
+  private join(...values: (string | number | undefined)[]): string {
     return values
-      .map((value) => value?.trim() ?? '')
+      .map((value) => String(value ?? '').trim())
       .filter((value) => value !== '')
       .join(' ');
   }
