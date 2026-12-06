@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { cvData } from '../../../../assets/cv-data';
 
 @Component({
@@ -8,7 +8,7 @@ import { cvData } from '../../../../assets/cv-data';
   templateUrl: './experience.component.html',
   styleUrls: ['./experience.component.css', '../../styles.css'],
 })
-export class ExperienceComponent {
+export class ExperienceComponent implements OnInit {
   experience = cvData.experience;
   currentPossitionTime: any;
   startDate: Date = new Date('September 1, 2023 09:00:00');

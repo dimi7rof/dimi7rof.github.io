@@ -1,80 +1,90 @@
-import { Component, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+} from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { cvData } from '../../assets/cv-data';
-import { UserService } from '../services/user.service';
+import { VisitTrackerService } from '../services/visit-tracker.service';
 
-type Section =
-  | 'profile'
-  | 'summary'
-  | 'experience'
-  | 'education'
-  | 'skills'
-  | 'projects'
-  | 'contact';
+interface ExperienceItem {
+  title: string;
+  company: string;
+  since?: string;
+  duration?: string;
+  current?: boolean;
+}
+
+interface EducationItem {
+  period: string;
+  institution: string;
+  courses: string[];
+}
+
+interface SkillItem {
+  name: string;
+  logo: string;
+}
+
+interface ProjectItem {
+  name: string;
+  githubUrl: string;
+  projectUrl: string;
+  status: string;
+}
 
 @Component({
   selector: 'app-cv-blue',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './cv-blue.component.html',
   styleUrls: ['./cv-blue.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CVBlueComponent {
-  constructor(
-    private userService: UserService,
-    private router: Router,
-  ) {
-    this.userService.getUserIp().subscribe((ipData) => {
-      this.userService.getLocation(ipData.ip).subscribe((loc) => {
-        const userData = {
-          ip: ipData.ip,
-          os: this.userService.getOperatingSystem(),
-          browser: this.userService.getBrowserInfo(),
-          city: loc.city,
-          country: loc.country,
-          org: loc.org,
-          page: 'cv-blue',
-        };
+export class CVBlueComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly tracker = inject(VisitTrackerService);
 
-        this.userService.sendUserData(userData).subscribe({
-          next: () => console.debug(userData.ip),
-          error: () => console.error('Error'),
-        });
-      });
+  readonly profile = cvData.profile;
+  readonly experience: ExperienceItem[] = cvData.experience;
+  readonly education: EducationItem[] = cvData.education;
+  readonly skills: SkillItem[] = cvData.skills;
+  readonly projects: ProjectItem[] = cvData.projects;
+
+  readonly currentRole = this.experience.find((job) => job.current);
+
+  ngOnInit(): void {
+    this.title.setTitle(`${this.profile.name} — ${this.profile.role}`);
+    this.meta.updateTag({
+      name: 'description',
+      content: this.profile.summary,
     });
+    this.meta.updateTag({
+      property: 'og:title',
+      content: `${this.profile.name} — ${this.profile.role}`,
+    });
+    this.meta.updateTag({
+      property: 'og:description',
+      content: this.profile.summary,
+    });
+    this.meta.updateTag({ property: 'og:type', content: 'profile' });
+    this.tracker.track('cv-blue');
   }
 
-  profile = cvData.profile;
-  experience = cvData.experience;
-  education = cvData.education;
-  skills = cvData.skills;
-  projects = cvData.projects;
-
-  activeSection = signal<Section>('profile');
-  summaryExpanded = signal(true);
-
-  navigateBack() {
+  /** Kept for the existing navigation flow to the green CV. */
+  navigateBack(): void {
     this.router.navigate(['/cv-green']);
   }
 
-  getSectionLabel(section: Section): string {
-    return section.charAt(0).toUpperCase() + section.slice(1);
+  printCv(): void {
+    window.print();
   }
 
-  getExperienceDuration(exp: any) {
-    if (exp.current === true) return 'Present';
-    if (exp.duration) return exp.duration;
-    if (exp.since) return `${exp.since} - Present`;
-    return '';
-  }
-
-  formatPeriod(period?: string): string {
-    if (!period) return '';
-    return period;
-  }
-
-  toggleSummary() {
-    this.summaryExpanded.update((v: boolean) => !v);
+  getExperienceDuration(exp: ExperienceItem): string {
+    if (exp.current) return exp.since ? `${exp.since} — Present` : 'Present';
+    return exp.duration ?? '';
   }
 }

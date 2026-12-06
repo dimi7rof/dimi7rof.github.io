@@ -1,4 +1,5 @@
 import { Chart, Plugin } from 'chart.js';
+import './chart-register';
 
 export type ChartStore = Record<string, Chart | undefined>;
 export type ChartFormat = 'csv' | 'png';

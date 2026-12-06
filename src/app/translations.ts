@@ -49,6 +49,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     kgPerDegreeDay: 'кг/градусо-ден',
     noCumulativeData:
       'Няма достатъчно дни с едновременно отчетени температура и разход.',
+    chartSummary:
+      '{label}: {n} точки · средно {avg} {unit} · мин {min} · макс {max}',
+    noChartData: 'Няма данни за тази графика.',
     rollingTitle: 'Плъзгащ се разход кг/градусо-ден',
     rollingDesc:
       'Разходът кг/градусо-ден, изчислен за избрания период; показва как се променя ефективността през сезона.',
@@ -371,6 +374,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     kgPerDegreeDay: 'kg/degree-day',
     noCumulativeData:
       'Not enough days with both temperature and consumption recorded.',
+    chartSummary:
+      '{label}: {n} points · average {avg} {unit} · min {min} · max {max}',
+    noChartData: 'No data for this chart.',
     rollingTitle: 'Rolling kg/degree-day',
     rollingDesc:
       'Kg per degree-day over the last 7, 14 or 30 days; shows how efficiency changes through the season.',

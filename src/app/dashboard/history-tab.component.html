@@ -1,0 +1,95 @@
+<section id="panel-history" role="tabpanel" aria-labelledby="tab-history">
+  @if (store.seasonMessage()) {
+    <div class="error" role="alert">
+      <span>{{ store.seasonMessage() }}</span>
+      <button type="button" class="link-btn" (click)="store.retrySeason()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+  }
+  @if (store.seasonLoading() && !store.records().length) {
+    <app-skeleton [count]="4" [height]="120" />
+  }
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('recordedHistory') }}</h2>
+      <p>{{ store.t('historyDesc') }}</p>
+    </div>
+    <div class="card-side">
+      <span class="pill"
+        >{{ store.records().length }} {{ store.t('records') }}</span
+      >
+      <button
+        type="button"
+        class="chart-btn"
+        [disabled]="!store.records().length"
+        (click)="exportHistoryCsv()"
+        [title]="store.t('exportHistory')"
+      >
+        {{ store.t('exportHistory') }}
+      </button>
+      <button
+        type="button"
+        class="chart-btn"
+        (click)="printReport()"
+        [title]="store.t('printPdf')"
+      >
+        {{ store.t('printPdf') }}
+      </button>
+    </div>
+  </div>
+  <article class="card table-card">
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">
+          {{
+            store.t('recordedHistory')
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ store.t('thDate') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thBags') }}</th>
+            <th scope="col" class="numeric">kg</th>
+            <th scope="col" class="numeric">{{ store.t('thHours') }}</th>
+            <th scope="col" class="numeric">{{ store.t('kgPerDay') }}</th>
+            <th scope="col" class="numeric">
+              {{ store.currency() || store.t('currency') }}/{{
+                store.t('perDay')
+              }}
+            </th>
+            <th scope="col" class="numeric">{{ store.t('thWebAvg') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thEspAvg') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thWaterMax') }}</th>
+            <th scope="col">{{ store.t('thWeather') }}</th>
+            <th scope="col">{{ store.t('thBurner') }}</th>
+            <th scope="col">{{ store.t('thInfo') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of store.historyRows(); track r.rowNumber) {
+            <tr>
+              <td>{{ r.dateLabel }}</td>
+              <td class="numeric">{{ store.fmt(r.bags, 0) }}</td>
+              <td class="numeric">{{ store.fmt(r.kg, 0) }}</td>
+              <td class="numeric">{{ store.fmt(r.hours, 0) }}</td>
+              <td class="numeric">{{ store.fmt(r.kgPerDay, 1) }}</td>
+              <td class="numeric">{{ store.fmt(r.costPerDay, 2) }}</td>
+              <td class="numeric">{{ store.fmt(r.webAvg, 1) }}</td>
+              <td class="numeric">{{ store.fmt(r.espAvg, 1) }}</td>
+              <td class="numeric">{{ store.fmt(r.waterMax, 1) }}</td>
+              <td>{{ r.weather || '—' }}</td>
+              <td>{{ store.burner(r) }}</td>
+              <td>{{ r.info || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="12" class="empty">{{ store.t('noHistory') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>

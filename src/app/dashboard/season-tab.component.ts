@@ -1,0 +1,299 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  afterRenderEffect,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
+import {
+  ChartFormat,
+  ChartStore,
+  destroyAllCharts,
+  exportChartCsv,
+  exportChartPng,
+} from '../shared/chart.utils';
+import { ChartActionsComponent } from '../shared/chart-actions.component';
+import { SkeletonComponent } from '../shared/skeleton.component';
+import { DashboardStore } from './dashboard.store';
+import { renderSeasonCharts } from './season-charts';
+import { Confidence, Num } from './analytics';
+
+@Component({
+  selector: 'app-season-tab',
+  standalone: true,
+  imports: [ChartActionsComponent, SkeletonComponent],
+  templateUrl: './season-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SeasonTabComponent implements OnInit {
+  readonly store = inject(DashboardStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly charts: ChartStore = {};
+
+  readonly consumptionChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('consumptionChart');
+  readonly tempVsConsumptionChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'tempVsConsumptionChart',
+  );
+  readonly workVsConsumptionChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'workVsConsumptionChart',
+  );
+  readonly costPerDegreeChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('costPerDegreeChart');
+  readonly normalizedChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('normalizedChart');
+  readonly tempScatterChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('tempScatterChart');
+  readonly cumulativeChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('cumulativeChart');
+  readonly rollingChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('rollingChart');
+
+  constructor() {
+    afterRenderEffect(() => {
+      renderSeasonCharts(this.store, this.charts, {
+        consumption: this.consumptionChart(),
+        tempVsConsumption: this.tempVsConsumptionChart(),
+        workVsConsumption: this.workVsConsumptionChart(),
+        costPerDegree: this.costPerDegreeChart(),
+        normalized: this.normalizedChart(),
+        tempScatter: this.tempScatterChart(),
+        cumulative: this.cumulativeChart(),
+        rolling: this.rollingChart(),
+      });
+    });
+    this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
+  }
+
+  ngOnInit(): void {
+    this.store.ensureSeasons();
+  }
+
+  /**
+   * Hash routing owns the URL fragment, so in-page navigation must scroll
+   * directly instead of using href="#...".
+   */
+  scrollToSection(id: string): void {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
+
+  readonly kpiItems = computed(() => {
+    this.store.now();
+    const k = this.store.kpis();
+    const t = (key: string) => this.store.t(key);
+    const cur = k.currency || '—';
+    const perDay = `${cur}/${t('perDay')}`;
+    const refill = this.store.refill();
+    const untilFoot = (() => {
+      if (!refill) return t('noRefill');
+      if (refill.nextTs === null || refill.avgGapH === null) {
+        return t('notEnoughRefills');
+      }
+
+      const remainingMs = refill.nextTs - Date.now();
+      const refillMessage =
+        remainingMs >= 0 ? t('refillIn') : t('refillOverdue');
+      const timeUntilRefill = refillMessage.replace(
+        '{n}',
+        this.store.fmtSpan(remainingMs),
+      );
+      const averageGap = t('refillAvgGap').replace(
+        '{n}',
+        String(Math.round(refill.avgGapH)),
+      );
+      return `${timeUntilRefill} · ${averageGap}`;
+    })();
+    const lastRefill = Date.now() - (refill?.latest.timestamp ?? 0);
+
+    return [
+      {
+        label: t('latestRefill'),
+        value: refill ? this.store.fmtDay(refill.latest.timestamp) : '—',
+        foot: refill
+          ? `${this.store.fmtTime(refill.latest.timestamp)} · ${this.store.fmt(refill.latest.bags, 1, ` ${t('bags')}`)} · ${this.store.fmtHours(lastRefill)}`
+          : t('noRefill'),
+        accent: 'accent-purple',
+        icon: '↻',
+      },
+      {
+        label: t('refillUntil'),
+        value: refill?.nextTs
+          ? `${this.store.fmtDay(refill.nextTs)} ${this.store.fmtTime(refill.nextTs)}`
+          : '—',
+        foot: untilFoot,
+        accent: 'accent-red',
+        icon: '◷',
+      },
+      {
+        label: t('recordedPellets'),
+        value: this.store.fmt(k.totalBags, 0, ` ${t('bags')}`),
+        foot: this.store.fmt(k.totalKg, 0, ' kg'),
+        accent: 'accent-orange',
+        icon: '▤',
+      },
+      {
+        label: t('averageConsumption'),
+        value: this.store.fmt(k.averageBagsPerDay, 1, ` ${t('bagsPerDay')}`),
+        foot: `${t('latest')}: ${
+          k.latestKgPerDay == null
+            ? '—'
+            : this.store.fmt(
+                k.latestKgPerDay / this.store.KG_PER_BAG,
+                1,
+                ` ${t('bagsPerDay')}`,
+              )
+        }`,
+        accent: 'accent-cyan',
+        icon: '↗',
+      },
+      {
+        label: t('dailyHeatingCost'),
+        value: this.store.fmt(k.averageCostPerDay, 2, ` ${perDay}`),
+        foot: `${t('latest')}: ${this.store.fmt(k.latestCostPerDay, 2, ` ${perDay}`)}`,
+        accent: 'accent-blue',
+        icon: '€',
+      },
+      {
+        label: t('pelletStock'),
+        value:
+          k.stockBags == null
+            ? '—'
+            : this.store.fmt(k.stockBags, 0, ` ${t('bags')}`),
+        foot:
+          k.stockKg == null
+            ? t('noStock')
+            : this.store.fmt(k.stockKg, 0, ' kg'),
+        accent: 'accent-green',
+        icon: '◫',
+      },
+    ];
+  });
+
+  readonly settings = computed(() => {
+    const latest = this.store.latest();
+    const t = (key: string) => this.store.t(key);
+    const show = (value: unknown, unit: string) =>
+      value === null || value === undefined || value === ''
+        ? '—'
+        : `${value}${unit}`;
+    return [
+      { label: t('feed'), value: show(latest?.feed, 's') },
+      { label: t('pause'), value: show(latest?.pause, 's') },
+      { label: t('fan'), value: show(latest?.fan, '%') },
+      { label: t('targetTemp'), value: show(latest?.targetTemp, '°C') },
+      { label: t('correction'), value: show(latest?.correction, '') },
+      { label: t('cleaner'), value: show(latest?.cleaner, '') },
+    ];
+  });
+
+  readonly consumptionSummary = computed(() =>
+    this.seriesSummary(
+      'pelletConsumption',
+      this.store.records().map((record) => this.store.bagsOf(record)),
+      1,
+      this.store.t('bagsPerDay'),
+    ),
+  );
+  readonly tempSummary = computed(() =>
+    this.seriesSummary(
+      'temperatureVsConsumption',
+      this.store.records().map((record) => this.store.bagsOf(record)),
+      1,
+      this.store.t('bagsPerDay'),
+    ),
+  );
+  readonly workSummary = computed(() =>
+    this.seriesSummary(
+      'work',
+      this.store.records().map((record) => this.store.workOf(record)),
+      1,
+      '°C',
+    ),
+  );
+  readonly perDegreeSummary = computed(() =>
+    this.seriesSummary(
+      'costPerDegree',
+      this.store.records().map((record) => record.kgPerDay),
+      1,
+      this.store.t('perDegree'),
+    ),
+  );
+  readonly normalizedSummary = computed(() =>
+    this.seriesSummary(
+      'normConsumption',
+      this.store.records().map((record) => record.kgPerDay),
+      1,
+      this.store.t('kgPerDay'),
+    ),
+  );
+  readonly scatterSummary = computed(() =>
+    this.seriesSummary(
+      'tempScatter',
+      this.store.tempPoints().map((point) => point.y),
+      1,
+      this.store.t('bagsPerDay'),
+    ),
+  );
+  readonly cumulativeSummary = computed(() =>
+    this.seriesSummary(
+      'cumulativeTitle',
+      this.store.cumulative().map((point) => point.y),
+      0,
+      'kg',
+    ),
+  );
+  readonly rollingSummary = computed(() =>
+    this.seriesSummary(
+      'rollingTitle',
+      this.store.rolling().map((point) => point.y),
+      2,
+      this.store.t('kgPerDegreeDay'),
+    ),
+  );
+
+  readonly confidenceLabel = (confidence: Confidence) =>
+    this.store.confidenceLabel(confidence);
+
+  exportChart(key: string, format: ChartFormat): void {
+    const chart = this.charts[key];
+    if (!chart) return;
+    if (format === 'csv') exportChartCsv(chart, `heating-${key}`);
+    else exportChartPng(chart, `heating-${key}`);
+  }
+
+  private seriesSummary(
+    labelKey: string,
+    values: Num[],
+    digits: number,
+    unit: string,
+  ): string {
+    const valid = values.filter(
+      (value): value is number =>
+        value !== null && value !== undefined && Number.isFinite(Number(value)),
+    );
+    if (!valid.length) return this.store.t('noChartData');
+    const average = valid.reduce((sum, value) => sum + value, 0) / valid.length;
+    return this.store
+      .t('chartSummary')
+      .replace('{label}', this.store.t(labelKey))
+      .replace('{n}', String(valid.length))
+      .replace('{avg}', this.store.fmt(average, digits))
+      .replace('{min}', this.store.fmt(Math.min(...valid), digits))
+      .replace('{max}', this.store.fmt(Math.max(...valid), digits))
+      .replace('{unit}', unit);
+  }
+}

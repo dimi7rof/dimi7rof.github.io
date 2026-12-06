@@ -10,7 +10,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Chart, registerables } from 'chart.js';
 import 'chartjs-adapter-date-fns';
 import { Subscription, finalize, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +23,7 @@ import {
 } from './water-intervals';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
+import { formatNumber } from '../shared/format';
 import {
   ChartFormat,
   ChartStore,
@@ -34,8 +34,6 @@ import {
   movingAverage,
   upsertChart,
 } from '../shared/chart.utils';
-
-Chart.register(...registerables);
 
 type SensorKey =
   | 'floor0'
@@ -170,7 +168,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
       const min = values.length ? Math.min(...values) : null;
       const max = values.length ? Math.max(...values) : null;
       const format = (value: number | null) =>
-        value === null ? '–' : value.toFixed(sensor.dec);
+        value === null ? '–' : formatNumber(value, sensor.dec, this.locale());
       let pos: number | null = null;
       if (latest !== null && min !== null && max !== null) {
         pos =
@@ -390,7 +388,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
             label: (context: any) =>
               context.parsed.y == null
                 ? ''
-                : `${context.dataset.label}: ${context.parsed.y.toFixed(context.dataset.dec ?? 1)} ${context.dataset.unit}`,
+                : `${context.dataset.label}: ${formatNumber(context.parsed.y, context.dataset.dec ?? 1, this.locale())} ${context.dataset.unit}`,
           },
         },
       },
@@ -580,7 +578,9 @@ export class ClimateComponent implements OnInit, OnDestroy {
 
   formatTemps(from: number | null, to: number | null): string {
     const one = (value: number | null) =>
-      value === null || !Number.isFinite(value) ? '–' : `${value.toFixed(1)}°C`;
+      value === null || !Number.isFinite(value)
+        ? '–'
+        : `${formatNumber(value, 1, this.locale())}°C`;
     return `${one(from)} → ${one(to)}`;
   }
 

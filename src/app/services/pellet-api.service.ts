@@ -1,12 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, shareReplay, throwError } from 'rxjs';
-import {
-  ClimateResponse,
-  OverviewData,
-  SeasonData,
-  SeasonListItem,
-} from '../models';
+import { ClimateResponse, OverviewData, SeasonData } from '../models';
 import {
   API_KEY,
   PELLETS_URL,
@@ -28,11 +23,6 @@ export class PelletApiService {
     if (sheet) params = params.set('sheet', sheet);
     if (API_KEY) params = params.set('key', API_KEY);
     return this.http.get<T>(url, { params });
-  }
-
-  /** ?format=json */
-  seasons(): Observable<SeasonListItem[] | { error: string }> {
-    return this.get(PELLETS_URL);
   }
 
   /** ?format=json&sheet=26-27 — cached per sheet name. */

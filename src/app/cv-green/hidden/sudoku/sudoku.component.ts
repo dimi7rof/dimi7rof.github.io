@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -10,10 +10,10 @@ import { Router } from '@angular/router';
   styleUrls: ['./sudoku.component.css'],
   imports: [CommonModule, FormsModule],
 })
-export class SudokuComponent {
+export class SudokuComponent implements OnInit {
   board: number[][] = [];
   difficulty: string = 'easy';
-  results: Array<{ date: string; difficulty: string; time: number }> = [];
+  results: { date: string; difficulty: string; time: number }[] = [];
   startTime: number = 0;
 
   constructor(private router: Router) {}

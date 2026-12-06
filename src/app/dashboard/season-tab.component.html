@@ -1,0 +1,661 @@
+<section id="panel-season" role="tabpanel" aria-labelledby="tab-season">
+  @if (store.seasonMessage()) {
+    <div class="error" role="alert">
+      <span>{{ store.seasonMessage() }}</span>
+      <button type="button" class="link-btn" (click)="store.retrySeason()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+  }
+  @if (store.seasonLoading() && !store.seasonData()) {
+    <app-skeleton [count]="6" [height]="108" [gridClass]="'kpi-grid'" />
+  }
+
+  <nav class="season-nav" [attr.aria-label]="store.t('tabsLabel')">
+    <button type="button" (click)="scrollToSection('season-overview')">{{ store.t('seasonGlance') }}</button>
+    <button type="button" (click)="scrollToSection('season-trends')">{{ store.t('performanceTrends') }}</button>
+    <button type="button" (click)="scrollToSection('season-telemetry')">{{ store.t('temperatureTelemetry') }}</button>
+    <button type="button" (click)="scrollToSection('season-degree-days')">{{ store.t('degreeDaySectionTitle') }}</button>
+    <button type="button" (click)="scrollToSection('season-burner')">{{ store.t('latestBurnerConfig') }}</button>
+    <button type="button" (click)="scrollToSection('season-efficiency')">{{ store.t('settingsEfficiencyTitle') }}</button>
+  </nav>
+
+  <div class="section-head" id="season-overview">
+    <div>
+      <h2>{{ store.t('seasonGlance') }}</h2>
+    </div>
+    <span class="pill"
+      >{{ store.records().length }} {{ store.t('readings') }}</span
+    >
+  </div>
+  <div class="grid kpi-grid">
+    @for (k of kpiItems(); track k.label) {
+      <article class="card kpi" [class]="k.accent">
+        <span class="kpi-icon" aria-hidden="true">{{ k.icon }}</span>
+        <div class="kpi-label">{{ k.label }}</div>
+        <div class="kpi-value">{{ k.value }}</div>
+        <div class="kpi-foot">{{ k.foot }}</div>
+      </article>
+    }
+  </div>
+
+  <div class="section-head" id="season-trends">
+    <div>
+      <h2>{{ store.t('performanceTrends') }}</h2>
+      <p>{{ store.t('consumptionCost24') }}</p>
+    </div>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('pelletConsumption') }}</div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('consumption') }}</span>
+          <app-chart-actions (export)="exportChart('consumption', $event)" />
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas
+          #consumptionChart
+          role="img"
+          [attr.aria-label]="store.t('pelletConsumption')"
+          aria-describedby="consumption-summary"
+        ></canvas>
+      </div>
+      <p id="consumption-summary" class="sr-only">{{ consumptionSummary() }}</p>
+    </article>
+
+    <article class="card inventory-card">
+      <div class="inventory-top">
+        <div class="card-title">{{ store.t('pelletInventory') }}</div>
+        <span class="pill">{{ store.t('liveSheetValue') }}</span>
+      </div>
+      <div class="inventory-number">
+        {{ store.fmt(store.kpis().stockBags, 0) }}
+        <small>{{ store.t('remaining') }} {{ store.t('bags') }}</small>
+      </div>
+      <div class="legend-note">
+        @if (
+          store.kpis().stockKg !== null && store.kpis().stockKg !== undefined
+        ) {
+          {{ store.fmt(store.kpis().stockKg, 0) }} kg
+          {{ store.t('remaining') }} · 15 kg {{ store.t('perBag') }}
+        } @else {
+          {{ store.t('noStockValue') }}
+        }
+      </div>
+      @if (store.stockLevel() !== null) {
+        <div class="progress">
+          <span [style.width.%]="store.stockLevel()"></span>
+        </div>
+        <div class="inventory-meta">
+          <span>{{ store.t('stockLevel') }}</span>
+          <span
+            >{{ store.fmt(store.currentStockBags(), 0) }} /
+            {{ store.fmt(store.stockPeak(), 0) }} {{ store.t('bags') }}</span
+          >
+        </div>
+      }
+      <div class="inventory-stats">
+        <div class="stats-title">{{ store.t('rowLastRecorded') }}</div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('autonomyShort') }}</div>
+          <div class="mini-value">
+            {{
+              store.fmt(store.autonomyLastRecorded(), 0, ' ' + store.t('days'))
+            }}
+          </div>
+        </div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('runOutShort') }}</div>
+          <div class="mini-value">{{ store.runOutDateLastRecorded() }}</div>
+        </div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('consumptionShort') }}</div>
+          <div class="mini-value">
+            {{
+              store.fmt(
+                store.latestConsumptionBagsPerDay(),
+                1,
+                ' ' + store.t('bagsPerDay')
+              )
+            }}
+          </div>
+        </div>
+      </div>
+      <div class="inventory-stats">
+        <div class="stats-title">{{ store.t('rowLast7') }}</div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('autonomyShort') }}</div>
+          <div class="mini-value">
+            {{ store.fmt(store.autonomyLast7(), 0, ' ' + store.t('days')) }}
+          </div>
+        </div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('runOutShort') }}</div>
+          <div class="mini-value">{{ store.runOutDate() }}</div>
+        </div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('consumptionShort') }}</div>
+          <div class="mini-value">
+            {{
+              store.fmt(
+                store.averageLast7Consumption(),
+                1,
+                ' ' + store.t('bagsPerDay')
+              )
+            }}
+          </div>
+        </div>
+      </div>
+      <div class="inventory-stats">
+        <div class="stats-title">{{ store.t('seasonAverage') }}</div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('autonomyShort') }}</div>
+          <div class="mini-value">
+            {{
+              store.fmt(store.autonomySeasonAverage(), 0, ' ' + store.t('days'))
+            }}
+          </div>
+        </div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('runOutShort') }}</div>
+          <div class="mini-value">{{ store.runOutDateSeasonAverage() }}</div>
+        </div>
+        <div class="stat">
+          <div class="mini-label">{{ store.t('consumptionShort') }}</div>
+          <div class="mini-value">
+            {{
+              store.fmt(
+                store.kpis().averageBagsPerDay,
+                1,
+                ' ' + store.t('bagsPerDay')
+              )
+            }}
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="section-head" id="season-telemetry">
+    <div>
+      <h2>{{ store.t('temperatureTelemetry') }}</h2>
+      <p>{{ store.t('tempTelemetryDesc') }}</p>
+    </div>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('consumptionVsWork') }}</div>
+          <div class="card-subtitle">{{ store.t('workTelemetryDesc') }}</div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('work') }}</span>
+          <app-chart-actions
+            (export)="exportChart('workVsConsumption', $event)"
+          />
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas
+          #workVsConsumptionChart
+          role="img"
+          [attr.aria-label]="store.t('consumptionVsWork')"
+          aria-describedby="work-summary"
+        ></canvas>
+      </div>
+      <p id="work-summary" class="sr-only">{{ workSummary() }}</p>
+    </article>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('costPerDegree') }}</div>
+          <div class="card-subtitle">{{ store.t('costPerDegreeDesc') }}</div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('perDegree') }}</span>
+          <app-chart-actions (export)="exportChart('costPerDegree', $event)" />
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas
+          #costPerDegreeChart
+          role="img"
+          [attr.aria-label]="store.t('costPerDegree')"
+          aria-describedby="per-degree-summary"
+        ></canvas>
+      </div>
+      <p id="per-degree-summary" class="sr-only">{{ perDegreeSummary() }}</p>
+    </article>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">
+            {{ store.t('temperatureVsConsumption') }}
+          </div>
+          <div class="card-subtitle">
+            {{ store.t('temperatureVsConsumptionDesc') }}
+          </div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('temperature') }}</span>
+          <app-chart-actions
+            (export)="exportChart('tempVsConsumption', $event)"
+          />
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas
+          #tempVsConsumptionChart
+          role="img"
+          [attr.aria-label]="store.t('temperatureVsConsumption')"
+          aria-describedby="temp-summary"
+        ></canvas>
+      </div>
+      <p id="temp-summary" class="sr-only">{{ tempSummary() }}</p>
+    </article>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('tempScatter') }}</div>
+          <div class="card-subtitle">{{ store.t('tempScatterDesc') }}</div>
+        </div>
+        <div class="card-side">
+          @if (store.tempFit(); as fit) {
+            <span class="pill"
+              >{{ store.fmt(fit.slope * store.KG_PER_BAG, 3) }}
+              {{ store.t('kgPerDegree') }}</span
+            >
+            @if (fit.r2 !== null) {
+              <span class="pill">R² {{ store.fmt(fit.r2, 2) }}</span>
+            }
+          }
+          <app-chart-actions (export)="exportChart('tempScatter', $event)" />
+        </div>
+      </div>
+      @if (store.tempPoints().length) {
+        <div class="chart-wrap">
+          <canvas
+            #tempScatterChart
+            role="img"
+            [attr.aria-label]="store.t('tempScatter')"
+            aria-describedby="scatter-summary"
+          ></canvas>
+        </div>
+        <p id="scatter-summary" class="sr-only">{{ scatterSummary() }}</p>
+      } @else {
+        <div class="empty">{{ store.t('noScatterData') }}</div>
+      }
+    </article>
+  </div>
+  <div class="section-head" id="season-degree-days">
+    <div>
+      <h2>{{ store.t('degreeDaySectionTitle') }}</h2>
+      <p>{{ store.t('degreeDaySectionDesc') }}</p>
+    </div>
+    <div class="section-controls">
+      <span>{{ store.t('baseTemp') }}</span>
+      <div
+        class="period-range"
+        role="group"
+        [attr.aria-label]="store.t('baseTemp')"
+      >
+        @for (v of store.baseTempOptions; track v) {
+          <button
+            type="button"
+            class="period-range-btn"
+            [class.active]="store.baseTemp() === v"
+            [attr.aria-pressed]="store.baseTemp() === v"
+            (click)="store.setBaseTemp(v)"
+          >
+            {{ v }}°C
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('normConsumption') }}</div>
+          <div class="card-subtitle">{{ store.t('normConsumptionDesc') }}</div>
+        </div>
+        <div class="card-side">
+          <app-chart-actions (export)="exportChart('normalized', $event)" />
+        </div>
+      </div>
+      <div class="norm-controls">
+        <div class="norm-control">
+          <span>{{ store.t('refTemp') }}</span>
+          <div
+            class="period-range"
+            role="group"
+            [attr.aria-label]="store.t('refTemp')"
+          >
+            @for (v of store.refTempOptions; track v) {
+              <button
+                type="button"
+                class="period-range-btn"
+                [class.active]="store.refTemp() === v"
+                [attr.aria-pressed]="store.refTemp() === v"
+                (click)="store.setRefTemp(v)"
+              >
+                {{ v }}°C
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas
+          #normalizedChart
+          role="img"
+          [attr.aria-label]="store.t('normConsumption')"
+          aria-describedby="normalized-summary"
+        ></canvas>
+      </div>
+      <p id="normalized-summary" class="sr-only">{{ normalizedSummary() }}</p>
+    </article>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('cumulativeTitle') }}</div>
+          <div class="card-subtitle">{{ store.t('cumulativeDesc') }}</div>
+        </div>
+        <div class="card-side">
+          @if (store.cumulativeSlope() !== null) {
+            <span class="pill"
+              >{{ store.fmt(store.cumulativeSlope(), 2) }}
+              {{ store.t('kgPerDegreeDay') }}</span
+            >
+          }
+          <app-chart-actions (export)="exportChart('cumulative', $event)" />
+        </div>
+      </div>
+      @if (store.cumulative().length) {
+        <div class="chart-wrap">
+          <canvas
+            #cumulativeChart
+            role="img"
+            [attr.aria-label]="store.t('cumulativeTitle')"
+            aria-describedby="cumulative-summary"
+          ></canvas>
+        </div>
+        <p id="cumulative-summary" class="sr-only">{{ cumulativeSummary() }}</p>
+      } @else {
+        <div class="empty">{{ store.t('noCumulativeData') }}</div>
+      }
+    </article>
+  </div>
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('rollingTitle') }}</div>
+          <div class="card-subtitle">{{ store.t('rollingDesc') }}</div>
+        </div>
+        <div class="card-side">
+          @if (store.rollingValue() !== null) {
+            <span class="pill"
+              >{{ store.fmt(store.rollingValue(), 2) }}
+              {{ store.t('kgPerDegreeDay') }}</span
+            >
+          }
+          <app-chart-actions (export)="exportChart('rolling', $event)" />
+        </div>
+      </div>
+      <div class="rolling-controls">
+        <span>{{ store.t('rollingPeriod') }}</span>
+        <div
+          class="period-range"
+          role="group"
+          [attr.aria-label]="store.t('rollingPeriod')"
+        >
+          @for (days of store.rollingPeriods; track days) {
+            <button
+              type="button"
+              class="period-range-btn"
+              [class.active]="store.rollingDays() === days"
+              [attr.aria-pressed]="store.rollingDays() === days"
+              [title]="store.rollingWindow(days)"
+              (click)="store.setRollingDays(days)"
+            >
+              {{ days }} {{ store.t('days') }}
+            </button>
+          }
+        </div>
+      </div>
+      @if (store.rolling().length) {
+        <div class="chart-wrap">
+          <canvas
+            #rollingChart
+            role="img"
+            [attr.aria-label]="store.t('rollingTitle')"
+            aria-describedby="rolling-summary"
+          ></canvas>
+        </div>
+        <p id="rolling-summary" class="sr-only">{{ rollingSummary() }}</p>
+      } @else {
+        <div class="empty">{{ store.t('noRollingData') }}</div>
+      }
+    </article>
+
+    <article class="card efficiency-trend">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('efficiencyTrendTitle') }}</div>
+          <div class="card-subtitle">{{ store.t('efficiencyTrendDesc') }}</div>
+        </div>
+        @if (store.efficiencyDegradation(); as trend) {
+          <span class="trend-badge" [class]="'trend-badge ' + trend.status">{{
+            store.trendLabel(trend.status)
+          }}</span>
+        }
+      </div>
+      @if (store.efficiencyDegradation(); as trend) {
+        <div class="trend-body">
+          <div class="trend-stat">
+            <span>{{ store.t('earlySeason') }}</span>
+            <strong>{{ store.fmt(trend.early, 2) }}</strong>
+            <small>{{ store.t('thKgPerDegreeDay') }}</small>
+          </div>
+          <div class="trend-arrow">→</div>
+          <div class="trend-stat">
+            <span>{{ store.t('lateSeason') }}</span>
+            <strong>{{ store.fmt(trend.late, 2) }}</strong>
+            <small>{{ store.t('thKgPerDegreeDay') }}</small>
+          </div>
+          <div class="trend-change" [class]="'trend-change ' + trend.status">
+            {{ store.signed(trend.changePct, 1, '%') }}
+          </div>
+        </div>
+        <div class="legend-note">
+          {{ store.t('per30Days') }}: {{ store.signed(trend.slopePer30d, 3) }}
+          {{ store.t('thKgPerDegreeDay') }} · {{ store.fmt(trend.days, 0) }}
+          {{ store.t('days') }}
+        </div>
+      } @else {
+        <div class="empty">{{ store.t('insufficientTrendData') }}</div>
+      }
+    </article>
+  </div>
+
+  <div class="section-head" id="season-burner">
+    <div>
+      <h2>{{ store.t('latestBurnerConfig') }}</h2>
+      <p>{{ store.t('burnerConfigDesc') }}</p>
+    </div>
+  </div>
+  <div class="grid settings-grid">
+    @for (s of settings(); track s.label) {
+      <article class="card setting">
+        <div class="mini-label">{{ s.label }}</div>
+        <div class="mini-value">{{ s.value }}</div>
+      </article>
+    }
+  </div>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('latestNoteTitle') }}</h2>
+    </div>
+  </div>
+  <article class="card chart-card">
+    {{ store.latest()?.info || store.t('noLatestNote') }}
+  </article>
+
+  <div class="section-head" id="season-efficiency">
+    <div>
+      <h2>{{ store.t('settingsEfficiencyTitle') }}</h2>
+      <p>{{ store.t('settingsEfficiencyDesc') }}</p>
+    </div>
+    <span class="pill">{{ store.t('comfortRange') }}</span>
+  </div>
+
+  <article class="card recommendation-card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">{{ store.t('recommendedSettingTitle') }}</div>
+        <div class="card-subtitle">{{ store.t('recommendedSettingDesc') }}</div>
+      </div>
+      <span class="pill"
+        >{{ store.t('currentOutdoor') }}:
+        {{ store.fmt(store.currentOutdoorTemp(), 1, '°C') }}</span
+      >
+    </div>
+    @if (store.recommendedSetting(); as rec) {
+      <div class="recommendation-body">
+        <div class="recommendation-main">
+          <div class="recommendation-settings">{{ rec.group.label }}</div>
+          <div class="recommendation-meta">
+            <span class="pill">{{ rec.bucket.label }}</span>
+            <span class="pill"
+              >{{ store.fmt(rec.group.days, 1) }} {{ store.t('days') }} ·
+              {{ rec.group.records }} {{ store.t('records') }}</span
+            >
+            <span
+              class="confidence"
+              [class]="'confidence confidence-' + rec.group.confidence"
+              >{{ store.confidenceLabel(rec.group.confidence) }}</span
+            >
+            @if (!rec.exactMatch) {
+              <span class="pill">{{ store.t('nearestBucket') }}</span>
+            }
+          </div>
+        </div>
+        <div class="recommendation-stats">
+          <div>
+            <div class="mini-label">{{ store.t('kgPerDay') }}</div>
+            <div class="mini-value">{{ store.fmt(rec.group.kgPerDay, 1) }}</div>
+          </div>
+          <div>
+            <div class="mini-label">{{ store.t('thKgPerDegreeDay') }}</div>
+            <div class="mini-value">
+              {{ store.fmt(rec.group.kgPerDegreeDay, 2) }}
+            </div>
+          </div>
+          <div>
+            <div class="mini-label">{{ store.t('thIndoor') }}</div>
+            <div class="mini-value">
+              {{ store.fmt(rec.group.indoorAvg, 1, '°C') }}
+            </div>
+          </div>
+        </div>
+      </div>
+      @if (rec.isCurrent) {
+        <div class="recommendation-note">{{ store.t('alreadyOptimal') }}</div>
+      } @else if (rec.currentLabel) {
+        <div class="recommendation-note">
+          {{ store.t('currentSettings') }}:
+          <strong>{{ rec.currentLabel }}</strong>
+          @if (rec.savingPct !== null) {
+            · {{ store.t('savingVsCurrent') }}:
+            <strong>{{ store.signed(rec.savingPct, 1, '%') }}</strong>
+          }
+        </div>
+      }
+    } @else {
+      <div class="empty">{{ store.t('noRecommendation') }}</div>
+    }
+  </article>
+
+  <article class="card table-card settings-table">
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">
+          {{
+            store.t('settingsEfficiencyTitle')
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ store.t('thSettings') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thDays') }}</th>
+            <th scope="col" class="numeric">{{ store.t('kgPerDay') }}</th>
+            <th scope="col" class="numeric">
+              {{ store.t('thKgPerDegreeDay') }}
+            </th>
+            <th scope="col" class="numeric">{{ store.t('thCostPerDay') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thIndoor') }}</th>
+            <th scope="col">{{ store.t('thConfidence') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (
+            bucket of store.settingsEfficiency().buckets;
+            track bucket.key
+          ) {
+            <tr class="bucket-row">
+              <td colspan="7">{{ bucket.label }}</td>
+            </tr>
+            @for (g of bucket.groups; track g.key; let i = $index) {
+              <tr>
+                <td class="settings-cell">
+                  {{ g.label }}
+                  @if (i === 0) {
+                    <span class="pill recommended-pill">{{
+                      store.t('recommended')
+                    }}</span>
+                  }
+                </td>
+                <td class="numeric">
+                  {{ store.fmt(g.days, 1) }} <small>({{ g.records }})</small>
+                </td>
+                <td class="numeric">{{ store.fmt(g.kgPerDay, 1) }}</td>
+                <td class="numeric">{{ store.fmt(g.kgPerDegreeDay, 2) }}</td>
+                <td class="numeric">
+                  {{ store.fmt(g.costPerDay, 2, ' ' + store.currency()) }}
+                </td>
+                <td class="numeric">{{ store.fmt(g.indoorAvg, 1, '°C') }}</td>
+                <td>
+                  <span
+                    class="confidence"
+                    [class]="'confidence confidence-' + g.confidence"
+                    >{{ store.confidenceLabel(g.confidence) }}</span
+                  >
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">{{ store.t('settingsNoData') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>

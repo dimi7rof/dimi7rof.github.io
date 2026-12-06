@@ -1,40 +1,55 @@
 <div class="dashboard-container">
-  <!-- Top Navigation Bar -->
+  <a class="skip-link" href="#cv-main">Skip to CV content</a>
+
   <header class="dashboard-header">
     <div class="header-left">
-
+      <button type="button" class="nav-btn ghost" (click)="navigateBack()">
+        <span aria-hidden="true">←</span> Green CV
+      </button>
     </div>
     <div class="header-center">
       <div class="profile-badge">
-        <span class="badge-icon">👤</span>
+        <span class="badge-icon" aria-hidden="true">👤</span>
         <div>
-          <div class="profile-name">{{ profile.name }}</div>
-          <div class="profile-role">{{ profile.role }}</div>
+          <h1 class="profile-name">{{ profile.name }}</h1>
+          <p class="profile-role">{{ profile.role }}</p>
         </div>
       </div>
     </div>
     <div class="header-right">
-      <a [href]="profile.githubUrl" target="_blank" rel="noopener noreferrer" class="nav-btn">
-        <span>GitHub</span>
-      </a>
-      <a [href]="profile.linkedinUrl" target="_blank" rel="noopener noreferrer" class="nav-btn">
-        <span>LinkedIn</span>
-      </a>
+      <a
+        [href]="profile.githubUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-btn"
+        >GitHub</a
+      >
+      <a
+        [href]="profile.linkedinUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-btn"
+        >LinkedIn</a
+      >
+      <button type="button" class="nav-btn primary" (click)="printCv()">
+        Print / PDF
+      </button>
     </div>
   </header>
 
-  <!-- Main Dashboard Grid -->
-  <main class="dashboard-grid">
-    <!-- Left Column - Profile & Summary -->
-    <section class="dashboard-column left-column">
-      <!-- Profile Card -->
-      <div class="card profile-card" [class.active]="activeSection() === 'profile'">
+  <main id="cv-main" class="dashboard-grid">
+    <div class="dashboard-column">
+      <section class="card profile-card" aria-labelledby="profile-heading">
         <div class="card-header">
-          <h2 class="card-title">🌡️ Profile</h2>
-          <div class="card-indicator">
-            <div class="indicator-bar profile-gradient"></div>
-            <span class="indicator-value">100%</span>
-          </div>
+          <h2 class="card-title" id="profile-heading">
+            <span aria-hidden="true">🌡️</span> Profile
+          </h2>
+          @if (currentRole) {
+            <div class="card-stat">
+              <span class="stat-value">Now</span>
+              <span class="stat-label">{{ currentRole.company }}</span>
+            </div>
+          }
         </div>
         <div class="card-content">
           <div class="role-badge">
@@ -43,153 +58,192 @@
           </div>
           <p class="profile-summary">{{ profile.summary }}</p>
         </div>
-      </div>
+      </section>
 
-      <!-- Summary Card -->
-      <div class="card summary-card" [class.active]="activeSection() === 'summary'">
+      <section class="card education-card" aria-labelledby="education-heading">
         <div class="card-header">
-          <h2 class="card-title">📊 Summary</h2>
-          <button class="toggle-btn" (click)="toggleSummary()">
-            {{ summaryExpanded() ? '▼' : '▶' }}
-          </button>
+          <h2 class="card-title" id="education-heading">
+            <span aria-hidden="true">📚</span> Education & training
+          </h2>
+          <div class="card-stat">
+            <span class="stat-value">{{ education.length }}</span>
+            <span class="stat-label">Programmes</span>
+          </div>
         </div>
-        <div class="card-content" [class.expanded]="summaryExpanded()">
-          <p class="summary-text">
-            Software developer with hands-on experience in production environments and team leadership.
-            Passionate about clean code, modern web technologies, and building scalable solutions.
-            Backed by structured training in C#, web development, and database technologies.
-          </p>
+        <div class="card-content">
+          <ol class="education-list">
+            @for (edu of education; track edu.institution) {
+              <li class="education-item">
+                <div class="edu-header">
+                  <h3 class="edu-institution">{{ edu.institution }}</h3>
+                  <span class="edu-period">{{ edu.period }}</span>
+                </div>
+                @if (edu.courses.length) {
+                  <ul class="edu-courses" aria-label="Courses">
+                    @for (course of edu.courses; track course) {
+                      <li class="course-tag">{{ course }}</li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ol>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Right Column - Experience & Education -->
-    <section class="dashboard-column right-column">
-      <!-- Experience Card -->
-      <div class="card experience-card" [class.active]="activeSection() === 'experience'">
+      <section class="card contact-card" aria-labelledby="contact-heading">
         <div class="card-header">
-          <h2 class="card-title">⚡ Work Experience</h2>
+          <h2 class="card-title" id="contact-heading">
+            <span aria-hidden="true">📬</span> Contact
+          </h2>
+        </div>
+        <div class="card-content">
+          <ul class="contact-list">
+            <li>
+              <a [href]="'mailto:' + profile.email" class="contact-item">
+                <span class="contact-icon" aria-hidden="true">✉</span>
+                <span>
+                  <span class="contact-label">Email</span>
+                  <span class="contact-value">{{ profile.email }}</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                [href]="profile.githubUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="contact-item"
+              >
+                <span class="contact-icon" aria-hidden="true">🐙</span>
+                <span>
+                  <span class="contact-label">GitHub</span>
+                  <span class="contact-value">github.com/dimi7rof</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                [href]="profile.linkedinUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="contact-item"
+              >
+                <span class="contact-icon" aria-hidden="true">💼</span>
+                <span>
+                  <span class="contact-label">LinkedIn</span>
+                  <span class="contact-value">linkedin.com/in/dimi7rof</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="dashboard-column">
+      <section
+        class="card experience-card"
+        aria-labelledby="experience-heading"
+      >
+        <div class="card-header">
+          <h2 class="card-title" id="experience-heading">
+            <span aria-hidden="true">⚡</span> Work experience
+          </h2>
           <div class="card-stat">
             <span class="stat-value">{{ experience.length }}</span>
             <span class="stat-label">Positions</span>
           </div>
         </div>
         <div class="card-content">
-          <div class="experience-list">
-            <div *ngFor="let exp of experience" class="experience-item">
-              <div class="exp-header">
-                <div class="exp-title">{{ exp.title }}</div>
-                <div class="exp-period">{{ getExperienceDuration(exp) }}</div>
-              </div>
-              <div class="exp-company">{{ exp.company }}</div>
-            </div>
-          </div>
+          <ol class="experience-list">
+            @for (exp of experience; track exp.title + exp.company) {
+              <li class="experience-item">
+                <div class="exp-header">
+                  <h3 class="exp-title">{{ exp.title }}</h3>
+                  <span class="exp-period">{{
+                    getExperienceDuration(exp)
+                  }}</span>
+                </div>
+                <p class="exp-company">{{ exp.company }}</p>
+              </li>
+            }
+          </ol>
         </div>
-      </div>
+      </section>
 
-      <!-- Education Card -->
-      <div class="card education-card" [class.active]="activeSection() === 'education'">
+      <section class="card skills-card" aria-labelledby="skills-heading">
         <div class="card-header">
-          <h2 class="card-title">📚 Education</h2>
-          <div class="card-stat">
-            <span class="stat-value">{{ education.length }}</span>
-            <span class="stat-label">Institutions</span>
-          </div>
-        </div>
-        <div class="card-content">
-          <div class="education-list">
-            <div *ngFor="let edu of education" class="education-item">
-              <div class="edu-header">
-                <div class="edu-institution">{{ edu.institution }}</div>
-                <div class="edu-period">{{ formatPeriod(edu.period) }}</div>
-              </div>
-              <div *ngIf="edu.courses && edu.courses.length > 0" class="edu-courses">
-                <span class="courses-label">Courses:</span>
-                <span *ngFor="let course of edu.courses" class="course-tag">{{ course }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom Row - Skills & Projects -->
-    <section class="dashboard-row">
-      <!-- Skills Card -->
-      <div class="card skills-card" [class.active]="activeSection() === 'skills'">
-        <div class="card-header">
-          <h2 class="card-title">🔧 Skills</h2>
+          <h2 class="card-title" id="skills-heading">
+            <span aria-hidden="true">🔧</span> Skills & tools
+          </h2>
           <div class="card-stat">
             <span class="stat-value">{{ skills.length }}</span>
-            <span class="stat-label">Skills</span>
+            <span class="stat-label">Tools</span>
           </div>
         </div>
         <div class="card-content">
-          <div class="skills-grid">
-            <div *ngFor="let skill of skills" class="skill-item">
-              <div class="skill-level-bar">
-                <div class="skill-progress" [style.width.%]="skill.level | number"></div>
-              </div>
-              <div class="skill-name">{{ skill.name }}</div>
-            </div>
-          </div>
+          <ul class="skills-grid">
+            @for (skill of skills; track skill.name) {
+              <li class="skill-item">
+                <img
+                  class="skill-logo"
+                  [src]="skill.logo"
+                  alt=""
+                  width="22"
+                  height="22"
+                  loading="lazy"
+                />
+                <span class="skill-name">{{ skill.name }}</span>
+              </li>
+            }
+          </ul>
         </div>
-      </div>
+      </section>
 
-      <!-- Projects Card -->
-      <div class="card projects-card" [class.active]="activeSection() === 'projects'">
+      <section class="card projects-card" aria-labelledby="projects-heading">
         <div class="card-header">
-          <h2 class="card-title">🚀 Projects</h2>
+          <h2 class="card-title" id="projects-heading">
+            <span aria-hidden="true">🚀</span> Projects
+          </h2>
           <div class="card-stat">
             <span class="stat-value">{{ projects.length }}</span>
             <span class="stat-label">Projects</span>
           </div>
         </div>
         <div class="card-content">
-          <div class="projects-list">
-            <div *ngFor="let project of projects" class="project-item">
-              <div class="project-name">{{ project.name }}</div>
-              <div class="project-status">{{ project.status }}</div>
-              <div class="project-links">
-                <a [href]="project.githubUrl" target="_blank" rel="noopener noreferrer" class="link-btn">
-                  GitHub
-                </a>
-                <a [href]="project.projectUrl" rel="noopener noreferrer" class="link-btn">
-                  Live
-                </a>
-              </div>
-            </div>
-          </div>
+          <ul class="projects-list">
+            @for (project of projects; track project.name) {
+              <li class="project-item">
+                <div class="project-head">
+                  <h3 class="project-name">{{ project.name }}</h3>
+                  <span class="project-status">{{ project.status }}</span>
+                </div>
+                <div class="project-links">
+                  <a
+                    [href]="project.githubUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="link-btn"
+                  >
+                    GitHub
+                  </a>
+                  <a
+                    [href]="project.projectUrl"
+                    class="link-btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Live
+                  </a>
+                </div>
+              </li>
+            } @empty {
+              <li class="empty">No projects listed yet.</li>
+            }
+          </ul>
         </div>
-      </div>
-
-      <!-- Contact Card -->
-      <div class="card contact-card" [class.active]="activeSection() === 'contact'">
-        <div class="card-header">
-          <h2 class="card-title">📬 Contact</h2>
-          <div class="card-stat">
-            <span class="stat-value">1</span>
-            <span class="stat-label">Channel</span>
-          </div>
-        </div>
-        <div class="card-content">
-          <a [href]="'mailto:' + profile.email" class="contact-item">
-            <span class="contact-icon">✉️</span>
-            <div>
-              <div class="contact-label">Email</div>
-              <div class="contact-value">{{ profile.email }}</div>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-content flex-center">
-          <button class="back-btn" (click)="navigateBack()">
-            <span>Green CV</span>
-          </button>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 </div>

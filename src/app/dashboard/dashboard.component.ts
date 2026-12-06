@@ -1,88 +1,25 @@
 import {
+  ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   HostListener,
-  OnDestroy,
   OnInit,
-  ViewChild,
+  afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { Chart, registerables } from 'chart.js';
-import 'chartjs-adapter-date-fns';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  Subscription,
-  catchError,
-  forkJoin,
-  map,
-  of,
-  switchMap,
-  timeout,
-} from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { ClimateComponent } from '../climate/climate.component';
-import {
-  Kpis,
-  OverviewData,
-  SeasonData,
-  SeasonListItem,
-  SeasonRecord,
-} from '../models';
-import { PelletApiService } from '../services/pellet-api.service';
-import { Lang } from '../translations';
-import { Router, RouterLink } from '@angular/router';
-import { UserService } from '../services/user.service';
 import { I18nService } from '../services/i18n.service';
-import { SkeletonComponent } from '../shared/skeleton.component';
-import { ChartActionsComponent } from '../shared/chart-actions.component';
-import {
-  ChartFormat,
-  ChartStore,
-  destroyAllCharts,
-  destroyChart,
-  downloadCsv,
-  exportChartCsv,
-  exportChartPng,
-  movingAverage,
-  upsertChart,
-} from '../shared/chart.utils';
-import {
-  BGN_PER_EUR,
-  Confidence,
-  KG_PER_BAG,
-  SHORT_INTERVAL_HOURS,
-  TrendStatus,
-  averageRecentConsumption as computeAverageRecentConsumption,
-  autonomyFrom as computeAutonomyFrom,
-  bagsOf as bagsFromRecord,
-  cumulative as computeCumulative,
-  cumulativeSlope as computeCumulativeSlope,
-  efficiencyDegradation as computeEfficiencyDegradation,
-  kgPerDegree as computeKgPerDegree,
-  latestConsumptionBagsPerDay as computeLatestConsumption,
-  normalise as normaliseRecord,
-  outdoorOf as outdoorFromRecord,
-  recommendedSetting as computeRecommendedSetting,
-  refill as computeRefill,
-  rolling as computeRolling,
-  seasonNormalizedAverage as computeSeasonNormalizedAverage,
-  settingsEfficiency as computeSettingsEfficiency,
-  stockBagsOf as computeStockBags,
-  tempFit as computeTempFit,
-  tempPoints as computeTempPoints,
-  toEur as convertToEur,
-  workOf as workFromRecord,
-} from './analytics';
-
-Chart.register(...registerables);
-
-type View = 'climate' | 'season' | 'compare' | 'history';
-type Num = number | null | undefined;
-
-const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
+import { VisitTrackerService } from '../services/visit-tracker.service';
+import { DashboardStore, DashboardView } from './dashboard.store';
+import { SeasonTabComponent } from './season-tab.component';
+import { CompareTabComponent } from './compare-tab.component';
+import { HistoryTabComponent } from './history-tab.component';
+import { Lang } from '../translations';
 
 /** Minimum accumulated scroll (px) before the toolbar reacts, so tiny nudges are ignored. */
 const SCROLL_DEADZONE_PX = 24;
@@ -97,106 +34,33 @@ const SHOW_TABS_AFTER_UP_SCROLL = 48;
   imports: [
     ClimateComponent,
     RouterLink,
-    SkeletonComponent,
-    ChartActionsComponent,
+    SeasonTabComponent,
+    CompareTabComponent,
+    HistoryTabComponent,
   ],
+  providers: [DashboardStore],
   templateUrl: './dashboard.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DashboardComponent implements OnInit, OnDestroy {
-  private api = inject(PelletApiService);
-  private destroyRef = inject(DestroyRef);
-  private router = inject(Router);
+export class DashboardComponent implements OnInit {
+  private readonly tracker = inject(VisitTrackerService);
   readonly i18n = inject(I18nService);
+  readonly store = inject(DashboardStore);
 
-  public KG_PER_BAG = KG_PER_BAG; // same as bagWeightKg in the Apps Script
-
-  constructor(private userService: UserService) {
-    this.userService
-      .getUserIp()
-      .pipe(
-        timeout(10_000),
-        switchMap((ipData) =>
-          this.userService
-            .getLocation(ipData.ip)
-            .pipe(map((loc) => ({ ip: ipData.ip, loc }))),
-        ),
-        catchError(() => of(null)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((result) => {
-        if (!result) return;
-        const { ip, loc } = result;
-        this.userService
-          .sendUserData({
-            ip,
-            os: this.userService.getOperatingSystem(),
-            browser: this.userService.getBrowserInfo(),
-            city: loc?.city,
-            country: loc?.country,
-            org: loc?.org,
-            page: 'dashboard',
-          })
-          .pipe(
-            catchError(() => of(null)),
-            takeUntilDestroyed(this.destroyRef),
-          )
-          .subscribe();
-      });
-  }
-
-  @ViewChild('consumptionChart', { static: true })
-  consumptionRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('tempVsConsumptionChart', { static: true })
-  tempVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('workVsConsumptionChart', { static: true })
-  workVsConsumptionRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('costPerDegreeChart', { static: true })
-  costPerDegreeRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('monthlyAverageChart', { static: true })
-  monthlyAvgRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('monthlyTotalChart', { static: true })
-  monthlyTotalRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('monthlyCostChart', { static: true })
-  monthlyCostRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('normalizedChart', { static: true })
-  normalizedRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('normalizedCompareChart')
-  normalizedCompareRef?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('tempScatterChart')
-  tempScatterRef?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('cumulativeChart')
-  cumulativeRef?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('rollingChart')
-  rollingRef?: ElementRef<HTMLCanvasElement>;
-
-  readonly palette = [
-    '#36c5d8',
-    '#f5a64a',
-    '#48c78e',
-    '#5598f5',
-    '#a78bfa',
-    '#f16f6f',
-    '#e5c454',
-    '#67b7a5',
-  ];
-  readonly tabs: { view: View; label: string }[] = [
+  readonly tabs: { view: DashboardView; label: string }[] = [
     { view: 'climate', label: 'tabClimate' },
     { view: 'season', label: 'tabSeason' },
     { view: 'compare', label: 'tabCompare' },
     { view: 'history', label: 'tabHistory' },
   ];
 
-  // ---- state ----
-  sheets = signal<SeasonListItem[]>([]);
-  selectedSeason = signal('');
-  seasonData = signal<SeasonData | null>(null);
-  overviewData = signal<OverviewData | null>(null);
-  view = signal<View>('climate');
-  /** Auto-hiding tab toolbar for phones in portrait and landscape. */
-  tabsVisible = signal(true);
-  private readonly toolbarAnchor = viewChild<ElementRef<HTMLElement>>(
-    'toolbarAnchor',
-  );
+  readonly view = signal<DashboardView>('climate');
+  readonly tabsVisible = signal(true);
+
+  private readonly toolbarAnchor =
+    viewChild<ElementRef<HTMLElement>>('toolbarAnchor');
+  readonly climate = viewChild(ClimateComponent);
+
   private lastScrollY = 0;
   private upScroll = 0;
   private downScroll = 0;
@@ -206,373 +70,106 @@ export class DashboardComponent implements OnInit, OnDestroy {
     '(orientation: portrait) and (max-width: 600px), ' +
       '(orientation: landscape) and (max-height: 600px) and (pointer: coarse)',
   );
-  seasonLoading = signal(false);
-  overviewLoading = signal(false);
-  normalizedLoading = signal(false);
-  seasonError = signal('');
-  overviewError = signal('');
-  normalizedError = signal('');
-  updatedAtTs = signal(0);
-  lastSuccessAt = signal(0);
-  normalizedSeasons = signal<{ name: string; records: SeasonRecord[] }[]>([]);
-  private now = signal(Date.now());
-  private clock?: ReturnType<typeof setInterval>;
-  private charts: ChartStore = {};
-  private seasonsRequested = false;
-  private normalizedRequested = false;
-  private seasonSub?: Subscription;
-  private overviewSub?: Subscription;
-  private normalizedSub?: Subscription;
-  baseTemp = signal(18); // heating balance point, °C
-  refTemp = signal(5); // "typical" outdoor temperature to normalize to, °C
-  readonly baseTempOptions = [15, 16, 18, 20]; // all must stay above every refTempOptions value
-  readonly refTempOptions = [0, 5, 10];
-  readonly rollingPeriods = [7, 14, 30];
-  rollingDays = signal(7);
 
-  // ---- derived ----
-  records = computed<SeasonRecord[]>(() => this.seasonData()?.records ?? []);
-  latest = computed(() => this.records().at(-1) ?? null);
-  kpis = computed<Partial<Kpis>>(() => this.seasonData()?.kpis ?? {});
-  currency = computed(() => this.seasonData()?.currency ?? '');
-  historyRows = computed(() => [...this.records()].reverse());
-  seasons = computed(() => this.overviewData()?.seasons ?? []);
-  seasonMessage = computed(
-    () =>
-      this.seasonError() ||
-      (this.seasonData() && !this.records().length ? this.t('noDated') : ''),
-  );
-  overviewMessage = computed(() => this.overviewError());
-  updatedAt = computed(() => {
-    const timestamp = this.updatedAtTs();
-    if (!timestamp) return '';
-    return `${this.t('updated')} ${new Date(timestamp).toLocaleTimeString(
-      this.locale(),
-      { hour: '2-digit', minute: '2-digit' },
-    )}`;
-  });
+  constructor() {
+    // Keep the store's recommendation in sync with the live climate sensor.
+    effect(() => {
+      const climate = this.climate();
+      this.store.setLiveOutdoor(climate?.currentOutdoor() ?? null);
+    });
+  }
 
-  connection = computed<'ok' | 'stale' | 'loading' | 'error'>(() => {
+  readonly connection = computed<'ok' | 'stale' | 'loading' | 'error'>(() => {
     const climate = this.climate();
-    if (this.seasonError() || this.overviewError() || climate?.error())
+    if (
+      this.store.seasonError() ||
+      this.store.overviewError() ||
+      climate?.error()
+    ) {
       return 'error';
-    if (this.seasonLoading() || this.overviewLoading() || climate?.loading())
+    }
+    if (
+      this.store.seasonLoading() ||
+      this.store.overviewLoading() ||
+      climate?.loading()
+    ) {
       return 'loading';
-    const last = Math.max(this.lastSuccessAt(), climate?.lastSuccessAt() ?? 0);
+    }
+    const last = Math.max(
+      this.store.lastSuccessAt(),
+      climate?.lastSuccessAt() ?? 0,
+    );
     if (!last) return 'loading';
-    return this.now() - last > 10 * 60_000 ? 'stale' : 'ok';
+    return this.store.now() - last > 10 * 60_000 ? 'stale' : 'ok';
   });
 
-  connectionLabel = computed(
+  readonly connectionLabel = computed(
     () =>
       ({
-        ok: this.t('connected'),
-        loading: this.t('connecting'),
-        stale: this.t('staleData'),
-        error: this.t('disconnected'),
+        ok: this.store.t('connected'),
+        loading: this.store.t('connecting'),
+        stale: this.store.t('staleData'),
+        error: this.store.t('disconnected'),
       })[this.connection()],
   );
 
-  currentStockBags = computed(() => this.stockBagsOf(this.kpis()));
-  stockPeak = computed(() => {
-    const values = this.records()
-      .map((record) => record.stockBags)
-      .filter(
-        (value): value is number =>
-          typeof value === 'number' && Number.isFinite(value),
-      );
-    return values.length ? Math.max(...values) : null;
-  });
-  stockLevel = computed(() => {
-    const stock = this.currentStockBags();
-    const peak = this.stockPeak();
-    if (stock === null || peak === null || peak <= 0) return null;
-    return Math.min(100, Math.max(0, (stock / peak) * 100));
-  });
-
-  /** One point per day that has both an outdoor temperature and a consumption value. */
-  tempPoints = computed(() => computeTempPoints(this.records()));
-
-  /** Least-squares fit of consumption against outdoor temperature. */
-  tempFit = computed(() => computeTempFit(this.records()));
-
-  /**
-   * Cumulative heating degree-days against cumulative kg for the season.
-   * Each record is one day, so a day contributes max(0, base − outdoor).
-   */
-  cumulative = computed(() => computeCumulative(this.records(), this.baseTemp()));
-
-  cumulativeSlope = computed(() => computeCumulativeSlope(this.cumulative()));
-
-  /**
-   * Rolling kg per degree-day: for each day, divide the kg consumed in the
-   * trailing N calendar days by the degree-days accumulated in the same window.
-   * Days missing consumption or outdoor temperature do not contribute.
-   */
-  rolling = computed(() =>
-    computeRolling(this.records(), this.baseTemp(), this.rollingDays()),
-  );
-
-  rollingValue = computed(() => this.rolling().at(-1)?.y ?? null);
-
-  /** Live outdoor temperature, falling back to the newest season row. */
-  currentOutdoorTemp = computed<number | null>(() => {
-    const live = this.climate()?.currentOutdoor() ?? null;
-    if (live != null && Number.isFinite(live)) return live;
-    const latest = this.latest();
-    return latest ? this.outdoorOf(latest) : null;
-  });
-
-  /** Burner settings grouped by outdoor-temperature bucket, ranked by weather-normalized efficiency. */
-  settingsEfficiency = computed(() =>
-    computeSettingsEfficiency(this.records(), this.baseTemp()),
-  );
-
-  /** Best setting for the current outdoor temperature, with a fallback to the nearest bucket. */
-  recommendedSetting = computed(() =>
-    computeRecommendedSetting(
-      this.records(),
-      this.currentOutdoorTemp(),
-      this.baseTemp(),
-    ),
-  );
-
-  /** Early-vs-late season efficiency change at the selected base temperature. */
-  efficiencyDegradation = computed(() =>
-    computeEfficiencyDegradation(this.records(), this.baseTemp()),
-  );
-
-  /** Refill = a dated row with bags > 0. Next refill = latest refill + average of the last 3 gaps. */
-  refill = computed(() => computeRefill(this.records()));
-
-  private locale() {
-    return this.i18n.lang() === 'bg' ? 'bg-BG' : 'en-GB';
-  }
-  private fmtDay(ts: number) {
-    return new Date(ts).toLocaleDateString(this.locale(), {
-      day: 'numeric',
-      month: 'short',
-    });
-  }
-  private fmtTime(ts: number) {
-    return new Date(ts).toLocaleTimeString(this.locale(), {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-  private fmtSpan(ms: number) {
-    const h = Math.round(Math.abs(ms) / 3_600_000);
-    const d = Math.floor(h / 24);
-    return d
-      ? `${d} ${this.t('unitDay')} ${h % 24} ${this.t('unitHour')}`
-      : `${h} ${this.t('unitHour')}`;
-  }
-  private fmtHours(ms: number) {
-    const h = Math.round(Math.abs(ms) / 3_600_000);
-    return `${h} ${this.t('unitHour')}`;
-  }
-
-  kpiItems = computed(() => {
-    this.now();
-    const k = this.kpis();
-    const t = (x: string) => this.t(x);
-    const cur = k.currency || '—';
-    const perDay = `${cur}/${t('perDay')}`;
-    const rf = this.refill();
-    const untilFoot = (() => {
-      if (!rf) return t('noRefill');
-      if (rf.nextTs === null || rf.avgGapH === null)
-        return t('notEnoughRefills');
-
-      const remainingMs = rf.nextTs - Date.now();
-
-      const refillMessage =
-        remainingMs >= 0 ? t('refillIn') : t('refillOverdue');
-
-      const timeUntilRefill = refillMessage.replace(
-        '{n}',
-        this.fmtSpan(remainingMs),
-      );
-
-      const averageGap = t('refillAvgGap').replace(
-        '{n}',
-        String(Math.round(rf.avgGapH)),
-      );
-
-      return `${timeUntilRefill} · ${averageGap}`;
-    })();
-    const lastRefill = Date.now() - (rf?.latest.timestamp ?? 0);
-    return [
-      {
-        label: t('latestRefill'),
-        value: rf ? this.fmtDay(rf.latest.timestamp) : '—',
-        foot: rf
-          ? `${this.fmtTime(rf.latest.timestamp)} · ${this.fmt(rf.latest.bags, 1, ` ${t('bags')}`)} · ${this.fmtHours(lastRefill)}`
-          : t('noRefill'),
-        accent: 'accent-purple',
-        icon: '↻',
-      },
-      {
-        label: t('refillUntil'),
-        value: rf?.nextTs
-          ? `${this.fmtDay(rf.nextTs)} ${this.fmtTime(rf.nextTs)}`
-          : '—',
-        foot: untilFoot,
-        accent: 'accent-red',
-        icon: '◷',
-      },
-      {
-        label: t('recordedPellets'),
-        value: this.fmt(k.totalBags, 0, ` ${t('bags')}`),
-        foot: this.fmt(k.totalKg, 0, ' kg'),
-        accent: 'accent-orange',
-        icon: '▤',
-      },
-      {
-        label: t('averageConsumption'),
-        value: this.fmt(k.averageBagsPerDay, 1, ` ${t('bagsPerDay')}`),
-        foot: `${t('latest')}: ${
-          k.latestKgPerDay == null
-            ? '—'
-            : this.fmt(
-                k.latestKgPerDay / this.KG_PER_BAG,
-                1,
-                ` ${t('bagsPerDay')}`,
-              )
-        }`,
-        accent: 'accent-cyan',
-        icon: '↗',
-      },
-      {
-        label: t('dailyHeatingCost'),
-        value: this.fmt(k.averageCostPerDay, 2, ` ${perDay}`),
-        foot: `${t('latest')}: ${this.fmt(k.latestCostPerDay, 2, ` ${perDay}`)}`,
-        accent: 'accent-blue',
-        icon: '€',
-      },
-      {
-        label: t('pelletStock'),
-        value:
-          k.stockBags == null ? '—' : this.fmt(k.stockBags, 0, ` ${t('bags')}`),
-        foot:
-          k.stockKg == null ? t('noStock') : `${this.fmt(k.stockKg, 0, ' kg')}`,
-        accent: 'accent-green',
-        icon: '◫',
-      },
-    ];
-  });
-
-  settings = computed(() => {
-    const l = this.latest();
-    const t = (x: string) => this.t(x);
-    const show = (v: unknown, unit: string) =>
-      v === null || v === undefined || v === '' ? '—' : `${v}${unit}`;
-    return [
-      { label: t('feed'), value: show(l?.feed, 's') },
-      { label: t('pause'), value: show(l?.pause, 's') },
-      { label: t('fan'), value: show(l?.fan, '%') },
-      { label: t('targetTemp'), value: show(l?.targetTemp, '°C') },
-      { label: t('correction'), value: show(l?.correction, '') },
-      { label: t('cleaner'), value: show(l?.cleaner, '') },
-    ];
-  });
-
-  /** Прогнозна дата на свършване: днес + автономност за последните 7 дни */
-  runOutDate = computed(() => {
-    this.now();
-    return this.runOutDateFromDays(this.autonomyLast7());
-  });
-
-  /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */
-  autonomyLastRecorded = computed<number | null>(() => {
-    const k = this.kpis();
-    const latest = this.latest();
-    const rate =
-      (latest ? this.bagsOf(latest) : null) ??
-      (k.latestKgPerDay != null ? k.latestKgPerDay / this.KG_PER_BAG : null);
-    return this.autonomyFrom(this.stockBagsOf(k), rate);
-  });
-
-  autonomySeasonAverage = computed<number | null>(() => {
-    const k = this.kpis();
-    const rate =
-      k.averageBagsPerDay ??
-      (k.averageKgPerDay != null ? k.averageKgPerDay / this.KG_PER_BAG : null);
-    return this.autonomyFrom(this.stockBagsOf(k), rate);
-  });
-
-  /** Autonomy (days left) from stock ÷ consumption rate over the last 7 days. */
-  autonomyLast7 = computed<number | null>(() => {
-    const k = this.kpis();
-    return this.autonomyFrom(
-      this.stockBagsOf(k),
-      this.averageLast7Consumption(),
-    );
-  });
-
-  /** Consumption (bags/day) from the latest recorded day. */
-  latestConsumptionBagsPerDay = computed<number | null>(() =>
-    computeLatestConsumption(this.records(), this.kpis(), this.KG_PER_BAG),
-  );
-
-  /** Average consumption (bags/day) over the last 7 days of records. */
-  averageLast7Consumption = computed<number | null>(() =>
-    computeAverageRecentConsumption(this.records(), 7),
-  );
-
-  runOutDateLastRecorded = computed(() => {
-    this.now();
-    return this.runOutDateFromDays(this.autonomyLastRecorded());
-  });
-  runOutDateSeasonAverage = computed(() => {
-    this.now();
-    return this.runOutDateFromDays(this.autonomySeasonAverage());
-  });
-
-  private stockBagsOf(k: Partial<Kpis>): number | null {
-    return computeStockBags(k, this.KG_PER_BAG);
-  }
-
-  private autonomyFrom(stockBags: Num, ratePerDay: Num): number | null {
-    return computeAutonomyFrom(stockBags, ratePerDay);
-  }
-
-  private runOutDateFromDays(days: Num): string {
-    if (days == null || !Number.isFinite(Number(days))) return '—';
-    return new Date(Date.now() + Number(days) * 86_400_000).toLocaleDateString(
-      this.locale(),
-      { day: 'numeric', month: 'short', year: 'numeric' },
-    );
-  }
-
-  climate = viewChild(ClimateComponent);
-
-  refreshing = computed(() => {
+  readonly refreshing = computed(() => {
     if (this.view() === 'climate') return !!this.climate()?.refreshing();
-    if (this.view() === 'compare')
-      return this.overviewLoading() || this.normalizedLoading();
-    return this.seasonLoading();
+    if (this.view() === 'compare') {
+      return this.store.overviewLoading() || this.store.normalizedLoading();
+    }
+    return this.store.seasonLoading();
   });
 
-  /** Reloads the data of the tab that is currently open. */
-  refresh() {
-    // A manual refresh must bypass the per-sheet cache.
-    this.api.clearSeasonCache();
-    switch (this.view()) {
-      case 'climate':
-        this.climate()?.refresh();
-        break;
-      case 'compare':
-        this.normalizedRequested = false;
-        this.loadOverview();
-        break;
-      default:
-        if (this.selectedSeason()) this.loadSeason(this.selectedSeason());
-        else this.loadSeasons();
+  t = (key: string) => this.store.t(key);
+
+  ngOnInit(): void {
+    document.title = this.t('appTitle');
+    this.lastScrollY = window.scrollY;
+    this.tracker.track('dashboard');
+  }
+
+  refresh(): void {
+    if (this.view() === 'climate') {
+      this.climate()?.refresh();
+      return;
+    }
+    this.store.refresh(this.view() as Exclude<DashboardView, 'climate'>);
+  }
+
+  switchView(view: DashboardView): void {
+    this.view.set(view);
+    if (view === 'climate') {
+      afterNextRender(() => this.climate()?.redraw());
     }
   }
 
-  // ---- lifecycle ----
+  onSeasonChange(event: Event): void {
+    this.store.onSeasonChange(event);
+  }
+
+  onLangChange(event: Event): void {
+    this.i18n.set((event.target as HTMLSelectElement).value as Lang);
+  }
+
+  onTabKeydown(event: KeyboardEvent, index: number): void {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
+    if (event.key === 'ArrowLeft') {
+      next = (index - 1 + this.tabs.length) % this.tabs.length;
+    }
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = this.tabs.length - 1;
+    this.switchView(this.tabs[next].view);
+    const buttons = (
+      event.currentTarget as HTMLElement
+    ).parentElement?.querySelectorAll<HTMLButtonElement>('.tab');
+    buttons?.[next]?.focus();
+  }
+
   @HostListener('window:scroll')
   onWindowScroll(): void {
     if (!this.autoHideToolbar.matches) return;
@@ -598,8 +195,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
         return;
       }
 
-      // Scrolling down: leave the bar pinned for a bit of travel so it does not
-      // vanish on the first nudge once it reaches the top.
       this.downScroll += delta;
       if (this.downScroll >= HIDE_TABS_AFTER_DOWN_SCROLL) {
         this.downScroll = 0;
@@ -608,7 +203,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Scrolling up: wait for a bit of travel so a tiny nudge does not bring the bar back.
     this.downScroll = 0;
     this.upScroll -= delta;
     if (!this.tabsVisible() && this.upScroll >= SHOW_TABS_AFTER_UP_SCROLL) {
@@ -632,11 +226,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   onWindowResize(): void {
-    // Layout above the bar can change (rotation, browser chrome, narrow wrap).
     this.toolbarTopMeasured = false;
     this.upScroll = 0;
     this.downScroll = 0;
-    if (!this.autoHideToolbar.matches && !this.tabsVisible()) this.tabsVisible.set(true);
+    if (!this.autoHideToolbar.matches && !this.tabsVisible()) {
+      this.tabsVisible.set(true);
+    }
   }
 
   showTabs(): void {
@@ -647,1212 +242,5 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   scrollToTop(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  openCv(): void {
-    this.router.navigate(['/cv-blue']);
-  }
-
-  ngOnInit(): void {
-    document.title = this.t('appTitle');
-    this.lastScrollY = window.scrollY;
-    this.clock = setInterval(() => this.now.set(Date.now()), 30_000);
-    // The climate tab (default) loads itself; heating data loads the first time its tabs are opened.
-  }
-
-  private loadSeasons(): void {
-    this.seasonsRequested = true;
-    this.seasonLoading.set(true);
-    this.sheets.set(this.getSheets());
-
-    const seasons = this.sheets();
-
-    if (!seasons.length) {
-      this.seasonsRequested = false;
-      return this.fail(this.t('noSeasonTabs'), 'season');
-    }
-
-    this.loadSeason(seasons[0].name);
-  }
-
-  ngOnDestroy(): void {
-    if (this.clock) clearInterval(this.clock);
-    this.seasonSub?.unsubscribe();
-    this.overviewSub?.unsubscribe();
-    this.normalizedSub?.unsubscribe();
-    this.destroyCharts();
-  }
-
-  // ---- helpers used by the template ----
-  t = (key: string) => this.i18n.t(key);
-  num = (v: Num, digits = 1) =>
-    v === null || v === undefined || !Number.isFinite(Number(v))
-      ? '—'
-      : Number(v).toFixed(digits);
-  fmt = (v: Num, digits = 1, suffix = '') =>
-    v === null || v === undefined ? '—' : `${this.num(v, digits)}${suffix}`;
-  burner = (r: SeasonRecord) =>
-    [r.feed, r.pause, r.fan].filter(Boolean).join(' / ') || '—';
-  private bagsOf = (r: SeasonRecord) => bagsFromRecord(r);
-  /** Work per day: (avg floor-1 + floor-2)/2 − outdoor web avg; null when any input is missing. */
-  private workOf = (r: SeasonRecord): number | null => workFromRecord(r);
-  /** Outdoor temperature of the row: own ESP sensor first, web value as fallback (older seasons). */
-  private outdoorOf = (r: SeasonRecord): number | null => outdoorFromRecord(r);
-
-  confidenceLabel = (confidence: Confidence) =>
-    this.t(
-      `confidence${confidence.charAt(0).toUpperCase()}${confidence.slice(1)}`,
-    );
-
-  trendLabel = (status: TrendStatus) =>
-    this.t(`efficiency${status.charAt(0).toUpperCase()}${status.slice(1)}`);
-
-  /** Formats a signed value with an explicit + for positive numbers. */
-  signed = (v: Num, digits = 1, suffix = '') =>
-    v === null || v === undefined || !Number.isFinite(Number(v))
-      ? '—'
-      : `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(digits)}${suffix}`;
-
-  /** Weather-normalized consumption of one row, or null when it can't be computed reliably. */
-  private normalise(r: SeasonRecord, base: number, ref: number) {
-    return normaliseRecord(r, base, ref);
-  }
-
-  // ---- actions ----
-  rollingWindow(days: number) {
-    return this.t('rollingWindow').replace('{n}', String(days));
-  }
-
-  onSeasonChange(e: Event) {
-    this.loadSeason((e.target as HTMLSelectElement).value);
-  }
-  setBaseTemp(temp: number) {
-    this.baseTemp.set(temp);
-    this.renderNormalizedChart();
-    this.renderCumulativeChart();
-    this.renderRollingChart();
-    if (this.view() === 'compare') this.renderNormalizedComparisonChart();
-  }
-
-  setRollingDays(days: number) {
-    this.rollingDays.set(days);
-    // The canvas may not exist yet when switching from an empty period.
-    setTimeout(() => this.renderRollingChart());
-  }
-
-  setRefTemp(temp: number) {
-    this.refTemp.set(temp);
-    this.renderNormalizedChart();
-    if (this.view() === 'compare') this.renderNormalizedComparisonChart();
-  }
-
-  onLangChange(e: Event) {
-    this.i18n.set((e.target as HTMLSelectElement).value as Lang);
-    if (this.view() === 'season' && this.seasonData())
-      this.renderSeasonCharts();
-    if (this.view() === 'compare' && this.overviewData()) {
-      this.renderComparisonCharts();
-      this.renderNormalizedComparisonChart();
-    }
-  }
-
-  onTabKeydown(event: KeyboardEvent, index: number) {
-    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
-    if (!keys.includes(event.key)) return;
-    event.preventDefault();
-    let next = index;
-    if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
-    if (event.key === 'ArrowLeft')
-      next = (index - 1 + this.tabs.length) % this.tabs.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = this.tabs.length - 1;
-    this.switchView(this.tabs[next].view);
-    const buttons = (
-      event.currentTarget as HTMLElement
-    ).parentElement?.querySelectorAll<HTMLButtonElement>('.tab');
-    buttons?.[next]?.focus();
-  }
-
-  switchView(view: View) {
-    this.view.set(view);
-    if ((view === 'season' || view === 'history') && !this.seasonsRequested)
-      this.loadSeasons();
-    // The canvas must be visible before Chart.js measures it, so wait for the class change.
-    if (view === 'season' && this.seasonData())
-      setTimeout(() => this.renderSeasonCharts());
-    if (view === 'climate') setTimeout(() => this.climate()?.redraw());
-    if (view === 'compare') {
-      if (this.overviewData()) {
-        setTimeout(() => {
-          this.renderComparisonCharts();
-          this.renderNormalizedComparisonChart();
-        });
-        this.loadNormalizedComparison();
-      } else {
-        this.loadOverview();
-      }
-    }
-  }
-
-  private loadSeason(name: string) {
-    this.selectedSeason.set(name);
-    this.seasonLoading.set(true);
-    this.seasonError.set('');
-    this.seasonSub?.unsubscribe();
-    this.seasonSub = this.api
-      .season(name)
-      .pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.seasonLoading.set(false);
-          if (!data || data.error)
-            return this.fail(data?.error || this.t('serverNoData'), 'season');
-          this.seasonData.set({
-            ...data,
-            records: [...(data.records ?? [])].sort(
-              (a, b) => a.timestamp - b.timestamp,
-            ),
-          });
-          this.updatedAtTs.set(Date.now());
-          this.lastSuccessAt.set(Date.now());
-          if (this.view() === 'season')
-            setTimeout(() => this.renderSeasonCharts());
-        },
-        error: (e) => this.fail(e, 'season'),
-      });
-  }
-
-  private loadOverview() {
-    this.overviewLoading.set(true);
-    this.overviewError.set('');
-    this.overviewSub?.unsubscribe();
-    this.overviewSub = this.api
-      .overview()
-      .pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.overviewLoading.set(false);
-          if (!data || data.error)
-            return this.fail(
-              data?.error || this.t('comparisonError'),
-              'overview',
-            );
-          this.overviewData.set(data);
-          this.updatedAtTs.set(Date.now());
-          this.lastSuccessAt.set(Date.now());
-          if (this.view() === 'compare') {
-            setTimeout(() => {
-              this.renderComparisonCharts();
-              this.renderNormalizedComparisonChart();
-            });
-            this.loadNormalizedComparison();
-          }
-        },
-        error: (e) => this.fail(e, 'overview'),
-      });
-  }
-
-  private fail(e: unknown, target: 'season' | 'overview' | 'normalized') {
-    const message = this.describeError(e);
-    if (target === 'season') {
-      this.seasonLoading.set(false);
-      this.seasonError.set(message);
-    } else if (target === 'overview') {
-      this.overviewLoading.set(false);
-      this.overviewError.set(message);
-    } else {
-      this.normalizedLoading.set(false);
-      this.normalizedError.set(message);
-    }
-  }
-
-  private describeError(e: unknown): string {
-    if (typeof e === 'string' && e.trim()) return e;
-    const error = e as { name?: string; status?: number } | null;
-    if (error?.name === 'TimeoutError') return this.t('timeoutError');
-    if (error?.status === 0) return this.t('networkError');
-    if (typeof error?.status === 'number' && error.status >= 500)
-      return this.t('serverError');
-    return this.t('genericError');
-  }
-
-  // ---- charts ----
-  private css = (name: string) =>
-    getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-  private destroyCharts() {
-    destroyAllCharts(this.charts);
-  }
-
-  private upsert(key: string, ref: ElementRef<HTMLCanvasElement>, config: any) {
-    upsertChart(this.charts, key, ref.nativeElement, config);
-  }
-
-  private chartBase(): any {
-    return {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: {
-            color: this.css('--muted'),
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 7,
-            boxHeight: 7,
-            padding: 16,
-            font: { size: 10 },
-          },
-        },
-        tooltip: {
-          backgroundColor: '#08121c',
-          borderColor: this.css('--border'),
-          borderWidth: 1,
-          titleColor: '#fff',
-          bodyColor: '#dce6ef',
-          padding: 11,
-          displayColors: true,
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: {
-            color: this.css('--muted'),
-            maxRotation: 0,
-            autoSkip: true,
-            maxTicksLimit: 8,
-            font: { size: 9 },
-          },
-          border: { color: this.css('--border') },
-          offset: true,
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: '#26374788' },
-          ticks: { color: this.css('--muted'), font: { size: 9 } },
-          border: { display: false },
-        },
-      },
-    };
-  }
-
-  private line(
-    label: string,
-    data: Num[],
-    color: string,
-    fill = false,
-    yAxisID = 'y',
-  ): any {
-    return {
-      label,
-      data,
-      borderColor: color,
-      backgroundColor: fill ? `${color}20` : color,
-      borderWidth: 1,
-      pointRadius: 2,
-      pointHoverRadius: 5,
-      tension: 0.32,
-      fill,
-      yAxisID,
-      spanGaps: true,
-    };
-  }
-
-  private renderSeasonCharts() {
-    const records = this.records();
-    const t = (x: string) => this.t(x);
-    const labels = records.map((r) => r.dateLabel);
-    const base = this.chartBase();
-    const css = this.css;
-
-    if (!records.length) {
-      this.destroyCharts();
-      return;
-    }
-
-    const isNum = (value: Num): value is number =>
-      value != null && Number.isFinite(value);
-
-    // consumption (bags/day on the left axis; cost/day is shown in the tooltip)
-    const bags = records.map(this.bagsOf);
-    const cur = this.currency();
-    const maxBags = Math.max(0.5, ...bags.filter(isNum));
-    const step = [0.5, 1, 2, 5, 10, 20].find((s) => maxBags / s <= 6) ?? 50;
-    const axisMax = Math.ceil(maxBags / step) * step;
-    const axisTitle = (text: string) => ({
-      display: true,
-      text,
-      color: css('--muted'),
-      font: { size: 9 },
-    });
-    const moving = movingAverage(bags, 7);
-
-    this.upsert('consumption', this.consumptionRef, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          this.line(t('bagsPerDay'), bags, css('--orange'), true),
-          {
-            ...this.line(t('movingAverage7'), moving, css('--green')),
-            borderDash: [6, 4],
-            borderWidth: 2,
-            pointRadius: 0,
-          },
-        ],
-      },
-      options: {
-        ...base,
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              label: (c: any) =>
-                c.parsed.y == null
-                  ? ''
-                  : `${this.fmt(c.parsed.y, 2)} ${t('bagsPerDay')} · ${this.fmt(records[c.dataIndex].costPerDay, 2)} ${cur}/${t('perDay')}`,
-            },
-          },
-        },
-        scales: {
-          ...base.scales,
-          y: {
-            ...base.scales.y,
-            min: 0,
-            max: axisMax,
-            ticks: { ...base.scales.y.ticks, stepSize: step },
-            title: axisTitle(t('bagsPerDay')),
-          },
-        },
-      },
-    });
-
-    // Temperature and bags use separate, data-driven axes.
-    const tempValues = records
-      .flatMap((r) => [r.espMin, r.espMax])
-      .filter(isNum);
-    const tempMin = tempValues.length
-      ? Math.floor(Math.min(...tempValues) - 2)
-      : -10;
-    const tempMax = tempValues.length
-      ? Math.ceil(Math.max(...tempValues) + 2)
-      : 30;
-    const bagValues = records.map(this.bagsOf).filter(isNum);
-    const bagMax = bagValues.length ? Math.max(...bagValues) : 4;
-
-    this.upsert('tempVsConsumption', this.tempVsConsumptionRef, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          this.line(
-            t('avgPeakTemp'),
-            records.map((r) => r.espAvg ?? r.webAvg ?? null),
-            css('--purple'),
-          ),
-          this.line(
-            t('bagsPerDay'),
-            records.map((r) => this.bagsOf(r)),
-            css('--orange'),
-            true,
-            'y1',
-          ),
-        ],
-      },
-      options: {
-        ...base,
-        scales: {
-          ...base.scales,
-          y: {
-            ...base.scales.y,
-            min: tempMin,
-            max: tempMax,
-            title: axisTitle(t('temperature')),
-          },
-          y1: {
-            ...base.scales.y,
-            position: 'right',
-            min: 0,
-            suggestedMax: Math.max(1, Math.ceil(bagMax)),
-            grid: { drawOnChartArea: false },
-            title: axisTitle(t('bagsPerDay')),
-          },
-        },
-      },
-    });
-
-    // consumption vs work: (avg floor-1 + floor-2) / 2 − outdoor web avg vs daily cost in EUR
-    // floor temps come from per-day f1Max/f2Max; outside = webAvg; days missing any input are skipped
-    const work = records.map((r) => this.workOf(r));
-    const eurCostPerDay = records.map((r) => {
-      const cost = r.costPerDay;
-      if (cost == null) return null;
-      return cur === 'BGN' ? cost / BGN_PER_EUR : cost;
-    });
-    this.upsert('workVsConsumption', this.workVsConsumptionRef, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          this.line(t('work'), work, css('--cyan')),
-          this.line(
-            `EUR/${t('perDay')}`,
-            eurCostPerDay,
-            css('--orange'),
-            true,
-            'y1',
-          ),
-        ],
-      },
-      options: {
-        ...base,
-        scales: {
-          ...base.scales,
-          y: {
-            ...base.scales.y,
-            beginAtZero: false,
-            title: axisTitle(t('work')),
-          },
-          y1: {
-            ...base.scales.y,
-            position: 'right',
-            min: 0,
-            grid: { drawOnChartArea: false },
-            title: axisTitle(`EUR/${t('perDay')}`),
-          },
-        },
-      },
-    });
-
-    // kg per degree of heating: daily consumption ÷ work (indoor − outdoor °C)
-    const kgPerDegree = records.map((record, index) =>
-      computeKgPerDegree(record, work[index]),
-    );
-    this.upsert('costPerDegree', this.costPerDegreeRef, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          this.line(t('perDegree'), kgPerDegree, css('--green'), true),
-        ],
-      },
-      options: {
-        ...base,
-        plugins: {
-          ...base.plugins,
-          legend: { display: false },
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              label: (c: any) =>
-                c.parsed.y == null
-                  ? ''
-                  : `${this.fmt(c.parsed.y, 2)} ${t('perDegree')} · ${this.fmt(records[c.dataIndex].kgPerDay, 1)} kg ÷ ${this.fmt(work[c.dataIndex], 1)} °C`,
-            },
-          },
-        },
-        scales: {
-          ...base.scales,
-          y: {
-            ...base.scales.y,
-            min: 0,
-            title: axisTitle(t('perDegree')),
-          },
-        },
-      },
-    });
-    this.renderNormalizedChart();
-    this.renderTempScatterChart();
-    this.renderCumulativeChart();
-    this.renderRollingChart();
-  }
-
-  private renderNormalizedChart() {
-    const records = this.records();
-    if (!records.length) {
-      destroyChart(this.charts, 'normalized');
-      return;
-    }
-
-    const t = (x: string) => this.t(x);
-    const css = this.css;
-    const base = this.chartBase();
-    const b = this.baseTemp();
-    const ref = this.refTemp();
-    const labels = records.map((r) => r.dateLabel);
-
-    const rows = records.map((r) => this.normalise(r, b, ref));
-    const normalized = rows.map((n) => n?.normalized ?? null);
-    const raw = records.map((r) => r.kgPerDay);
-
-    // Season average, weighted by degree-days (long intervals count more than short ones).
-    const seasonAvg = computeSeasonNormalizedAverage(records, b, ref);
-
-    const short = records.map((r) => (r.hours ?? 0) < SHORT_INTERVAL_HOURS);
-    const axisTitle = (text: string) => ({
-      display: true,
-      text,
-      color: css('--muted'),
-      font: { size: 9 },
-    });
-
-    const normalizedDataset = {
-      ...this.line(
-        `${t('normalized')} @ ${ref}°C`,
-        normalized,
-        css('--cyan'),
-        true,
-      ),
-      borderWidth: 2,
-      pointRadius: 3,
-      // short intervals (< 24 h) are noisy → diamond markers
-      pointStyle: short.map((s) => (s ? 'rectRot' : 'circle')),
-    };
-    const rawDataset = {
-      ...this.line(t('rawKgDay'), raw, css('--orange')),
-      borderDash: [5, 4],
-      pointRadius: 0,
-    };
-    const avgDataset = {
-      ...this.line(
-        t('seasonAverage'),
-        records.map(() => seasonAvg),
-        css('--green'),
-      ),
-      borderDash: [2, 4],
-      pointRadius: 0,
-    };
-    const movingDataset = {
-      ...this.line(
-        t('movingAverage7'),
-        movingAverage(normalized, 7),
-        css('--purple'),
-      ),
-      borderDash: [6, 4],
-      pointRadius: 0,
-      fill: false,
-    };
-
-    this.upsert('normalized', this.normalizedRef, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [normalizedDataset, rawDataset, avgDataset, movingDataset],
-      },
-      options: {
-        ...base,
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              label: (c: any) => {
-                if (c.parsed.y == null) return '';
-                const n = rows[c.dataIndex];
-                if (c.datasetIndex === 0 && n) {
-                  return `${c.dataset.label}: ${this.fmt(c.parsed.y, 1)} kg/${t('perDay')} · ${this.fmt(n.kgPerDegreeDay, 2)} kg/°C·${t('perDay')} · ${this.fmt(n.temp, 1)} °C`;
-                }
-                return `${c.dataset.label}: ${this.fmt(c.parsed.y, 1)} kg/${t('perDay')}`;
-              },
-              afterBody: (items: any[]) => {
-                const r = records[items[0].dataIndex];
-                const lines = [
-                  `${t('thBurner')}: ${this.burner(r)} · ${t('targetTemp')} ${r.targetTemp ?? '—'}°C · ${t('correction')} ${r.correction ?? '—'}`,
-                ];
-                if (short[items[0].dataIndex]) lines.push(t('shortInterval'));
-                return lines;
-              },
-            },
-          },
-        },
-        scales: {
-          ...base.scales,
-          y: {
-            ...base.scales.y,
-            min: 0,
-            title: axisTitle(`kg/${t('perDay')}`),
-          },
-        },
-      },
-    });
-  }
-
-  private renderTempScatterChart() {
-    const points = this.tempPoints();
-    const ref = this.tempScatterRef;
-    if (!points.length || !ref) {
-      destroyChart(this.charts, 'tempScatter');
-      return;
-    }
-
-    const t = (x: string) => this.t(x);
-    const css = this.css;
-    const base = this.chartBase();
-    const fit = this.tempFit();
-    const axisTitle = (text: string) => ({
-      display: true,
-      text,
-      color: css('--muted'),
-      font: { size: 9 },
-    });
-
-    const datasets: any[] = [
-      {
-        label: t('bagsPerDay'),
-        data: points.map((point) => ({ x: point.x, y: point.y })),
-        backgroundColor: `${css('--orange')}cc`,
-        borderColor: css('--orange'),
-        pointRadius: 4,
-        pointHoverRadius: 6,
-      },
-    ];
-
-    if (fit) {
-      const xs = points.map((point) => point.x);
-      const minX = Math.min(...xs);
-      const maxX = Math.max(...xs);
-      datasets.push({
-        type: 'line',
-        label: t('trendLine'),
-        data: [
-          { x: minX, y: fit.slope * minX + fit.intercept },
-          { x: maxX, y: fit.slope * maxX + fit.intercept },
-        ],
-        borderColor: css('--cyan'),
-        backgroundColor: css('--cyan'),
-        borderWidth: 2,
-        borderDash: [6, 4],
-        pointRadius: 0,
-        pointHoverRadius: 0,
-        fill: false,
-      });
-    }
-
-    this.upsert('tempScatter', ref, {
-      type: 'scatter',
-      data: { datasets },
-      options: {
-        ...base,
-        interaction: { mode: 'nearest', intersect: true },
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              title: (items: any[]) => {
-                const item = items[0];
-                if (!item) return '';
-                if (item.datasetIndex !== 0) return t('trendLine');
-                return points[item.dataIndex]?.record.dateLabel ?? '';
-              },
-              label: (context: any) =>
-                context.datasetIndex === 0
-                  ? `${this.fmt(context.parsed.y, 2)} ${t('bagsPerDay')} @ ${this.fmt(context.parsed.x, 1)} °C`
-                  : `${t('trendLine')}: ${this.fmt(context.parsed.x, 1)} °C → ${this.fmt(context.parsed.y, 2)} ${t('bagsPerDay')}`,
-              afterLabel: (context: any) => {
-                if (context.datasetIndex !== 0) return '';
-                const record = points[context.dataIndex]?.record;
-                return record
-                  ? `${this.fmt(record.kgPerDay, 1)} kg/${t('perDay')}`
-                  : '';
-              },
-            },
-          },
-        },
-        scales: {
-          x: {
-            type: 'linear',
-            title: axisTitle(t('outsideTemperature')),
-            grid: { display: false },
-            ticks: {
-              color: css('--muted'),
-              font: { size: 9 },
-              callback: (value: any) => `${value}°`,
-            },
-            border: { color: css('--border') },
-          },
-          y: {
-            ...base.scales.y,
-            min: 0,
-            title: axisTitle(t('bagsPerDay')),
-            ticks: { ...base.scales.y.ticks },
-          },
-        },
-      },
-    });
-  }
-
-  private renderCumulativeChart() {
-    const points = this.cumulative();
-    const ref = this.cumulativeRef;
-    if (!points.length || !ref) {
-      destroyChart(this.charts, 'cumulative');
-      return;
-    }
-
-    const t = (x: string) => this.t(x);
-    const css = this.css;
-    const base = this.chartBase();
-    const axisTitle = (text: string) => ({
-      display: true,
-      text,
-      color: css('--muted'),
-      font: { size: 9 },
-    });
-
-    this.upsert('cumulative', ref, {
-      type: 'line',
-      data: {
-        datasets: [
-          {
-            label: t('cumulativeKg'),
-            data: points.map((point) => ({ x: point.x, y: point.y })),
-            borderColor: css('--green'),
-            backgroundColor: `${css('--green')}20`,
-            borderWidth: 2,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.15,
-            fill: true,
-          },
-        ],
-      },
-      options: {
-        ...base,
-        interaction: { mode: 'nearest', intersect: false },
-        plugins: {
-          ...base.plugins,
-          legend: { display: false },
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              title: (items: any[]) => {
-                const item = items[0];
-                return item
-                  ? (points[item.dataIndex]?.record.dateLabel ?? '')
-                  : '';
-              },
-              label: (context: any) =>
-                context.parsed.y == null
-                  ? ''
-                  : `${t('cumulativeKg')}: ${this.fmt(context.parsed.y, 0)} kg`,
-              afterLabel: (context: any) => {
-                const point = points[context.dataIndex];
-                if (!point) return '';
-                return `${this.fmt(point.x, 1)} ${t('degreeDays')} · ${this.fmt(point.kg, 1)} kg/${t('perDay')}`;
-              },
-            },
-          },
-        },
-        scales: {
-          x: {
-            type: 'linear',
-            title: axisTitle(t('degreeDays')),
-            grid: { display: false },
-            ticks: { color: css('--muted'), font: { size: 9 } },
-            border: { color: css('--border') },
-          },
-          y: {
-            ...base.scales.y,
-            min: 0,
-            title: axisTitle('kg'),
-            ticks: { ...base.scales.y.ticks },
-          },
-        },
-      },
-    });
-  }
-
-  private renderRollingChart() {
-    const points = this.rolling();
-    const ref = this.rollingRef;
-    if (!points.length || !ref) {
-      destroyChart(this.charts, 'rolling');
-      return;
-    }
-
-    const t = (x: string) => this.t(x);
-    const css = this.css;
-    const base = this.chartBase();
-    const axisTitle = (text: string) => ({
-      display: true,
-      text,
-      color: css('--muted'),
-      font: { size: 9 },
-    });
-
-    this.upsert('rolling', ref, {
-      type: 'line',
-      data: {
-        labels: points.map((point) => point.record.dateLabel),
-        datasets: [
-          {
-            label: t('kgPerDegreeDay'),
-            data: points.map((point) => point.y),
-            borderColor: css('--cyan'),
-            backgroundColor: `${css('--cyan')}20`,
-            borderWidth: 2,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.2,
-            fill: true,
-          },
-        ],
-      },
-      options: {
-        ...base,
-        interaction: { mode: 'nearest', intersect: false },
-        plugins: {
-          ...base.plugins,
-          legend: { display: false },
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              title: (items: any[]) => {
-                const point = points[items[0]?.dataIndex];
-                return point
-                  ? `${point.record.dateLabel} · ${this.rollingWindow(this.rollingDays())}`
-                  : '';
-              },
-              label: (context: any) =>
-                context.parsed.y == null
-                  ? ''
-                  : `${t('kgPerDegreeDay')}: ${this.fmt(context.parsed.y, 2)}`,
-              afterLabel: (context: any) => {
-                const point = points[context.dataIndex];
-                if (!point) return '';
-                return `${this.fmt(point.kg, 1)} kg ÷ ${this.fmt(point.degreeDays, 1)} ${t('degreeDays')} · ${point.days} ${t('days')}`;
-              },
-            },
-          },
-        },
-        scales: {
-          x: {
-            ...base.scales.x,
-            title: axisTitle(t('thDate')),
-            grid: { display: false },
-          },
-          y: {
-            ...base.scales.y,
-            min: 0,
-            title: axisTitle(t('kgPerDegreeDay')),
-            ticks: { ...base.scales.y.ticks },
-          },
-        },
-      },
-    });
-  }
-
-  private renderComparisonCharts() {
-    const data = this.overviewData();
-    if (!data) {
-      destroyChart(this.charts, 'monthlyAverage');
-      destroyChart(this.charts, 'monthlyTotal');
-      destroyChart(this.charts, 'monthlyCost');
-      return;
-    }
-    const labels = this.i18n.lang() === 'bg' ? MONTHS_BG : data.monthNames;
-    const base = this.chartBase();
-    const P = this.palette;
-
-    this.upsert('monthlyAverage', this.monthlyAvgRef, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: data.seasons.map((season, index) => ({
-          ...this.line(
-            season.name,
-            season.months.map((month) => month.averageKgPerDay ?? null),
-            P[index % P.length],
-          ),
-          spanGaps: false,
-        })),
-      },
-      options: base,
-    });
-
-    this.upsert('monthlyTotal', this.monthlyTotalRef, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: data.seasons.map((season, index) => ({
-          label: season.name,
-          data: season.months.map((month) =>
-            month.recordedKg > 0 ? month.recordedKg : null,
-          ),
-          backgroundColor: `${P[index % P.length]}bb`,
-          borderRadius: 4,
-          maxBarThickness: 22,
-        })),
-      },
-      options: base,
-    });
-
-    // Costs in EUR (BGN seasons are converted); seasons without a cost column are skipped.
-    const costSeasons = data.seasons
-      .map((season, index) => ({ season, index }))
-      .filter(({ season }) =>
-        season.months.some((month) => month.recordedCost != null),
-      );
-    this.upsert('monthlyCost', this.monthlyCostRef, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: costSeasons.map(({ season, index }) => ({
-          label: season.name,
-          currency: season.currency,
-          data: season.months.map((month) =>
-            convertToEur(month.recordedCost ?? null, season.currency),
-          ),
-          original: season.months.map((month) => month.recordedCost ?? null),
-          backgroundColor: `${P[index % P.length]}bb`,
-          borderRadius: 4,
-          maxBarThickness: 22,
-        })),
-      },
-      options: {
-        ...base,
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              label: (c: any) =>
-                c.parsed.y == null
-                  ? ''
-                  : `${c.dataset.label}: ${c.parsed.y.toFixed(2)} EUR` +
-                    (c.dataset.currency === 'BGN'
-                      ? ` (${c.dataset.original[c.dataIndex].toFixed(2)} BGN)`
-                      : ''),
-            },
-          },
-        },
-        scales: {
-          ...base.scales,
-          y: {
-            ...base.scales.y,
-            title: {
-              display: true,
-              text: 'EUR',
-              color: this.css('--muted'),
-              font: { size: 9 },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  private loadNormalizedComparison() {
-    if (this.normalizedRequested || this.normalizedLoading()) return;
-    this.normalizedRequested = true;
-    this.normalizedLoading.set(true);
-    this.normalizedError.set('');
-
-    const names = (this.sheets().length ? this.sheets() : this.getSheets()).map(
-      (season) => season.name,
-    );
-
-    this.normalizedSub?.unsubscribe();
-    this.normalizedSub = forkJoin(
-      names.map((name) =>
-        this.api.season(name).pipe(
-          timeout(30_000),
-          map((data) =>
-            data && !data.error && Array.isArray(data.records)
-              ? {
-                  name,
-                  records: [...data.records].sort(
-                    (a, b) => a.timestamp - b.timestamp,
-                  ),
-                }
-              : null,
-          ),
-          catchError(() => of(null)),
-        ),
-      ),
-    )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((results) => {
-        this.normalizedLoading.set(false);
-        const valid = results.filter(
-          (result): result is { name: string; records: SeasonRecord[] } =>
-            !!result && result.records.length > 0,
-        );
-        if (!valid.length) {
-          this.normalizedError.set(this.t('normalizedNoData'));
-          return;
-        }
-        this.normalizedSeasons.set(valid);
-        if (this.view() === 'compare')
-          setTimeout(() => this.renderNormalizedComparisonChart());
-      });
-  }
-
-  private renderNormalizedComparisonChart() {
-    const seasons = this.normalizedSeasons();
-    const ref = this.normalizedCompareRef;
-    if (!seasons.length || !ref) {
-      destroyChart(this.charts, 'normalizedCompare');
-      return;
-    }
-
-    const base = this.chartBase();
-    const P = this.palette;
-    const balance = this.baseTemp();
-    const reference = this.refTemp();
-    const datasets = seasons
-      .map((season, index) => ({
-        label: season.name,
-        data: season.records
-          .map((record) => {
-            const normalized = this.normalise(record, balance, reference);
-            return normalized
-              ? { x: record.timestamp, y: normalized.normalized }
-              : null;
-          })
-          .filter((point): point is { x: number; y: number } => point !== null),
-        borderColor: P[index % P.length],
-        backgroundColor: `${P[index % P.length]}20`,
-        borderWidth: 1.6,
-        pointRadius: 0,
-        tension: 0.25,
-        spanGaps: true,
-        fill: false,
-      }))
-      // Seasons without usable temperature data would only add empty legend rows.
-      .filter((dataset) => dataset.data.length > 0);
-
-    if (!datasets.length) {
-      destroyChart(this.charts, 'normalizedCompare');
-      return;
-    }
-
-    this.upsert('normalizedCompare', ref, {
-      type: 'line',
-      data: { datasets },
-      options: {
-        ...base,
-        scales: {
-          ...base.scales,
-          x: {
-            ...base.scales.x,
-            type: 'time',
-            offset: false,
-            time: { tooltipFormat: 'dd.MM.yyyy' },
-          },
-          y: {
-            ...base.scales.y,
-            min: 0,
-            title: {
-              display: true,
-              text: `kg/${this.t('perDay')}`,
-              color: this.css('--muted'),
-              font: { size: 9 },
-            },
-          },
-        },
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            ...base.plugins.tooltip,
-            callbacks: {
-              label: (c: any) =>
-                c.parsed.y == null
-                  ? ''
-                  : `${c.dataset.label}: ${this.fmt(c.parsed.y, 1)} kg/${this.t('perDay')}`,
-            },
-          },
-        },
-      },
-    });
-  }
-
-  exportChart(key: string, format: ChartFormat) {
-    const chart = this.charts[key];
-    if (!chart) return;
-    if (format === 'csv') exportChartCsv(chart, `heating-${key}`);
-    else exportChartPng(chart, `heating-${key}`);
-  }
-
-  exportHistoryCsv() {
-    const rows: (string | number | null)[][] = [
-      [
-        this.t('thDate'),
-        this.t('thBags'),
-        'kg',
-        this.t('thHours'),
-        this.t('kgPerDay'),
-        `${this.currency() || this.t('currency')}/${this.t('perDay')}`,
-        this.t('thWebAvg'),
-        this.t('thEspAvg'),
-        this.t('thWaterMax'),
-        this.t('thWeather'),
-        this.t('thBurner'),
-        this.t('thInfo'),
-      ],
-      ...this.historyRows().map((record) => [
-        record.dateLabel,
-        record.bags,
-        record.kg,
-        record.hours,
-        record.kgPerDay,
-        record.costPerDay,
-        record.webAvg,
-        record.espAvg,
-        record.waterMax,
-        record.weather,
-        this.burner(record),
-        record.info,
-      ]),
-    ];
-    downloadCsv(
-      rows,
-      `heating-history-${this.selectedSeason() || 'season'}.csv`,
-    );
-  }
-
-  printReport() {
-    window.print();
-  }
-
-  retrySeason() {
-    this.api.clearSeasonCache(this.selectedSeason() || undefined);
-    if (this.selectedSeason()) this.loadSeason(this.selectedSeason());
-    else this.loadSeasons();
-  }
-
-  retryOverview() {
-    this.api.clearSeasonCache();
-    this.loadOverview();
-  }
-
-  retryNormalized() {
-    this.api.clearSeasonCache();
-    this.normalizedRequested = false;
-    this.loadNormalizedComparison();
-  }
-
-  private getSheets(): SeasonListItem[] {
-    const now = new Date();
-
-    const currentYear = now.getFullYear() - (now.getMonth() < 7 ? 1 : 0);
-
-    const startYear = 2019;
-
-    return Array.from(
-      { length: currentYear - startYear + 1 },
-      (_, i): SeasonListItem => {
-        const year = currentYear - i;
-
-        return {
-          name: `${String(year).slice(-2)}-${String(year + 1).slice(-2)}`,
-        };
-      },
-    );
   }
 }

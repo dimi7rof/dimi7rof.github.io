@@ -1,0 +1,165 @@
+﻿<section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare">
+  @if (store.overviewMessage()) {
+    <div class="error" role="alert">
+      <span>{{ store.overviewMessage() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryOverview()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+  }
+  @if (store.overviewLoading() && !store.overviewData()) {
+    <app-skeleton [count]="4" [height]="130" />
+  }
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('seasonComparison') }}</h2>
+      <p>{{ store.t('seasonComparisonDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">{{ store.t('monthlyAvgConsumption') }}</div>
+        <div class="card-subtitle">{{ store.t('monthlyAvgDesc') }}</div>
+      </div>
+      <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
+    </div>
+    <div class="chart-wrap">
+      <canvas
+        #monthlyAverageChart
+        role="img"
+        [attr.aria-label]="store.t('monthlyAvgConsumption')"
+        aria-describedby="compare-summary"
+      ></canvas>
+    </div>
+    <p id="compare-summary" class="sr-only">{{ overviewSummary() }}</p>
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('normalizedComparison') }}</h2>
+      <p>{{ store.t('normalizedComparisonDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('normalizedComparison') }}</div>
+      <div class="card-side">
+        <span class="pill">{{ store.t('normalized') }}</span>
+        <app-chart-actions
+          (export)="exportChart('normalizedCompare', $event)"
+        />
+      </div>
+    </div>
+    @if (store.normalizedLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+    } @else if (store.normalizedError()) {
+      <div class="error" role="alert">
+        <span>{{ store.normalizedError() }}</span>
+        <button
+          type="button"
+          class="link-btn"
+          (click)="store.retryNormalized()"
+        >
+          {{ store.t('retry') }}
+        </button>
+      </div>
+    } @else {
+      <div class="chart-wrap">
+        <canvas
+          #normalizedCompareChart
+          role="img"
+          [attr.aria-label]="store.t('normalizedComparison')"
+          aria-describedby="normalized-compare-summary"
+        ></canvas>
+      </div>
+      <p id="normalized-compare-summary" class="sr-only">
+        {{ normalizedSummary() }}
+      </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('recordedPelletQuantities') }}</h2>
+      <p>{{ store.t('recordedPelletDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('recordedPelletQuantities') }}</div>
+      <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
+    </div>
+    <div class="chart-wrap">
+      <canvas
+        #monthlyTotalChart
+        role="img"
+        [attr.aria-label]="store.t('recordedPelletQuantities')"
+        aria-describedby="compare-summary"
+      ></canvas>
+    </div>
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('monthlyCost') }}</h2>
+      <p>{{ store.t('monthlyCostDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('monthlyCost') }}</div>
+      <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
+    </div>
+    <div class="chart-wrap">
+      <canvas
+        #monthlyCostChart
+        role="img"
+        [attr.aria-label]="store.t('monthlyCost')"
+        aria-describedby="compare-summary"
+      ></canvas>
+    </div>
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('seasonSummary') }}</h2>
+    </div>
+  </div>
+  <article class="card table-card">
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">
+          {{
+            store.t('seasonSummary')
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ store.t('thSeason') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thRecords') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thRecordedKg') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thAvgKgDay') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of store.seasons(); track s.name) {
+            <tr>
+              <td>{{ s.name }}</td>
+              <td class="numeric">{{ s.recordCount }}</td>
+              <td class="numeric">{{ store.fmt(s.totalKg, 0) }} kg</td>
+              <td class="numeric">
+                {{ store.fmt(s.averageKgPerDay, 1) }} {{ store.t('kgPerDay') }}
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty">{{ store.t('noSeasonData') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>

@@ -1,0 +1,83 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  afterRenderEffect,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
+import {
+  ChartFormat,
+  ChartStore,
+  destroyAllCharts,
+  exportChartCsv,
+  exportChartPng,
+} from '../shared/chart.utils';
+import { ChartActionsComponent } from '../shared/chart-actions.component';
+import { SkeletonComponent } from '../shared/skeleton.component';
+import { DashboardStore } from './dashboard.store';
+import { renderCompareCharts } from './compare-charts';
+
+@Component({
+  selector: 'app-compare-tab',
+  standalone: true,
+  imports: [ChartActionsComponent, SkeletonComponent],
+  templateUrl: './compare-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CompareTabComponent implements OnInit {
+  readonly store = inject(DashboardStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly charts: ChartStore = {};
+
+  readonly monthlyAverageChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'monthlyAverageChart',
+  );
+  readonly monthlyTotalChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('monthlyTotalChart');
+  readonly monthlyCostChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('monthlyCostChart');
+  readonly normalizedCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'normalizedCompareChart',
+  );
+
+  constructor() {
+    afterRenderEffect(() => {
+      renderCompareCharts(this.store, this.charts, {
+        monthlyAverage: this.monthlyAverageChart(),
+        monthlyTotal: this.monthlyTotalChart(),
+        monthlyCost: this.monthlyCostChart(),
+        normalizedCompare: this.normalizedCompareChart(),
+      });
+    });
+    this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
+  }
+
+  readonly overviewSummary = computed(() => {
+    const names = this.store.seasons().map((season) => season.name);
+    return `${this.store.t('seasonComparison')}: ${names.join(', ')}`;
+  });
+
+  readonly normalizedSummary = computed(() => {
+    const seasons = this.store.normalizedSeasons();
+    if (!seasons.length) return this.store.t('normalizedNoData');
+    return `${this.store.t('normalizedComparison')}: ${seasons
+      .map((season) => season.name)
+      .join(', ')}`;
+  });
+
+  ngOnInit(): void {
+    this.store.ensureOverview();
+    this.store.ensureNormalizedComparison();
+  }
+
+  exportChart(key: string, format: ChartFormat): void {
+    const chart = this.charts[key];
+    if (!chart) return;
+    if (format === 'csv') exportChartCsv(chart, `heating-${key}`);
+    else exportChartPng(chart, `heating-${key}`);
+  }
+}

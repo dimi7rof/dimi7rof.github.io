@@ -216,6 +216,41 @@ select {
   font-size: 11px;
 }
 
+/* Jump links inside the season tab; wraps on small screens. */
+.season-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #0c1621cc;
+}
+
+.season-nav button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.season-nav button:hover,
+.season-nav button:focus-visible {
+  border-color: var(--border);
+  color: var(--text);
+  background: #16232f;
+}
+
+/* Keep anchored sections clear of the sticky toolbar. */
+[id^='season-'] {
+  scroll-margin-top: 84px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -792,6 +827,30 @@ tbody tr:hover {
 
 .hidden {
   display: none !important;
+}
+
+/* Visually hidden but still announced by screen readers. */
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sr-only:focus,
+.sr-only:focus-visible {
+  position: static !important;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
 }
 
 .footer {
