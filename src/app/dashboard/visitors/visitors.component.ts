@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, interval, map, of, timeout } from 'rxjs';
 import { UserService } from '../../services/user.service';
 import { environment } from '../../../environments/environment';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 interface Visitor {
   dateTime?: string;
@@ -59,7 +60,7 @@ type DisplayRow =
 @Component({
   selector: 'app-visitors',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonComponent],
   templateUrl: './visitors.component.html',
   styleUrl: './visitors.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,12 +70,12 @@ export class VisitorsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly rows = signal<Visitor[]>([]);
-  readonly exclude = signal(false);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly pageSize = environment.pageSize;
 
-  private myIp = '';
+  /** The visitor's own IP address, resolved on init; shown near the top. */
+  readonly myIp = signal<string>('');
   private loadSeq = 0;
   readonly expandedIp = signal<string | null>(null);
   readonly allVisitors = signal<Visitor[]>([]);
@@ -89,7 +90,7 @@ export class VisitorsPageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((ip) => {
-        this.myIp = ip;
+        this.myIp.set(ip);
         // Load with the resolved IP so the current filter/page state is
         // applied to a real address instead of an empty placeholder.
         this.load();
@@ -106,7 +107,7 @@ export class VisitorsPageComponent implements OnInit {
     this.error.set('');
 
     this.user
-      .getAll(this.exclude(), this.myIp, 0)
+      .getAll(false, this.myIp(), 0)
       .pipe(
         timeout(20_000),
         catchError(() => {
@@ -144,12 +145,6 @@ export class VisitorsPageComponent implements OnInit {
     this.load();
   }
 
-  toggleExclude(): void {
-    this.exclude.update((value) => !value);
-    this.allVisitors.set([]);
-    this.load();
-  }
-
   toggleExpand(key: string): void {
     this.expandedIp.update((current) => (current === key ? null : key));
   }
@@ -175,7 +170,9 @@ export class VisitorsPageComponent implements OnInit {
    */
   private groupingKey(visitor: Visitor): string {
     const ip = (visitor.ip || '').trim().toLowerCase() || 'unknown';
-    const device = (visitor.device || visitor.deviceType || '').trim().toLowerCase() || 'unknown';
+    const device =
+      (visitor.device || visitor.deviceType || '').trim().toLowerCase() ||
+      'unknown';
     return `${ip}|${device}`;
   }
 
@@ -207,7 +204,7 @@ export class VisitorsPageComponent implements OnInit {
       .map(([key, visitors]) => {
         const [ip, device] = key.split('|');
         return {
-          key,        // full grouping key "ip|device"
+          key, // full grouping key "ip|device"
           ip,
           device,
           visits: visitors.reduce(
@@ -224,6 +221,16 @@ export class VisitorsPageComponent implements OnInit {
     for (const group of groups) {
       // Both onRowClick and onToggleClick now use the full key "ip|device",
       // so always compare against the full group key.
+      rows.push({
+        type: 'group',
+        key: group.key,
+        ip: group.ip,
+        device: group.device,
+        visits: group.visits,
+        visitor: group.visitor,
+        visitors: group.visitors,
+      });
+      // Insert the detail row directly below the selected group row.
       if (this.expandedIp() === group.key) {
         rows.push({
           type: 'detail',
@@ -234,15 +241,6 @@ export class VisitorsPageComponent implements OnInit {
           visitors: group.visitors,
         });
       }
-      rows.push({
-        type: 'group',
-        key: group.key,
-        ip: group.ip,
-        device: group.device,
-        visits: group.visits,
-        visitor: group.visitor,
-        visitors: group.visitors,
-      });
     }
     return rows;
   });

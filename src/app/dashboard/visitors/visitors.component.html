@@ -8,55 +8,30 @@
       </div>
     </div>
     <div class="card-side">
-      <a routerLink="/" class="chart-btn">← Dashboard</a>
+      <a routerLink="/" class="chart-btn back-to-dashboard">← Dashboard</a>
     </div>
   </header>
 
   <section class="section-head">
     <div>
       <h2>Recorded visits</h2>
-      <p>
-        {{ rows().length }} recorded visits
-        @if (exclude()) {
-          · this device excluded
-        }
+      <p>{{ rows().length }} recorded visits</p>
+      <p class="current-ip">
+        Current IP: <span>{{ myIp() || '—' }}</span>
       </p>
     </div>
     <div class="card-side">
-      <label class="exclude-toggle">
-        <input
-          type="checkbox"
-          [checked]="exclude()"
-          (change)="toggleExclude()"
-        />
-        Exclude this device
-      </label>
       <button type="button" class="chart-btn" (click)="refresh()">
         {{ loading() ? 'Refreshing…' : 'Refresh' }}
       </button>
     </div>
   </section>
 
-  <div class="load-more-container">
-    @if (!loading()) {
-      <button
-        type="button"
-        class="chart-btn"
-        (click)="load()"
-        [disabled]="error()"
-      >
-        {{ error() ? 'Error occurred' : 'Load More' }}
-      </button>
-    } @else {
-      <span>Loading…</span>
-    }
-  </div>
-
   @if (error()) {
-    <div class="error" role="alert">
-      <span>{{ error() }}</span>
-      <button type="button" class="link-btn" (click)="refresh()">Retry</button>
-    </div>
+  <div class="error" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="link-btn" (click)="refresh()">Retry</button>
+  </div>
   }
 
   <article class="card table-card">
@@ -73,61 +48,52 @@
             <th scope="col">IP</th>
             <th scope="col">Device</th>
             <th scope="col">OS</th>
-            <th scope="col">Browser</th>
-            <th scope="col">Source</th>
             <th scope="col" class="numeric">Visits</th>
             <th scope="col">Date &amp; Time</th>
           </tr>
         </thead>
         <tbody>
           @for (row of displayRows(); track row.type + ':' + row.key) {
-            @if (row.type === 'group') {
-              <tr class="visitor-row" (click)="onRowClick(row)">
-                <td>{{ row.visitor.country || '—' }}</td>
-                <td>{{ row.visitor.city || '—' }}</td>
-                <td>{{ row.visitor.org || '—' }}</td>
-                <td>{{ row.ip }}</td>
-                <td>{{ deviceLabel(row.visitor) }}</td>
-                <td>{{ osLabel(row.visitor) || '—' }}</td>
-                <td>{{ browserLabel(row.visitor) || '—' }}</td>
-                <td>{{ sourceLabel(row.visitor) }}</td>
-                <td class="numeric">{{ row.visits }}</td>
-                <td>
-                  {{ row.visitor.dateTime || '—' }}
-                  <button
-                    type="button"
-                    class="visitor-toggle"
-                    (click)="onToggleClick(row, $event)"
-                  >
-                    {{ expandedIp() === row.key ? 'Hide' : 'Details' }}
-                  </button>
-                </td>
-              </tr>
-            } @else {
-              <tr class="visitor-detail">
-                <td colspan="10">
-                  @if (row.visitors.length > 0) {
-                    <div class="visitor-detail__title">Visit Details</div>
-                  }
-                  @for (visitor of row.visitors; track visitor.dateTime) {
-                    <div class="visitor-detail__item">
-                      <span>{{ visitor.dateTime || '—' }}</span>
-                      <span>{{ deviceLabel(visitor) }}</span>
-                      <span>{{ osLabel(visitor) || '—' }}</span>
-                      <span>{{ browserLabel(visitor) || '—' }}</span>
-                      <span>{{ sourceLabel(visitor) }}</span>
-                      <span class="numeric">{{ visitor.visit ?? '—' }}</span>
-                    </div>
-                  }
-                </td>
-              </tr>
-            }
+          @if (row.type === 'group') {
+          <tr class="visitor-row" (click)="onRowClick(row)">
+            <td>{{ row.visitor.country || '—' }}</td>
+            <td>{{ row.visitor.city || '—' }}</td>
+            <td>{{ row.visitor.org || '—' }}</td>
+            <td>{{ row.ip }}</td>
+            <td>{{ deviceLabel(row.visitor) }}</td>
+            <td>{{ osLabel(row.visitor) || '—' }}</td>
+            <td class="numeric">{{ row.visits }}</td>
+            <td>
+              {{ row.visitor.dateTime || '—' }}
+              <button type="button" class="visitor-toggle" (click)="onToggleClick(row, $event)">
+                {{ expandedIp() === row.key ? 'Hide' : 'Details' }}
+              </button>
+            </td>
+          </tr>
+          } @else {
+          <tr class="visitor-detail">
+            <td colspan="8">
+              @for (visitor of row.visitors; track visitor.dateTime) {
+              <div class="visitor-detail__item">
+                <span>{{ visitor.dateTime || '—' }}</span>
+                <span>{{ deviceLabel(visitor) }}</span>
+                <span>{{ osLabel(visitor) || '—' }}</span>
+                <span class="numeric">{{ visitor.visit ?? '—' }}</span>
+              </div>
+              }
+            </td>
+          </tr>
+          }
           } @empty {
-            <tr>
-              <td colspan="10" class="empty">
-                {{ loading() ? 'Loading…' : 'No visits recorded yet.' }}
-              </td>
-            </tr>
+          <tr>
+            <td colspan="8" class="empty">
+              @if (loading()) {
+              <app-skeleton [count]="4" [height]="80" [gridClass]="'clim-grid'" />
+              } @else {
+              No visits recorded yet.
+              }
+            </td>
+          </tr>
           }
         </tbody>
       </table>

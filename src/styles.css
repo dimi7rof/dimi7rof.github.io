@@ -905,7 +905,7 @@ tbody tr:hover {
   }
 
   .select-wrap {
-    justify-content: space-between;
+    justify-content: space-around;
     width: 100%;
   }
 

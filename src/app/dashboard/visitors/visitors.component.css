@@ -1,15 +1,26 @@
-.exclude-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 11px;
-  cursor: pointer;
+/* Drop the back button a little lower so it clears the
+   absolutely-positioned version tag (top-right) on small screens. */
+.back-to-dashboard {
+  margin-top: 18px;
 }
 
-.exclude-toggle input {
-  accent-color: var(--cyan);
-  cursor: pointer;
+@media (max-width: 600px) {
+  .back-to-dashboard {
+    margin-top: 28px;
+  }
+}
+
+/* The visitor's own IP, shown near the top. */
+.current-ip {
+  margin: 4px 0 0;
+  color: var(--muted, #8fa3b5);
+  font-size: 12px;
+}
+
+.current-ip span {
+  color: var(--cyan, #2dd4bf);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .visitor-row {
