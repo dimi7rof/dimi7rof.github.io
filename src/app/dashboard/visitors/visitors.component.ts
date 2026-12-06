@@ -185,8 +185,9 @@ export class VisitorsPageComponent implements OnInit {
 
   /**
    * One row per IP+device: the visits are bucketed by IP and device combination,
-   * their visit counts are summed and the buckets are sorted by total visits,
-   * most active first. While an IP+device is expanded a follow-up "detail" row
+   * the visit count is the number of entries in each group (not a field taken
+   * from the data) and the buckets are sorted by total visits, most active
+   * first. While an IP+device is expanded a follow-up "detail" row
    * is inserted into the same list. This prevents mobile/desktop from the same IP
    * being merged into a single group.
    */
@@ -207,10 +208,8 @@ export class VisitorsPageComponent implements OnInit {
           key, // full grouping key "ip|device"
           ip,
           device,
-          visits: visitors.reduce(
-            (sum, visitor) => sum + (Number(visitor.visit) || 0),
-            0,
-          ),
+          // Count the group; don't take the visit count from the data.
+          visits: visitors.length,
           visitor: visitors[0],
           visitors,
         };
