@@ -62,6 +62,27 @@ describe('computeWaterIntervals', () => {
     });
   });
 
+  it('detects cooling in cold-temperature readings', () => {
+    const intervals = computeWaterIntervals(
+      readings([
+        40.61, 40.74, 39.11, 38.24, 38.99, 39.05, 39.74, 39.17, 39.24, 39.36,
+        39.61, 39.36, 39.11, 39.17, 39.74, 39.92, 39.99, 39.99, 37.55, 35.42,
+        34.24, 33.17, 32.11, 30.42, 28.67, 27.49, 26.74, 26.24, 25.86, 25.49,
+        25.61, 26.74, 29.67, 29.99,
+      ]),
+    );
+    expect(intervals.map((i) => i.type)).toEqual([
+      'burning',
+      'cooling',
+      'burning',
+    ]);
+    const [, cooling] = intervals;
+    expect(cooling?.from.cold).toBe(39.99);
+    expect(cooling?.to.cold).toBe(25.49);
+    expect(cooling?.durationMs).toBe(12 * MINUTE);
+    expect(cooling?.coldChange).toBeCloseTo(-14.5, 10);
+  });
+
   it('fills the time around a cooling with burning intervals', () => {
     const intervals = computeWaterIntervals(
       readings([40, 50, 49, 48, 47, 46, 45, 44, 46, 48]),
