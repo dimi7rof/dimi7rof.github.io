@@ -1,7 +1,7 @@
 export const environment = {
   production: false,
   /** App version; injected at build time from the git tag by scripts/set-version.mjs. */
-  version: "2.17.0-1-g51b7545",
+  version: "2.18.0",
   backendUrl: 'https://cvbackend-0-0-1.onrender.com/api',
   pageSize: 20,
 };

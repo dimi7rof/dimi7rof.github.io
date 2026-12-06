@@ -35,6 +35,72 @@ function ensurePlugins(): void {
   crosshairRegistered = true;
 }
 
+/** How long a chart tooltip / hint stays visible before it auto-hides. */
+const TOOLTIP_AUTO_HIDE_MS = 4000;
+/** Window after a touch in which synthetic mouse events must not re-show hints. */
+const RECENT_TOUCH_MS = 500;
+
+const tooltipTimers = new WeakMap<Chart, ReturnType<typeof setTimeout>>();
+const lastTouchEnd = new WeakMap<Chart, number>();
+
+function clearTooltipTimer(chart: Chart): void {
+  const timer = tooltipTimers.get(chart);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    tooltipTimers.delete(chart);
+  }
+}
+
+/** Hide any active tooltip, crosshair and hovered points on a chart. */
+function hideChartHints(chart: Chart): void {
+  clearTooltipTimer(chart);
+  const tooltip = (chart as any).tooltip;
+  const active = chart.getActiveElements?.() ?? [];
+  const tooltipActive = tooltip?.getActiveElements?.() ?? [];
+  if (!active.length && !tooltipActive.length && (tooltip?.opacity ?? 0) === 0)
+    return;
+  chart.setActiveElements([]);
+  tooltip?.setActiveElements?.([], { x: 0, y: 0 });
+  chart.update('none');
+}
+
+function scheduleTooltipHide(chart: Chart): void {
+  clearTooltipTimer(chart);
+  tooltipTimers.set(
+    chart,
+    setTimeout(() => hideChartHints(chart), TOOLTIP_AUTO_HIDE_MS),
+  );
+}
+
+/** Hide touch hints after a timeout or when the touch ends. */
+function attachTooltipAutoHide(
+  chart: Chart,
+  controller: AbortController,
+): void {
+  const canvas = chart.canvas;
+  const signal = controller.signal;
+
+  const onTouchActivity = () => scheduleTooltipHide(chart);
+  const onTouchEnd = () => {
+    lastTouchEnd.set(chart, Date.now());
+    hideChartHints(chart);
+  };
+  // Browsers fire synthetic mouse events after a touch; don't let them re-show hints.
+  const onSyntheticMouse = () => {
+    if (Date.now() - (lastTouchEnd.get(chart) ?? 0) < RECENT_TOUCH_MS)
+      hideChartHints(chart);
+  };
+  const onMouseLeave = () => hideChartHints(chart);
+
+  canvas.addEventListener('touchstart', onTouchActivity, { signal });
+  canvas.addEventListener('touchmove', onTouchActivity, { signal });
+  canvas.addEventListener('touchend', onTouchEnd, { signal });
+  canvas.addEventListener('touchcancel', onTouchEnd, { signal });
+  canvas.addEventListener('mousemove', onSyntheticMouse, { signal });
+  canvas.addEventListener('click', onSyntheticMouse, { signal });
+  canvas.addEventListener('mouseleave', onMouseLeave, { signal });
+}
+
 function dataBounds(chart: Chart): { min: number; max: number } | null {
   const scale: any = chart.scales['x'];
   if (!scale) return null;
@@ -128,6 +194,8 @@ function attachZoom(chart: Chart): void {
     },
     { signal: controller.signal },
   );
+
+  attachTooltipAutoHide(chart, controller);
 }
 
 /**
@@ -161,6 +229,8 @@ export function destroyChart(store: ChartStore, key: string): void {
   if (!chart) return;
   zoomControllers.get(chart)?.abort();
   zoomControllers.delete(chart);
+  clearTooltipTimer(chart);
+  lastTouchEnd.delete(chart);
   chart.destroy();
   delete store[key];
 }
