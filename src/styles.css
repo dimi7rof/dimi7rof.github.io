@@ -665,6 +665,7 @@ tbody tr:hover {
 
 .recommendation-card {
   padding: 16px 18px;
+  margin-bottom: 4px;
 }
 
 .recommendation-body {
