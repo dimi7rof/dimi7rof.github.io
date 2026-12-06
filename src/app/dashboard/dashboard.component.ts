@@ -84,6 +84,10 @@ type Num = number | null | undefined;
 
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
 
+/** Minimum accumulated scroll (px) before the toolbar reacts, so tiny nudges are ignored. */
+const SCROLL_DEADZONE_PX = 24;
+/** Minimum downward scroll (px) after the bar sticks before it hides. */
+const HIDE_TABS_AFTER_DOWN_SCROLL = 96;
 /** Minimum upward scroll (px) before the hidden sticky toolbar is shown again. */
 const SHOW_TABS_AFTER_UP_SCROLL = 48;
 
@@ -195,6 +199,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   );
   private lastScrollY = 0;
   private upScroll = 0;
+  private downScroll = 0;
   private toolbarTop = 0;
   private toolbarTopMeasured = false;
   private readonly phonePortrait = window.matchMedia(
@@ -573,24 +578,37 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     const scrollY = Math.max(0, window.scrollY);
     const delta = scrollY - this.lastScrollY;
-    if (Math.abs(delta) < 6) return;
+    if (Math.abs(delta) < SCROLL_DEADZONE_PX) return;
 
     this.lastScrollY = scrollY;
 
     // Keep the bar visible while it still occupies its natural position in the page.
     if (scrollY <= this.getToolbarTop()) {
       this.upScroll = 0;
+      this.downScroll = 0;
       if (!this.tabsVisible()) this.tabsVisible.set(true);
       return;
     }
 
     if (delta > 0) {
       this.upScroll = 0;
-      if (this.tabsVisible()) this.tabsVisible.set(false);
+      if (!this.tabsVisible()) {
+        this.downScroll = 0;
+        return;
+      }
+
+      // Scrolling down: leave the bar pinned for a bit of travel so it does not
+      // vanish on the first nudge once it reaches the top.
+      this.downScroll += delta;
+      if (this.downScroll >= HIDE_TABS_AFTER_DOWN_SCROLL) {
+        this.downScroll = 0;
+        this.tabsVisible.set(false);
+      }
       return;
     }
 
     // Scrolling up: wait for a bit of travel so a tiny nudge does not bring the bar back.
+    this.downScroll = 0;
     this.upScroll -= delta;
     if (!this.tabsVisible() && this.upScroll >= SHOW_TABS_AFTER_UP_SCROLL) {
       this.upScroll = 0;
@@ -615,11 +633,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onWindowResize(): void {
     // Layout above the bar can change (rotation, browser chrome, narrow wrap).
     this.toolbarTopMeasured = false;
+    this.upScroll = 0;
+    this.downScroll = 0;
     if (!this.phonePortrait.matches && !this.tabsVisible()) this.tabsVisible.set(true);
   }
 
   showTabs(): void {
     this.upScroll = 0;
+    this.downScroll = 0;
     this.tabsVisible.set(true);
   }
 
