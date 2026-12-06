@@ -98,7 +98,7 @@ p {
   border: 2px solid rgb(0, 75, 14);
   border-radius: 16px;
   overflow: hidden;
-  margin: 10px;
+  margin: 10px auto;
 }
 
 .inner {
