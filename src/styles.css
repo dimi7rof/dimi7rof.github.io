@@ -30,6 +30,17 @@
   box-sizing: border-box;
 }
 
+/*
+ * Phones: block pinch and double-tap zoom so the layout stays put.
+ * iOS Safari ignores `user-scalable=no` since iOS 10; omitting `pinch-zoom`
+ * here is what actually disables the gesture there. Single-finger panning in
+ * both axes (and therefore normal page scrolling) still works.
+ */
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -858,6 +869,16 @@ tbody tr:hover {
 
   .section-head {
     margin-top: 21px;
+  }
+}
+
+/* iOS Safari zooms into a focused form control whose text is below 16px. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 600px) {
+    #seasonSelect:focus,
+    #languageSelect:focus {
+      font-size: 16px;
+    }
   }
 }
 
