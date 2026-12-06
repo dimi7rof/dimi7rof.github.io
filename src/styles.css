@@ -181,12 +181,18 @@ h1 {
 }
 
 select {
-  min-width: 125px;
+  min-width: 96px;
   padding: 9px 32px 9px 12px;
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--text);
   background: var(--surface);
+}
+
+#languageSelect {
+  min-width: 72px;
+  padding-left: 8px;
+  padding-right: 24px;
 }
 
 .section-head {
@@ -846,6 +852,10 @@ tbody tr:hover {
 
   .select-wrap select {
     flex: 1;
+  }
+
+  #languageSelect {
+    flex: 0 0 auto;
   }
 
   .kpi {
