@@ -86,7 +86,7 @@
 
   <footer class="footer">
     {{ t('authors') }} Sonnet, Luna,
-    <a routerLink="/visitors" class="no-link">DeepSeek</a>, Big Pickle, Qwen, Flint &
-    <a routerLink="/cv-blue" class="no-link">Todor</a>
+    <span class="no-link" (click)="navigateTo('/visitors')">DeepSeek</span>, Big Pickle, Qwen, Flint &
+    <span class="no-link" (click)="navigateTo('/cv-blue')">Todor</span>
   </footer>
 </main>

@@ -1218,6 +1218,7 @@ tbody tr:hover {
 .no-link {
   text-decoration: none;
   color: inherit !important;
+  cursor: default;
 }
 
 @media (max-width: 400px) {

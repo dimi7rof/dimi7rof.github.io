@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ClimateComponent } from '../climate/climate.component';
 import { I18nService } from '../services/i18n.service';
 import { VisitTrackerService } from '../services/visit-tracker.service';
@@ -46,6 +46,7 @@ export class DashboardComponent implements OnInit {
   private readonly tracker = inject(VisitTrackerService);
   readonly i18n = inject(I18nService);
   readonly store = inject(DashboardStore);
+  private readonly router = inject(Router);
 
   readonly tabs: { view: DashboardView; label: string }[] = [
     { view: 'climate', label: 'tabClimate' },
@@ -242,5 +243,9 @@ export class DashboardComponent implements OnInit {
 
   scrollToTop(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  navigateTo(url: string): void {
+    this.router.navigateByUrl(url);
   }
 }
