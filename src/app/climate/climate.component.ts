@@ -17,6 +17,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { I18nService } from '../services/i18n.service';
 import { ClimatePoint } from '../models';
 import { PelletApiService } from '../services/pellet-api.service';
+import {
+  ColdPoint,
+  WaterInterval,
+  computeWaterIntervals,
+} from './water-intervals';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import {
@@ -63,18 +68,8 @@ const SENSORS: Sensor[] = [
 const colorOf = (key: SensorKey) => SENSORS.find((s) => s.key === key)!.color;
 
 const HOUR = 3_600_000;
-/** A continuous cold-water drop of at least this many degrees marks a cooling interval. */
-const COLD_CHANGE_MIN = 6;
 /** Number of readings used by the moving average shown in the climate charts. */
 const CHART_MA_WINDOW = 5;
-
-interface WaterInterval {
-  type: 'burning' | 'cooling';
-  from: ClimatePoint;
-  to: ClimatePoint;
-  durationMs: number;
-  coldChange: number;
-}
 
 /** Coerce an API cell to a finite number, treating empty strings as missing. */
 function num(value: unknown): number | null {
@@ -563,74 +558,15 @@ export class ClimateComponent implements OnInit, OnDestroy {
 
   /**
    * Burning / cooling intervals from the cold-water trend. A cooling interval
-   * is a continuous fall of at least COLD_CHANGE_MIN degrees; every other part
-   * of the range is burning.
+   * is a continuous fall of at least the minimum cold-water swing; every other
+   * part of the range is burning.
    */
   readonly waterIntervals = computed<WaterInterval[]>(() => {
     const points = this.windowPoints().filter(
-      (point): point is ClimatePoint & { cold: number } =>
+      (point): point is ColdPoint =>
         point.cold != null && Number.isFinite(point.cold),
     );
-    if (points.length < 2) return [];
-
-    const intervals: WaterInterval[] = [];
-    const add = (type: 'burning' | 'cooling', start: number, end: number) => {
-      const from = points[start];
-      const to = points[end];
-      if (to.t === from.t) return;
-      intervals.push({
-        type,
-        from,
-        to,
-        durationMs: to.t - from.t,
-        coldChange: to.cold - from.cold,
-      });
-    };
-
-    // Peak-to-trough runs: keep the highest reading and start a cooling run as
-    // soon as the water has dropped by the minimum swing from that peak.
-    const coolings: { start: number; end: number }[] = [];
-    let peak = 0;
-    let trough = 0;
-    let falling = false;
-
-    for (let i = 1; i < points.length; i++) {
-      const cold = points[i].cold;
-
-      if (!falling) {
-        if (cold > points[peak].cold) {
-          peak = i;
-        } else if (points[peak].cold - cold >= COLD_CHANGE_MIN) {
-          falling = true;
-          trough = i;
-        }
-        continue;
-      }
-
-      if (cold < points[trough].cold) {
-        trough = i;
-        continue;
-      }
-
-      if (cold > points[trough].cold) {
-        coolings.push({ start: peak, end: trough });
-        falling = false;
-        peak = i;
-      }
-    }
-
-    if (falling) coolings.push({ start: peak, end: trough });
-
-    // Fill the gaps between cooling runs with burning intervals.
-    let cursor = 0;
-    for (const cooling of coolings) {
-      if (cooling.start > cursor) add('burning', cursor, cooling.start);
-      add('cooling', cooling.start, cooling.end);
-      cursor = cooling.end;
-    }
-    if (cursor < points.length - 1) add('burning', cursor, points.length - 1);
-
-    return intervals;
+    return computeWaterIntervals(points);
   });
 
   formatIntervalDate(t: number): string {

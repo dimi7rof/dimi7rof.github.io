@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COLD_CHANGE_MIN,
+  ColdPoint,
+  computeWaterIntervals,
+} from './water-intervals';
+
+const MINUTE = 60_000;
+const BASE = Date.UTC(2026, 0, 1);
+
+function readings(colds: number[]): ColdPoint[] {
+  return colds.map((cold, index) => ({
+    t: BASE + index * MINUTE,
+    floor0: null,
+    floor1: null,
+    floor2: null,
+    out: null,
+    hot: null,
+    cold,
+    pressure: null,
+    humidity: null,
+  }));
+}
+
+const coolings = (colds: number[]) =>
+  computeWaterIntervals(readings(colds)).filter((i) => i.type === 'cooling');
+
+describe('computeWaterIntervals', () => {
+  it('returns nothing without at least two readings', () => {
+    expect(computeWaterIntervals([])).toEqual([]);
+    expect(computeWaterIntervals(readings([10]))).toEqual([]);
+  });
+
+  it('does not start a cooling from a peak that the water already left', () => {
+    // 50 -> 44.5 is only a 5.5° fall, then a 2° recovery interrupts it. The
+    // later 3° drop is not a continuous 6° fall, so nothing is a cooling even
+    // though 50 -> 43 alone would look big enough.
+    expect(coolings([40, 50, 45, 44.5, 46.5, 43])).toEqual([]);
+  });
+
+  it('uses the local peak when a later plunge is deep enough', () => {
+    // The high of 50 is 8° above 42, but the water recovered to 49 first. The
+    // cooling therefore starts at 49 and lasts the final 7° fall.
+    const [cooling] = coolings([40, 50, 48, 47, 49, 47, 46, 45, 44, 42]);
+    expect(cooling?.from.cold).toBe(49);
+    expect(cooling?.to.cold).toBe(42);
+    expect(cooling?.coldChange).toBe(-7);
+  });
+
+  it('detects a continuous fall of the minimum swing', () => {
+    const [cooling] = coolings([40, 50, 49, 48, 47, 46, 45, 44]);
+    expect(cooling?.coldChange).toBe(-COLD_CHANGE_MIN);
+  });
+
+  it('merges adjacent burning legs into a single interval', () => {
+    const intervals = computeWaterIntervals(readings([40, 45, 42, 46, 44, 48]));
+    expect(intervals).toHaveLength(1);
+    expect(intervals[0]).toMatchObject({
+      type: 'burning',
+      from: { cold: 40 },
+      to: { cold: 48 },
+    });
+  });
+
+  it('fills the time around a cooling with burning intervals', () => {
+    const intervals = computeWaterIntervals(
+      readings([40, 50, 49, 48, 47, 46, 45, 44, 46, 48]),
+    );
+    expect(intervals.map((i) => i.type)).toEqual([
+      'burning',
+      'cooling',
+      'burning',
+    ]);
+    expect(intervals[1].from.cold).toBe(50);
+    expect(intervals[1].to.cold).toBe(44);
+  });
+});
