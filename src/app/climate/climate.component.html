@@ -59,14 +59,14 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateWater') }}</div>
       <div class="card-side">
-        <ul class="clim-legend">
-          <li [style.--c]="colors.hot"><i></i>{{ t('hotWater') }}</li>
-          <li [style.--c]="colors.cold"><i></i>{{ t('coldWater') }}</li>
-        </ul>
         <app-chart-actions (export)="exportChart('water', $event)" />
       </div>
     </div>
     <div class="chart-wrap"><canvas #waterChart role="img" [attr.aria-label]="t('climateWater')"></canvas></div>
+    <ul class="clim-legend">
+      <li [style.--c]="colors.hot"><i></i>{{ t('hotWater') }}</li>
+      <li [style.--c]="colors.cold"><i></i>{{ t('coldWater') }}</li>
+    </ul>
   </article>
 
   <article class="card chart-card clim-panel">
@@ -130,15 +130,15 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateFloors') }}</div>
       <div class="card-side">
-        <ul class="clim-legend">
-          <li [style.--c]="colors.floor0"><i></i>{{ t('floor0') }}</li>
-          <li [style.--c]="colors.floor1"><i></i>{{ t('floor1') }}</li>
-          <li [style.--c]="colors.floor2"><i></i>{{ t('floor2') }}</li>
-        </ul>
         <app-chart-actions (export)="exportChart('floors', $event)" />
       </div>
     </div>
     <div class="chart-wrap"><canvas #floorChart role="img" [attr.aria-label]="t('climateFloors')"></canvas></div>
+    <ul class="clim-legend">
+      <li [style.--c]="colors.floor0"><i></i>{{ t('floor0') }}</li>
+      <li [style.--c]="colors.floor1"><i></i>{{ t('floor1') }}</li>
+      <li [style.--c]="colors.floor2"><i></i>{{ t('floor2') }}</li>
+    </ul>
   </article>
 
   <article class="card chart-card clim-panel">
@@ -155,13 +155,13 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateAtm') }}</div>
       <div class="card-side">
-        <ul class="clim-legend">
-          <li [style.--c]="colors.humidity"><i></i>{{ t('humidityLeft') }}</li>
-          <li [style.--c]="colors.pressure"><i></i>{{ t('pressureRight') }}</li>
-        </ul>
         <app-chart-actions (export)="exportChart('atmosphere', $event)" />
       </div>
     </div>
     <div class="chart-wrap"><canvas #atmChart role="img" [attr.aria-label]="t('climateAtm')"></canvas></div>
+    <ul class="clim-legend">
+      <li [style.--c]="colors.humidity"><i></i>{{ t('humidityLeft') }}</li>
+      <li [style.--c]="colors.pressure"><i></i>{{ t('pressureRight') }}</li>
+    </ul>
   </article>
 </div>
