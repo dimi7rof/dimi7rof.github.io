@@ -192,7 +192,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   seasonData = signal<SeasonData | null>(null);
   overviewData = signal<OverviewData | null>(null);
   view = signal<View>('climate');
-  /** Auto-hiding tab toolbar for phones in portrait. */
+  /** Auto-hiding tab toolbar for phones in portrait and landscape. */
   tabsVisible = signal(true);
   private readonly toolbarAnchor = viewChild<ElementRef<HTMLElement>>(
     'toolbarAnchor',
@@ -202,8 +202,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private downScroll = 0;
   private toolbarTop = 0;
   private toolbarTopMeasured = false;
-  private readonly phonePortrait = window.matchMedia(
-    '(orientation: portrait) and (max-width: 600px)',
+  private readonly autoHideToolbar = window.matchMedia(
+    '(orientation: portrait) and (max-width: 600px), ' +
+      '(orientation: landscape) and (max-height: 600px) and (pointer: coarse)',
   );
   seasonLoading = signal(false);
   overviewLoading = signal(false);
@@ -574,7 +575,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ---- lifecycle ----
   @HostListener('window:scroll')
   onWindowScroll(): void {
-    if (!this.phonePortrait.matches) return;
+    if (!this.autoHideToolbar.matches) return;
 
     const scrollY = Math.max(0, window.scrollY);
     const delta = scrollY - this.lastScrollY;
@@ -635,7 +636,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.toolbarTopMeasured = false;
     this.upScroll = 0;
     this.downScroll = 0;
-    if (!this.phonePortrait.matches && !this.tabsVisible()) this.tabsVisible.set(true);
+    if (!this.autoHideToolbar.matches && !this.tabsVisible()) this.tabsVisible.set(true);
   }
 
   showTabs(): void {
