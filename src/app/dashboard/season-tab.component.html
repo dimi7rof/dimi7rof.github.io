@@ -17,6 +17,7 @@
     <button type="button" (click)="scrollToSection('season-burner')">{{ store.t('latestBurnerConfig') }}</button>
     <button type="button" (click)="scrollToSection('season-efficiency')">{{ store.t('settingsEfficiencyTitle')
       }}</button>
+    <button type="button" (click)="scrollToSection('panel-history')">{{ store.t('tabHistory') }}</button>
   </nav>
 
 
@@ -580,4 +581,7 @@
       </table>
     </div>
   </article>
+
+  <!-- ===================== HISTORY ===================== -->
+  <app-history-tab />
 </section>

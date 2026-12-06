@@ -41,7 +41,7 @@ import {
   workOf,
 } from './analytics';
 
-export type DashboardView = 'climate' | 'season' | 'compare' | 'history';
+export type DashboardView = 'climate' | 'season' | 'compare';
 
 /**
  * Owns the dashboard's data loading and derived analytics so the tab

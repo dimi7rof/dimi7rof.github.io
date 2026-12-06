@@ -19,7 +19,6 @@ import { VisitTrackerService } from '../services/visit-tracker.service';
 import { DashboardStore, DashboardView } from './dashboard.store';
 import { SeasonTabComponent } from './season-tab.component';
 import { CompareTabComponent } from './compare-tab.component';
-import { HistoryTabComponent } from './history-tab.component';
 import { Lang } from '../translations';
 
 /** Minimum accumulated scroll (px) before the toolbar reacts, so tiny nudges are ignored. */
@@ -36,7 +35,6 @@ const SHOW_TABS_AFTER_UP_SCROLL = 48;
     ClimateComponent,
     SeasonTabComponent,
     CompareTabComponent,
-    HistoryTabComponent,
   ],
   providers: [DashboardStore],
   templateUrl: './dashboard.component.html',
@@ -53,7 +51,6 @@ export class DashboardComponent implements OnInit {
     { view: 'climate', label: 'tabClimate' },
     { view: 'season', label: 'tabSeason' },
     { view: 'compare', label: 'tabCompare' },
-    { view: 'history', label: 'tabHistory' },
   ];
 
   readonly view = signal<DashboardView>('climate');

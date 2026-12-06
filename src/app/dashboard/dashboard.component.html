@@ -31,7 +31,7 @@
       }
     </nav>
     <div class="select-wrap">
-      @if (view() === 'season' || view() === 'history') {
+      @if (view() === 'season') {
       <label for="seasonSelect">{{ t('seasonLabel') }}</label>
       <select id="seasonSelect" (change)="onSeasonChange($event)" [attr.aria-label]="t('seasonLabel')">
         @for (s of store.sheets(); track s.name) {
@@ -79,10 +79,6 @@
   <app-compare-tab />
   }
 
-  <!-- ===================== HISTORY ===================== -->
-  @if (view() === 'history') {
-  <app-history-tab />
-  }
 
   <footer class="footer">
     {{ t('authors') }} Sonnet, Luna,

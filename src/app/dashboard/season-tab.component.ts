@@ -19,13 +19,14 @@ import {
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
+import { HistoryTabComponent } from './history-tab.component';
 import { renderSeasonCharts } from './season-charts';
 import { Confidence, Num } from './analytics';
 
 @Component({
   selector: 'app-season-tab',
   standalone: true,
-  imports: [ChartActionsComponent, SkeletonComponent],
+  imports: [ChartActionsComponent, SkeletonComponent, HistoryTabComponent],
   templateUrl: './season-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
