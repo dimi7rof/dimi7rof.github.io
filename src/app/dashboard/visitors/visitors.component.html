@@ -80,9 +80,9 @@
           </tr>
         </thead>
         <tbody>
-          @for (row of displayRows(); track row.type + ':' + row.ip) {
+          @for (row of displayRows(); track row.type + ':' + row.key) {
             @if (row.type === 'group') {
-              <tr class="visitor-row" (click)="onRowClick(row.ip)">
+              <tr class="visitor-row" (click)="onRowClick(row)">
                 <td>{{ row.visitor.country || '—' }}</td>
                 <td>{{ row.visitor.city || '—' }}</td>
                 <td>{{ row.visitor.org || '—' }}</td>
@@ -97,9 +97,9 @@
                   <button
                     type="button"
                     class="visitor-toggle"
-                    (click)="onToggleClick(row.ip, $event)"
+                    (click)="onToggleClick(row, $event)"
                   >
-                    {{ expandedIp() === row.ip ? 'Hide' : 'Details' }}
+                    {{ expandedIp() === row.key ? 'Hide' : 'Details' }}
                   </button>
                 </td>
               </tr>

@@ -37,12 +37,15 @@ type DisplayRow =
   | {
       type: 'group';
       ip: string;
+      device: string;
+      key: string;
       visits: number;
       visitor: Visitor;
       visitors: Visitor[];
     }
   | {
       type: 'detail';
+      key: string;
       ip: string;
       visits: number;
       visitor: Visitor;
@@ -147,73 +150,99 @@ export class VisitorsPageComponent implements OnInit {
     this.load();
   }
 
-  toggleExpand(ip: string): void {
-    this.expandedIp.update((current) => (current === ip ? null : ip));
+  toggleExpand(key: string): void {
+    this.expandedIp.update((current) => (current === key ? null : key));
   }
 
-  onRowClick(ip: string): void {
-    this.toggleExpand(ip);
+  onRowClick(row: DisplayRow): void {
+    // Only group rows are expandable; ignore clicks on detail rows.
+    if (row.type !== 'group') return;
+    this.toggleExpand(row.key);
   }
 
-  onToggleClick(ip: string, event: MouseEvent): void {
+  onToggleClick(row: DisplayRow, event: MouseEvent): void {
     // Keep the click from bubbling up to the row toggle.
     event.stopPropagation();
-    this.toggleExpand(ip);
+    // Expand only the clicked row, keyed by its full "ip|device" group key.
+    if (row.type !== 'group') return;
+    this.toggleExpand(row.key);
   }
 
   /**
-   * Normalizes an IP address for grouping: trims whitespace and lower-cases
-   * so that semantically identical IPs are always grouped together.
+   * Creates a grouping key from IP + device so visitors are grouped
+   * by both address and device type. This prevents, e.g., mobile and
+   * desktop visits from the same IP being merged into one group.
    */
-  private normalizedIp(ip: string | undefined): string {
-    return (ip || '').trim().toLowerCase() || 'unknown';
+  private groupingKey(visitor: Visitor): string {
+    const ip = (visitor.ip || '').trim().toLowerCase() || 'unknown';
+    const device = (visitor.device || visitor.deviceType || '').trim().toLowerCase() || 'unknown';
+    return `${ip}|${device}`;
   }
 
   /**
-   * One row per IP: the visits are bucketed by IP, their visit counts are summed
-   * and the buckets are sorted by total visits, most active first. While an IP
-   * is expanded a follow-up "detail" row is inserted into the same list.
+   * Returns just the IP portion from a grouping key "ip|device".
+   */
+  private ipFromKey(key: string): string {
+    return key.split('|')[0] || 'unknown';
+  }
+
+  /**
+   * One row per IP+device: the visits are bucketed by IP and device combination,
+   * their visit counts are summed and the buckets are sorted by total visits,
+   * most active first. While an IP+device is expanded a follow-up "detail" row
+   * is inserted into the same list. This prevents mobile/desktop from the same IP
+   * being merged into a single group.
    */
   readonly displayRows = computed<DisplayRow[]>(() => {
     const buckets = new Map<string, Visitor[]>();
 
     for (const visitor of this.allVisitors()) {
-      const key = this.normalizedIp(visitor.ip);
+      const key = this.groupingKey(visitor);
       const bucket = buckets.get(key);
       if (bucket) bucket.push(visitor);
       else buckets.set(key, [visitor]);
     }
 
     const groups = Array.from(buckets.entries())
-      .map(([ip, visitors]) => ({
-        ip, // display the normalized key (or original if you prefer)
-        visits: visitors.reduce(
-          (sum, visitor) => sum + (Number(visitor.visit) || 1),
-          0,
-        ),
-        visitor: visitors[0],
-        visitors,
-      }))
+      .map(([key, visitors]) => {
+        const [ip, device] = key.split('|');
+        return {
+          key,        // full grouping key "ip|device"
+          ip,
+          device,
+          visits: visitors.reduce(
+            (sum, visitor) => sum + (Number(visitor.visit) || 0),
+            0,
+          ),
+          visitor: visitors[0],
+          visitors,
+        };
+      })
       .sort((a, b) => b.visits - a.visits);
 
     const rows: DisplayRow[] = [];
     for (const group of groups) {
-      rows.push({
-        type: 'group',
-        ip: group.ip,
-        visits: group.visits,
-        visitor: group.visitor,
-        visitors: group.visitors,
-      });
-      if (this.expandedIp() === group.ip) {
+      // Both onRowClick and onToggleClick now use the full key "ip|device",
+      // so always compare against the full group key.
+      if (this.expandedIp() === group.key) {
         rows.push({
           type: 'detail',
+          key: group.key,
           ip: group.ip,
           visits: group.visits,
           visitor: group.visitor,
           visitors: group.visitors,
         });
       }
+      rows.push({
+        type: 'group',
+        key: group.key,
+        ip: group.ip,
+        device: group.device,
+        visits: group.visits,
+        visitor: group.visitor,
+        visitors: group.visitors,
+      });
     }
     return rows;
   });
