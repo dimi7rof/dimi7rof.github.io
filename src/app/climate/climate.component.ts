@@ -74,6 +74,10 @@ const CHART_MA_WINDOW = 5;
 const HOURS_STORAGE_KEY = 'climateHours';
 /** Default selected time period (hours). */
 const DEFAULT_HOURS = 24;
+/** The sensors write a new record every 5 minutes and 20 seconds. */
+const READING_INTERVAL_MS = 5 * 60_000 + 30_000;
+/** Upper bound for the "new readings" badge, so a long outage stays readable. */
+const MAX_NEW_READINGS = 99;
 
 /** Coerce an API cell to a finite number, treating empty strings as missing. */
 function num(value: unknown): number | null {
@@ -159,6 +163,20 @@ export class ClimateComponent implements OnInit, OnDestroy {
     if (!all.length) return this.t('noReadings');
     const last = all[all.length - 1].t;
     return `${this.t('updated')} ${this.ago(this.now() - last)} (${new Date(last).toLocaleString(this.locale())})`;
+  });
+
+  /**
+   * Records the sensors have written since the newest loaded reading.
+   * They are produced at a fixed cadence, so the count is time-based.
+   */
+  newReadings = computed(() => {
+    const all = this.points();
+    if (!all.length) return 0;
+    const elapsed = this.now() - all[all.length - 1].t;
+    return Math.min(
+      MAX_NEW_READINGS,
+      Math.max(0, Math.floor(elapsed / READING_INTERVAL_MS)),
+    );
   });
 
   /** Latest value comes from the newest reading; min/max from the selected range. */

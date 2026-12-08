@@ -190,6 +190,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     agoMin: 'преди {n} мин.',
     agoHour: 'преди {n} ч.',
     agoDay: 'преди {n} д.',
+    newReadingsHint: 'Има нови измервания — обнови, за да ги заредиш.',
     climateWater: 'Гореща и студена вода',
     climateFloors: 'Температура по етажи',
     climateOutside: 'Външна температура',
@@ -309,6 +310,37 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     insufficientTrendData:
       'Няма достатъчно дни с температура и разход за тенденция.',
     comfortRange: 'Комфорт 20,5–23,5°C',
+    close: 'Затвори',
+    aboutKicker: 'Проект',
+    aboutIntro:
+      'Таблото проследява как се представя пелетната отоплителна система във времето и как се държи вкъщи в момента. Съчетава актуалните климатични измервания със записаната история и ги превръща в графики, показатели и прогнози.',
+    aboutF1Title: 'Актуални климатични данни',
+    aboutF1Desc:
+      'Температура на етажите и стаите, външна температура, топла и студена вода, влажност и налягане.',
+    aboutF2Title: 'Текущ сезон',
+    aboutF2Desc:
+      'Разход на пелети, цена на отоплението, работни часове, среден разход и наличност.',
+    aboutF3Title: 'Пелетна наличност',
+    aboutF3Desc:
+      'Оставащи чували, ниво на склада, автономия и прогнозна дата на изчерпване.',
+    aboutF4Title: 'Графики на разхода',
+    aboutF4Desc:
+      'Разход във времето, плъзгащи се средни, температура спрямо разход и цена на ден.',
+    aboutF5Title: 'Анализ на ефективността',
+    aboutF5Desc:
+      'Разход за градусо-ден, сравнение между сезони и ефект от настройките на горелката.',
+    aboutF6Title: 'Сравнение и история',
+    aboutF6Desc:
+      'Сезонни тенденции една до друга и подробна таблица с минали показания.',
+    aboutF7Title: 'Двуезичен интерфейс',
+    aboutF7Desc: 'Български и английски, с експорт на графики като CSV и PNG.',
+    aboutHowTitle: 'Как работи',
+    aboutData:
+      'Данните идват от четири ESP32 устройства, разположени в къщата. Google Sheets служи едновременно като база данни и бекенд, а Google Apps Script публикува историята като JSON за интерфейса.',
+    aboutFlow:
+      '4× ESP32 сензора → Google Sheets → Google Apps Script JSON API → Angular табло',
+    aboutStackTitle: 'Технологии',
+    aboutFooter: 'Нов запис на всеки 5 мин. и 20 сек.',
   },
   en: {
     normConsumption: 'Weather-normalized consumption',
@@ -515,6 +547,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     agoMin: '{n} min ago',
     agoHour: '{n} h ago',
     agoDay: '{n} d ago',
+    newReadingsHint: 'New readings are available — refresh to load them.',
     climateWater: 'Hot and cold water',
     climateFloors: 'Floor temperature',
     climateOutside: 'Outside temperature',
@@ -618,5 +651,37 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     insufficientTrendData:
       'Not enough days with temperature and consumption for a trend.',
     comfortRange: 'Comfort 20.5–23.5°C',
+    close: 'Close',
+    aboutKicker: 'Project',
+    aboutIntro:
+      'A dashboard for tracking how a pellet-heating system performs over time and how it behaves in the house right now. It combines live climate readings with the recorded heating history and turns them into charts, KPIs, and predictions.',
+    aboutF1Title: 'Live climate telemetry',
+    aboutF1Desc:
+      'Indoor floor and room temperatures, outdoor temperature, hot and cold water, humidity and pressure.',
+    aboutF2Title: 'Current season',
+    aboutF2Desc:
+      'Pellet consumption, heating cost, working hours, average burn rate and stock.',
+    aboutF3Title: 'Pellet inventory',
+    aboutF3Desc:
+      'Remaining bags, stock level, autonomy and the predicted run-out date.',
+    aboutF4Title: 'Consumption charts',
+    aboutF4Desc:
+      'Consumption over time, moving averages, temperature versus consumption and cost per day.',
+    aboutF5Title: 'Efficiency analysis',
+    aboutF5Desc:
+      'Consumption per degree-day, comparisons between seasons and the effect of burner settings.',
+    aboutF6Title: 'Season comparison and history',
+    aboutF6Desc:
+      'Side-by-side season trends and a detailed table of past readings.',
+    aboutF7Title: 'Multi-language UI',
+    aboutF7Desc:
+      'Bulgarian and English, with CSV and PNG chart export and responsive layouts.',
+    aboutHowTitle: 'How it works',
+    aboutData:
+      'The readings come from four ESP32 devices placed around the house. Google Sheets is used as both the database and the backend, and Google Apps Script exposes the history as JSON for the frontend.',
+    aboutFlow:
+      '4× ESP32 sensors → Google Sheets → Google Apps Script JSON API → Angular dashboard',
+    aboutStackTitle: 'Tech stack',
+    aboutFooter: 'A new record every 5 min and 20 sec.',
   },
 };

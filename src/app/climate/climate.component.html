@@ -1,5 +1,10 @@
 <div class="clim-top">
-  <p class="clim-stamp"><i class="clim-dot" [class.stale]="stale()"></i><span>{{ stamp() }}</span></p>
+  <p class="clim-stamp"><i class="clim-dot" [class.stale]="stale()"></i><span>{{ stamp() }}</span>
+    @if (newReadings() > 0) {
+    <span class="clim-new" [title]="t('newReadingsHint')" [attr.aria-label]="t('newReadingsHint')">+{{ newReadings()
+      }}</span>
+    }
+  </p>
   <div class="clim-range" role="group" [attr.aria-label]="t('climateRange')">
     @for (h of ranges; track h) {
     <button type="button" class="clim-range-btn" [class.active]="hours() === h" [attr.aria-pressed]="hours() === h"
