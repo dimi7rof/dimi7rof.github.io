@@ -11,12 +11,8 @@ import { Component, computed, input } from '@angular/core';
           aria-hidden="true"
           [style.height.px]="height()"
         >
-          <span class="skeleton-loader">
-            <i></i><i></i><i></i><i></i>
-          </span>
-          <span class="skeleton-lines">
-            <i></i><i></i>
-          </span>
+          <span class="skeleton-loader"> <i></i><i></i><i></i><i></i> </span>
+          <span class="skeleton-lines"> <i></i><i></i> </span>
         </div>
       }
     </div>
@@ -49,7 +45,6 @@ import { Component, computed, input } from '@angular/core';
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.04),
           0 16px 36px -30px rgba(54, 197, 216, 0.55);
-        animation: skeleton-frame 3.2s ease-in-out infinite;
       }
 
       /* Soft diagonal sheen sweeping across the card. */
@@ -101,7 +96,6 @@ import { Component, computed, input } from '@angular/core';
         align-items: center;
         gap: 5px;
         height: 28px;
-        filter: drop-shadow(0 0 9px rgba(54, 197, 216, 0.28));
       }
 
       .skeleton-loader::before {
@@ -158,9 +152,11 @@ import { Component, computed, input } from '@angular/core';
       }
 
       .skeleton-lines i {
+        position: relative;
         display: block;
         height: 6px;
         width: 100%;
+        overflow: hidden;
         border-radius: 999px;
         background: linear-gradient(
           90deg,
@@ -168,29 +164,29 @@ import { Component, computed, input } from '@angular/core';
           rgba(145, 162, 181, 0.28),
           rgba(145, 162, 181, 0.08)
         );
-        background-size: 220% 100%;
+      }
+
+      /* Shimmer slides via transform so it never repaints the line. */
+      .skeleton-lines i::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(191, 219, 254, 0.22),
+          transparent
+        );
+        transform: translateX(-100%);
         animation: skeleton-line 2.2s linear infinite;
       }
 
       .skeleton-lines i:last-child {
         width: 64%;
-        animation-delay: 0.18s;
       }
 
-      @keyframes skeleton-frame {
-        0%,
-        100% {
-          border-color: rgba(38, 56, 74, 0.85);
-          box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.04),
-            0 16px 36px -30px rgba(54, 197, 216, 0.45);
-        }
-        50% {
-          border-color: rgba(54, 197, 216, 0.45);
-          box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.06),
-            0 0 30px -12px rgba(54, 197, 216, 0.6);
-        }
+      .skeleton-lines i:last-child::after {
+        animation-delay: 0.18s;
       }
 
       @keyframes skeleton-sheen {
@@ -246,30 +242,67 @@ import { Component, computed, input } from '@angular/core';
 
       @keyframes skeleton-line {
         from {
-          background-position: 180% 0;
+          transform: translateX(-100%);
         }
         to {
-          background-position: -80% 0;
+          transform: translateX(100%);
         }
       }
 
+      /* Gentle, non-moving fallback for reduced-motion sessions. */
+      @keyframes skeleton-calm {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+
+      /*
+       * Windows can report this preference whenever animation effects are off:
+       * the accessibility toggle, Remote Desktop sessions, or some power modes.
+       * A fully static skeleton looked like a frozen page, so keep an
+       * opacity-only pulse: it shows activity without spatial motion.
+       */
       @media (prefers-reduced-motion: reduce) {
         .skeleton-card,
         .skeleton-card::before,
         .skeleton-card::after,
         .skeleton-loader::before,
         .skeleton-loader i,
-        .skeleton-lines i {
+        .skeleton-lines i,
+        .skeleton-lines i::after {
           animation: none;
         }
 
-        .skeleton-card::before {
+        .skeleton-card {
+          animation: skeleton-calm 3.4s ease-in-out infinite;
+        }
+
+        .skeleton-card::before,
+        .skeleton-lines i::after {
           display: none;
         }
 
+        .skeleton-card::after {
+          opacity: 0.45;
+          transform: scale(1);
+        }
+
+        .skeleton-loader::before {
+          opacity: 0.5;
+          transform: scale(1);
+        }
+
         .skeleton-loader i {
-          opacity: 0.75;
-          transform: scaleY(0.6);
+          opacity: 0.7;
+          transform: scaleY(0.55);
+        }
+
+        .skeleton-lines i {
+          opacity: 0.65;
         }
       }
     `,
