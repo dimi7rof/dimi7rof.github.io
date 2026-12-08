@@ -12,7 +12,6 @@ import { ScrollToTopComponent } from './containers/scroll-to-top.component/scrol
 import { SkillsComponent } from './containers/skills.component/skills.component';
 import { SummaryComponent } from './containers/summary.component/summary.component';
 import { TitleComponent } from './containers/title.component/title.component';
-import { SummaryStatComponent } from './hidden/summary.component/summary.component';
 import { VisitTrackerService } from '../services/visit-tracker.service';
 
 @Component({
@@ -29,7 +28,6 @@ import { VisitTrackerService } from '../services/visit-tracker.service';
     ProjectsComponent,
     CertificateComponent,
     ScrollToTopComponent,
-    SummaryStatComponent,
   ],
   templateUrl: './cv.component.html',
   styleUrls: ['./cv.component.css', './styles.css'],
@@ -260,18 +258,6 @@ export class CVComponent {
     }
 
     pdf.save('Todor-Dimitrov-CV.pdf');
-  }
-
-  showSummary() {
-    this.summaryPopupVisible.update((visible) => !visible);
-  }
-
-  hideSummary() {
-    this.summaryPopupVisible.set(false);
-  }
-
-  openHistory() {
-    this.router.navigate(['/stat']);
   }
 
   openLinks() {

@@ -19,13 +19,6 @@ export const routes: Routes = [
       import('./cv-blue/cv-blue.component').then((m) => m.CVBlueComponent),
   },
   {
-    path: 'stat',
-    loadComponent: () =>
-      import('./cv-green/hidden/visitors.component/visitors.component').then(
-        (m) => m.VisitorsComponent,
-      ),
-  },
-  {
     path: 'links',
     loadComponent: () =>
       import('./cv-green/hidden/links.component/links.component').then(
