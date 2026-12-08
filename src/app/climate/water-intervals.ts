@@ -1,7 +1,7 @@
 import { ClimatePoint } from '../models';
 
 /** A cold-water fall of at least this many degrees marks a cooling interval. */
-export const COLD_CHANGE_MIN = 6;
+export const COLD_CHANGE_MIN = 8;
 
 /** A climate reading whose cold-water value is known. */
 export type ColdPoint = ClimatePoint & { cold: number };

@@ -223,12 +223,12 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Средна температура',
     waterIntervalsTitle: 'Интервали на горене и охлаждане',
     waterIntervalsDesc:
-      'Определят се по студената вода: непрекъснато понижение от поне 6°C = охлаждане, всичко останало = горене.',
+      'Определят се по студената вода: непрекъснато понижение от поне 8°C = охлаждане, всичко останало = горене.',
     intervals: 'интервала',
     burning: 'горене',
     cooling: 'охлаждане',
     noIntervalsFound:
-      'Няма непрекъснато понижение на студената вода от поне 6°C.',
+      'Няма непрекъснато понижение на студената вода от поне 8°C.',
     thType: 'Тип',
     thStart: 'Начало',
     thEnd: 'Край',
@@ -577,11 +577,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Average peak',
     waterIntervalsTitle: 'Burning and cooling intervals',
     waterIntervalsDesc:
-      'Detected from cold water: a continuous drop of at least 6°C = cooling, everything else = burning.',
+      'Detected from cold water: a continuous drop of at least 8°C = cooling, everything else = burning.',
     intervals: 'intervals',
     burning: 'Burning',
     cooling: 'Cooling',
-    noIntervalsFound: 'No continuous cold-water drop of at least 6°C found.',
+    noIntervalsFound: 'No continuous cold-water drop of at least 8°C found.',
     thType: 'Type',
     thStart: 'Start',
     thEnd: 'End',
