@@ -138,6 +138,8 @@ export class DashboardComponent implements OnInit {
 
   switchView(view: DashboardView): void {
     this.view.set(view);
+    // Always start a newly selected tab at the top of the page.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     if (view === 'climate') {
       afterNextRender(() => this.climate()?.redraw(), {
         injector: this.injector,
