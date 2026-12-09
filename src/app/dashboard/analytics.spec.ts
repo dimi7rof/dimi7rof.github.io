@@ -332,7 +332,7 @@ describe('settings efficiency ranking', () => {
     expect(result.all[0].costPerDay).toBe(3);
   });
 
-  it('ranks comfortable settings by kg/degree-day and pushes uncomfortable ones last', () => {
+  it('ranks settings by kg/degree-day regardless of comfort', () => {
     const result = settingsEfficiency(
       [
         day(0, {
@@ -353,8 +353,8 @@ describe('settings efficiency ranking', () => {
         }),
         day(2, {
           espAvg: 2,
-          kg: 40,
-          kgPerDay: 40,
+          kg: 10,
+          kgPerDay: 10,
           f1Max: 18,
           f2Max: 18,
           ...SETTING_B,
@@ -389,14 +389,15 @@ describe('settings efficiency ranking', () => {
 
     const bucket = result.buckets.find((candidate) => candidate.key === '0-5');
     expect(bucket?.groups.map((group) => group.settingsKey)).toEqual([
+      settingsKeyOf(record(SETTING_B)),
       settingsKeyOf(record(SETTING_C)),
       settingsKeyOf(record(SETTING_A)),
-      settingsKeyOf(record(SETTING_B)),
     ]);
-    const [c, a, b] = bucket!.groups;
+    const [b, c, a] = bucket!.groups;
     expect(c.kgPerDegreeDay).toBeCloseTo(60 / 48);
     expect(c.confidence).toBe('medium');
     expect(a.kgPerDegreeDay).toBeCloseTo(2);
+    expect(b.kgPerDegreeDay).toBeCloseTo(10 / 16);
     expect(b.comfortOk).toBe(false);
   });
 

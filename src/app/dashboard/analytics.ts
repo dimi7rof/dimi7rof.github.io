@@ -13,7 +13,7 @@ export const MIN_DEGREE_DELTA = 2;
 export const MIN_ROLLING_DEGREE_DAYS = 2;
 /** Intervals shorter than this are drawn with a different marker (noisy data). */
 export const SHORT_INTERVAL_HOURS = 24;
-/** Indoor comfort band used when ranking burner settings. */
+/** Indoor comfort band used when recommending a burner setting. */
 export const COMFORT_MIN = 20.5;
 export const COMFORT_MAX = 23.5;
 
@@ -443,12 +443,9 @@ export function settingsEfficiency(
   });
 
   buckets.forEach((bucket) => {
-    bucket.groups.sort((a, b) => {
-      const aComfort = a.comfortOk === false ? 1 : 0;
-      const bComfort = b.comfortOk === false ? 1 : 0;
-      if (aComfort !== bComfort) return aComfort - bComfort;
-      return (a.kgPerDegreeDay ?? Infinity) - (b.kgPerDegreeDay ?? Infinity);
-    });
+    bucket.groups.sort(
+      (a, b) => (a.kgPerDegreeDay ?? Infinity) - (b.kgPerDegreeDay ?? Infinity),
+    );
   });
 
   return { buckets: buckets.filter((bucket) => bucket.groups.length), all };
