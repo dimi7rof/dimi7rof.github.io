@@ -215,7 +215,11 @@ export class SeasonTabComponent implements OnInit {
       },
       {
         label: t('costPerDegreeDayKpi'),
-        value: this.store.fmt(efficiency.costPerDegreeDay, 2, ` ${cur}/°D`),
+        value: this.store.fmt(
+          efficiency.costPerDegreeDay,
+          2,
+          ` ${cur}/${t('degreeDay')}`,
+        ),
         foot: `${t('totalSeasonCost')}: ${this.store.fmt(efficiency.cost, 2, ` ${cur}`)}`,
         accent: 'accent-blue',
         icon: '€',

@@ -45,8 +45,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     cumulativeDesc:
       'Наклонът показва реалния разход кг на градусо-ден; промяна в наклона издава промяна в ефективността.',
     cumulativeKg: 'Натрупани кг',
+    degreeDay: '°C/ден',
     degreeDays: 'Градусо-дни',
-    kgPerDegreeDay: 'кг/градусо-ден',
+    kgPerDegreeDay: 'кг/°C/ден',
     noCumulativeData:
       'Няма достатъчно дни с едновременно отчетени температура и разход.',
     chartSummary:
@@ -423,8 +424,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     cumulativeDesc:
       'The slope is the real kg per degree-day; a change in slope reveals a change in efficiency.',
     cumulativeKg: 'Cumulative kg',
+    degreeDay: '°C/day',
     degreeDays: 'Degree-days',
-    kgPerDegreeDay: 'kg/degree-day',
+    kgPerDegreeDay: 'kg/°C/day',
     noCumulativeData:
       'Not enough days with both temperature and consumption recorded.',
     chartSummary:
