@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Kpis, SeasonRecord } from '../models';
 import {
   BGN_PER_EUR,
+  BurnForecast,
   DAY_MS,
   KG_PER_BAG,
   averageRecentConsumption,
@@ -12,6 +13,7 @@ import {
   cumulativeSlope,
   efficiencyByBucket,
   efficiencyDegradation,
+  expectedBurnForecast,
   hasSettings,
   indoorOf,
   intervalDays,
@@ -708,6 +710,65 @@ describe('refill projection', () => {
     const single = refill([record({ timestamp: Date.UTC(2026, 0, 1), bags: 10 })]);
     expect(single?.avgGapH).toBeNull();
     expect(single?.nextTs).toBeNull();
+  });
+});
+
+describe('expected burn forecast', () => {
+  it('forecasts bags burned since the last refill from the last 3 refills', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({ timestamp: start, bags: 10 }),
+      record({ timestamp: start + 10 * DAY_MS, bags: 10 }),
+      record({ timestamp: start + 20 * DAY_MS, bags: 10 }),
+    ];
+    // 20 bags over 20 days = 1 bag/day; 2 days after the last refill = 2 bags.
+    const result = expectedBurnForecast(records, start + 22 * DAY_MS);
+    expect(result.expectedBags).toBeCloseTo(2);
+  });
+
+  it('averages only the last three refills consumption', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({ timestamp: start, bags: 1 }), // 100-day gap at 0.1 bags/day
+      record({ timestamp: start + 100 * DAY_MS, bags: 10 }),
+      record({ timestamp: start + 110 * DAY_MS, bags: 10 }),
+      record({ timestamp: start + 120 * DAY_MS, bags: 10 }),
+      record({ timestamp: start + 130 * DAY_MS, bags: 10 }),
+    ];
+    // The old 0.1 bags/day gap is excluded: 1 bag/day × 5 days.
+    const result = expectedBurnForecast(records, start + 135 * DAY_MS);
+    expect(result.expectedBags).toBeCloseTo(5);
+  });
+
+  it('weights the last three intervals by their length', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({ timestamp: start, bags: 0.5 }),
+      record({ timestamp: start + 1 * DAY_MS, bags: 1 }),
+      record({ timestamp: start + 4 * DAY_MS, bags: 9 }),
+    ];
+    // 10 bags over 4 days (2.5 bags/day) × 2 days since the last refill.
+    const result = expectedBurnForecast(records, start + 6 * DAY_MS);
+    expect(result.expectedBags).toBeCloseTo(5);
+  });
+
+  it('returns zero at the last refill and null without enough refills', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({ timestamp: start, bags: 10 }),
+      record({ timestamp: start + 10 * DAY_MS, bags: 10 }),
+    ];
+    expect(
+      expectedBurnForecast(records, start + 10 * DAY_MS).expectedBags,
+    ).toBe(0);
+
+    const empty: BurnForecast = { expectedBags: null };
+    expect(expectedBurnForecast([])).toEqual(empty);
+    expect(
+      expectedBurnForecast([
+        record({ timestamp: Date.UTC(2026, 0, 1), bags: 10 }),
+      ]),
+    ).toEqual(empty);
   });
 });
 

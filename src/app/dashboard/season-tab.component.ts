@@ -126,14 +126,9 @@ export class SeasonTabComponent implements OnInit {
       return `${timeUntilRefill} · ${averageGap}`;
     })();
     const lastRefill = Date.now() - (refill?.latest.timestamp ?? 0);
+    const forecast = this.store.burnForecast();
     const efficiency = this.store.efficiencySummary();
     const trend = this.store.efficiencyDegradation();
-    const comfortFoot =
-      efficiency.comfortOk === null
-        ? t('notAvailable')
-        : efficiency.comfortOk
-          ? t('comfortWithin')
-          : t('comfortOutside');
     const trendAccent =
       trend?.status === 'improving'
         ? 'accent-green'
@@ -203,6 +198,19 @@ export class SeasonTabComponent implements OnInit {
         icon: '◫',
       },
       {
+        label: t('expectedBurned'),
+        value:
+          forecast.expectedBags == null
+            ? '—'
+            : this.store.fmt(forecast.expectedBags, 1, ` ${t('bags')}`),
+        foot:
+          forecast.expectedBags == null
+            ? t('noRefill')
+            : t('expectedBurnedFoot').replace('{n}', '3'),
+        accent: 'accent-orange',
+        icon: '⌛',
+      },
+      {
         label: t('seasonEfficiencyKpi'),
         value: this.store.fmt(
           efficiency.kgPerDegreeDay,
@@ -214,40 +222,11 @@ export class SeasonTabComponent implements OnInit {
         icon: '⤓',
       },
       {
-        label: t('costPerDegreeDayKpi'),
-        value: this.store.fmt(
-          efficiency.costPerDegreeDay,
-          2,
-          ` ${cur}/${t('degreeDay')}`,
-        ),
-        foot: `${t('totalSeasonCost')}: ${this.store.fmt(efficiency.cost, 2, ` ${cur}`)}`,
-        accent: 'accent-blue',
-        icon: '€',
-      },
-      {
         label: t('avgBurnRate'),
         value: this.store.fmt(efficiency.kgPerHour, 2, ` ${t('kgPerHour')}`),
         foot: `${t('totalHours')}: ${this.store.fmt(efficiency.hours, 0, ` ${t('unitHour')}`)}`,
         accent: 'accent-orange',
         icon: '♨',
-      },
-      {
-        label: t('normalizedDaily'),
-        value: this.store.fmt(
-          efficiency.normalisedKgPerDay,
-          1,
-          ` ${t('kgPerDay')}`,
-        ),
-        foot: `${t('refTemp')}: ${this.store.refTemp()}°C`,
-        accent: 'accent-purple',
-        icon: '⧉',
-      },
-      {
-        label: t('indoorAverage'),
-        value: this.store.fmt(efficiency.indoorAvg, 1, '°C'),
-        foot: comfortFoot,
-        accent: 'accent-green',
-        icon: '⌂',
       },
       {
         label: t('efficiencyTrendKpi'),

@@ -635,6 +635,41 @@ export function refill(records: readonly SeasonRecord[]): RefillInfo | null {
   return { latest, avgGapH, nextTs };
 }
 
+export interface BurnForecast {
+  /** Bags burned since the latest refill, or null when unknown. */
+  expectedBags: number | null;
+}
+
+/**
+ * Bags burned since the latest refill up to `now`, projected from the average
+ * burn rate of the last 3 refills (bags per day between consecutive refills).
+ * A refill is a row with bags > 0.
+ */
+export function expectedBurnForecast(
+  records: readonly SeasonRecord[],
+  now = Date.now(),
+): BurnForecast {
+  const info = refill(records);
+  if (!info) return { expectedBags: null };
+
+  const refills = records.filter((record) => (record.bags ?? 0) > 0);
+  if (refills.length < 2) return { expectedBags: null };
+
+  const gaps: { bags: number; days: number }[] = [];
+  for (let i = 1; i < refills.length; i++) {
+    const days = (refills[i].timestamp - refills[i - 1].timestamp) / DAY_MS;
+    if (days > 0) gaps.push({ bags: refills[i].bags ?? 0, days });
+  }
+  const recent = gaps.slice(-3);
+  const days = recent.reduce((sum, gap) => sum + gap.days, 0);
+  if (days <= 0) return { expectedBags: null };
+
+  const bagsPerDay =
+    recent.reduce((sum, gap) => sum + gap.bags, 0) / days;
+  const elapsedDays = Math.max(0, (now - info.latest.timestamp) / DAY_MS);
+  return { expectedBags: bagsPerDay * elapsedDays };
+}
+
 /** Stock in bags, falling back to kg. */
 export function stockBagsOf(
   kpis: Partial<Kpis>,

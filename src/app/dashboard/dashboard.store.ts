@@ -30,6 +30,7 @@ import {
   cumulativeSlope,
   efficiencyByBucket,
   efficiencyDegradation,
+  expectedBurnForecast,
   indoorOf,
   latestConsumptionBagsPerDay,
   normalise,
@@ -204,6 +205,11 @@ export class DashboardStore {
     efficiencyByBucket(this.records(), this.baseTemp()),
   );
   readonly refill = computed(() => refill(this.records()));
+
+  /** Bags burned since the last refill, from the last 3 refills' burn rate. */
+  readonly burnForecast = computed(() =>
+    expectedBurnForecast(this.records(), this.now()),
+  );
 
   /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */
   readonly autonomyLastRecorded = computed<number | null>(() => {

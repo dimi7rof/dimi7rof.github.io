@@ -28,7 +28,7 @@
     <span class="pill">{{ store.records().length }} {{ store.t('readings') }}</span>
   </div>
   @if (store.seasonLoading() && !store.seasonData()) {
-  <app-skeleton [count]="12" [height]="104" [gridClass]="'kpi-grid'" />
+  <app-skeleton [count]="10" [height]="104" [gridClass]="'kpi-grid'" />
   }
   @else {
   <div class="grid kpi-grid">
