@@ -23,6 +23,7 @@ import {
   recommendedSetting,
   refill,
   rolling,
+  seasonEfficiency,
   seasonNormalizedAverage,
   settingsEfficiency,
   settingsKeyOf,
@@ -807,5 +808,87 @@ describe('weather normalisation and cost conversion', () => {
     expect(toEur(BGN_PER_EUR * 100, 'BGN')).toBe(100);
     expect(toEur(100.005, 'EUR')).toBe(100.01);
     expect(toEur(null, 'BGN')).toBeNull();
+  });
+});
+
+describe('season efficiency summary', () => {
+  it('aggregates degree-days, cost, hours and indoor comfort across rows', () => {
+    const summary = seasonEfficiency(
+      [
+        day(0, {
+          espAvg: 10,
+          kg: 20,
+          kgPerDay: 20,
+          costPerDay: 4,
+          hours: 24,
+          f1Max: 21,
+          f2Max: 23,
+        }),
+        day(1, {
+          espAvg: 2,
+          kg: 30,
+          kgPerDay: 30,
+          costPerDay: 6,
+          hours: 24,
+          f1Max: 22,
+          f2Max: 22,
+        }),
+        // Too close to the base temperature: excluded from the degree-day ratios
+        // but still counted in total cost, hours and the burn rate.
+        day(2, {
+          espAvg: 17,
+          kg: 10,
+          kgPerDay: 10,
+          costPerDay: 2,
+          hours: 12,
+          f1Max: 18,
+          f2Max: 18,
+        }),
+      ],
+      BASE,
+      5,
+    );
+
+    expect(summary.degreeDays).toBe(24);
+    expect(summary.kg).toBe(50);
+    expect(summary.kgPerDegreeDay).toBeCloseTo(50 / 24);
+    expect(summary.costPerDegreeDay).toBeCloseTo(10 / 24);
+    expect(summary.kgPerHour).toBeCloseTo(60 / 60);
+    expect(summary.normalisedKgPerDay).toBeCloseTo((50 / 24) * 13);
+    expect(summary.hours).toBe(60);
+    expect(summary.cost).toBe(11);
+    expect(summary.indoorAvg).toBeCloseTo(21.2);
+    expect(summary.comfortOk).toBe(true);
+  });
+
+  it('falls back to kg/day when the row has no kg total', () => {
+    const summary = seasonEfficiency(
+      [day(0, { espAvg: 2, kgPerDay: 16, hours: 48 })],
+      BASE,
+      5,
+    );
+
+    expect(summary.kg).toBe(32);
+    expect(summary.kgPerDegreeDay).toBeCloseTo(32 / 32);
+    expect(summary.kgPerHour).toBeCloseTo(32 / 48);
+  });
+
+  it('reports null ratios and an outside-comfort flag when data is missing', () => {
+    const empty = seasonEfficiency([], BASE, 5);
+    expect(empty.kgPerDegreeDay).toBeNull();
+    expect(empty.costPerDegreeDay).toBeNull();
+    expect(empty.kgPerHour).toBeNull();
+    expect(empty.normalisedKgPerDay).toBeNull();
+    expect(empty.indoorAvg).toBeNull();
+    expect(empty.comfortOk).toBeNull();
+    expect(empty.cost).toBeNull();
+
+    const cold = seasonEfficiency(
+      [day(0, { espAvg: 2, kg: 16, f1Max: 18, f2Max: 18 })],
+      BASE,
+      5,
+    );
+    expect(cold.comfortOk).toBe(false);
+    expect(cold.costPerDegreeDay).toBeNull();
   });
 });

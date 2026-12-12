@@ -734,6 +734,105 @@ export function seasonNormalizedAverage(
   return degreeDays > 0 ? (kgSum / degreeDays) * (base - ref) : null;
 }
 
+export interface SeasonEfficiencySummary {
+  /** Season kg per degree-day at the selected base temperature. */
+  kgPerDegreeDay: number | null;
+  /** Season cost per degree-day (same rows as the kg ratio). */
+  costPerDegreeDay: number | null;
+  /** Average kg burned per elapsed hour (kg ÷ interval hours). */
+  kgPerHour: number | null;
+  /** Season kg/day normalized to the reference outdoor temperature. */
+  normalisedKgPerDay: number | null;
+  /** Day-weighted average indoor temperature. */
+  indoorAvg: number | null;
+  /** Whether `indoorAvg` sits inside the comfort band. */
+  comfortOk: boolean | null;
+  degreeDays: number;
+  kg: number;
+  cost: number | null;
+  hours: number;
+}
+
+/**
+ * Season-level burner efficiency summary. Ratios are aggregated across rows
+ * (not averaged per row) so long intervals weigh more than short ones.
+ */
+export function seasonEfficiency(
+  records: readonly SeasonRecord[],
+  base: number,
+  reference: number,
+): SeasonEfficiencySummary {
+  let degreeDays = 0;
+  let kg = 0;
+  let costForDegree = 0;
+  let totalCost = 0;
+  let totalCostDays = 0;
+  let hours = 0;
+  let kgForRate = 0;
+  let hoursForRate = 0;
+  let indoorWeighted = 0;
+  let indoorDays = 0;
+
+  records.forEach((record) => {
+    const days = intervalDays(record);
+    const recordKg = isFiniteNumber(record.kg)
+      ? record.kg
+      : isFiniteNumber(record.kgPerDay)
+        ? record.kgPerDay * days
+        : null;
+    const temperature = outdoorOf(record);
+
+    if (recordKg != null && temperature != null) {
+      const delta = base - temperature;
+      if (delta >= MIN_DEGREE_DELTA) {
+        degreeDays += delta * days;
+        kg += recordKg;
+        if (isFiniteNumber(record.costPerDay)) {
+          costForDegree += record.costPerDay * days;
+        }
+      }
+    }
+
+    if (isFiniteNumber(record.costPerDay)) {
+      totalCost += record.costPerDay * days;
+      totalCostDays += days;
+    }
+
+    if (isFiniteNumber(record.hours) && record.hours > 0) {
+      hours += record.hours;
+      if (recordKg != null) {
+        kgForRate += recordKg;
+        hoursForRate += record.hours;
+      }
+    }
+
+    const indoor = indoorOf(record);
+    if (indoor != null && Number.isFinite(indoor)) {
+      indoorWeighted += indoor * days;
+      indoorDays += days;
+    }
+  });
+
+  const indoorAvg = indoorDays > 0 ? indoorWeighted / indoorDays : null;
+
+  return {
+    kgPerDegreeDay: degreeDays > 0 ? kg / degreeDays : null,
+    costPerDegreeDay:
+      degreeDays > 0 && totalCostDays > 0 ? costForDegree / degreeDays : null,
+    kgPerHour: hoursForRate > 0 ? kgForRate / hoursForRate : null,
+    normalisedKgPerDay: seasonNormalizedAverage(records, base, reference),
+    indoorAvg,
+    comfortOk:
+      indoorAvg == null
+        ? null
+        : indoorAvg >= COMFORT_MIN && indoorAvg <= COMFORT_MAX,
+    degreeDays,
+    kg,
+    cost: totalCostDays > 0 ? totalCost : null,
+    hours,
+  };
+}
+
 /** kg consumed per degree of heating work; null when the work is not positive. */
 export function kgPerDegree(
   record: SeasonRecord,

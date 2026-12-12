@@ -35,6 +35,7 @@ import {
   recommendedSetting,
   refill,
   rolling,
+  seasonEfficiency,
   settingsEfficiency,
   stockBagsOf,
   tempFit,
@@ -193,6 +194,9 @@ export class DashboardStore {
   );
   readonly efficiencyDegradation = computed(() =>
     efficiencyDegradation(this.records(), this.baseTemp()),
+  );
+  readonly efficiencySummary = computed(() =>
+    seasonEfficiency(this.records(), this.baseTemp(), this.refTemp()),
   );
   readonly refill = computed(() => refill(this.records()));
 

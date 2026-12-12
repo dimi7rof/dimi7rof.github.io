@@ -119,6 +119,20 @@ export class SeasonTabComponent implements OnInit {
       return `${timeUntilRefill} · ${averageGap}`;
     })();
     const lastRefill = Date.now() - (refill?.latest.timestamp ?? 0);
+    const efficiency = this.store.efficiencySummary();
+    const trend = this.store.efficiencyDegradation();
+    const comfortFoot =
+      efficiency.comfortOk === null
+        ? t('notAvailable')
+        : efficiency.comfortOk
+          ? t('comfortWithin')
+          : t('comfortOutside');
+    const trendAccent =
+      trend?.status === 'improving'
+        ? 'accent-green'
+        : trend?.status === 'degrading'
+          ? 'accent-red'
+          : 'accent-blue';
 
     return [
       {
@@ -180,6 +194,58 @@ export class SeasonTabComponent implements OnInit {
             : this.store.fmt(k.stockKg, 0, ' kg'),
         accent: 'accent-green',
         icon: '◫',
+      },
+      {
+        label: t('seasonEfficiencyKpi'),
+        value: this.store.fmt(
+          efficiency.kgPerDegreeDay,
+          2,
+          ` ${t('kgPerDegreeDay')}`,
+        ),
+        foot: `${t('baseTemp')}: ${this.store.baseTemp()}°C · ${this.store.fmt(efficiency.degreeDays, 0)} ${t('degreeDays')}`,
+        accent: 'accent-cyan',
+        icon: '⤓',
+      },
+      {
+        label: t('costPerDegreeDayKpi'),
+        value: this.store.fmt(efficiency.costPerDegreeDay, 2, ` ${cur}/°D`),
+        foot: `${t('totalSeasonCost')}: ${this.store.fmt(efficiency.cost, 2, ` ${cur}`)}`,
+        accent: 'accent-blue',
+        icon: '€',
+      },
+      {
+        label: t('avgBurnRate'),
+        value: this.store.fmt(efficiency.kgPerHour, 2, ` ${t('kgPerHour')}`),
+        foot: `${t('totalHours')}: ${this.store.fmt(efficiency.hours, 0, ` ${t('unitHour')}`)}`,
+        accent: 'accent-orange',
+        icon: '♨',
+      },
+      {
+        label: t('normalizedDaily'),
+        value: this.store.fmt(
+          efficiency.normalisedKgPerDay,
+          1,
+          ` ${t('kgPerDay')}`,
+        ),
+        foot: `${t('refTemp')}: ${this.store.refTemp()}°C`,
+        accent: 'accent-purple',
+        icon: '⧉',
+      },
+      {
+        label: t('indoorAverage'),
+        value: this.store.fmt(efficiency.indoorAvg, 1, '°C'),
+        foot: comfortFoot,
+        accent: 'accent-green',
+        icon: '⌂',
+      },
+      {
+        label: t('efficiencyTrendKpi'),
+        value: trend ? this.store.signed(trend.changePct, 1, '%') : '—',
+        foot: trend
+          ? `${this.store.trendLabel(trend.status)} · ${this.store.fmt(trend.days, 0)} ${t('days')}`
+          : t('insufficientTrendData'),
+        accent: trendAccent,
+        icon: trend?.status === 'improving' ? '↘' : '↗',
       },
     ];
   });
