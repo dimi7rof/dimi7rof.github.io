@@ -26,15 +26,13 @@ const SCROLL_DEADZONE_PX = 24;
 const HIDE_TABS_AFTER_DOWN_SCROLL = 96;
 /** Minimum upward scroll (px) before the hidden bottom bar is shown again. */
 const SHOW_TABS_AFTER_UP_SCROLL = 48;
+/** Distance (px) from the document end that counts as reaching the bottom. */
+const BOTTOM_REVEAL_OFFSET_PX = 8;
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [
-    ClimateComponent,
-    SeasonTabComponent,
-    CompareTabComponent,
-  ],
+  imports: [ClimateComponent, SeasonTabComponent, CompareTabComponent],
   providers: [DashboardStore],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -173,6 +171,17 @@ export class DashboardComponent implements OnInit {
     if (!this.autoHideToolbar.matches) return;
 
     const scrollY = Math.max(0, window.scrollY);
+
+    // Always reveal the bar once the page end is reached, so the tabs and the
+    // back-to-top button stay reachable after scrolling all the way down.
+    if (this.isAtPageEnd(scrollY)) {
+      this.lastScrollY = scrollY;
+      this.upScroll = 0;
+      this.downScroll = 0;
+      if (!this.tabsVisible()) this.tabsVisible.set(true);
+      return;
+    }
+
     const delta = scrollY - this.lastScrollY;
     if (Math.abs(delta) < SCROLL_DEADZONE_PX) return;
 
@@ -207,6 +216,14 @@ export class DashboardComponent implements OnInit {
       this.upScroll = 0;
       this.tabsVisible.set(true);
     }
+  }
+
+  private isAtPageEnd(scrollY: number): boolean {
+    const pageHeight = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight,
+    );
+    return scrollY + window.innerHeight >= pageHeight - BOTTOM_REVEAL_OFFSET_PX;
   }
 
   @HostListener('window:resize')
