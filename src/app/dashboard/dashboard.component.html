@@ -19,8 +19,7 @@
     </div>
   </header>
 
-  <div #toolbarAnchor class="toolbar-anchor" aria-hidden="true"></div>
-  <div #toolbar class="toolbar" [class.tabs-hidden]="!tabsVisible()" (focusin)="showTabs()">
+  <div class="toolbar" [class.tabs-hidden]="!tabsVisible()" (focusin)="showTabs()">
     <nav class="tabs" role="tablist" [attr.aria-label]="t('tabsLabel')">
       @for (tab of tabs; track tab.view; let i = $index) {
       <button class="tab" role="tab" [id]="'tab-' + tab.view" [attr.aria-selected]="view() === tab.view"

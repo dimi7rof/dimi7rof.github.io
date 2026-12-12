@@ -1141,13 +1141,28 @@ tbody tr:hover {
   }
 }
 
-/* ---------- Phones (portrait & landscape): auto-hiding sticky tab bar ---------- */
+/* ---------- Phones (portrait & landscape): auto-hiding bottom tab bar ---------- */
 @media (orientation: portrait) and (max-width: 600px),
   (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
+  /* Leave room for the fixed bottom bar so the footer stays reachable. */
+  .app {
+    padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+  }
+
   .toolbar {
-    margin: 0 0 14px;
-    padding: 6px;
-    background: rgba(13, 23, 33, 0.92);
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: rgba(13, 23, 33, 0.96);
+    box-shadow: 0 -12px 28px -22px rgba(54, 197, 216, 0.7);
     transition:
       transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
       box-shadow 200ms ease;
@@ -1156,11 +1171,7 @@ tbody tr:hover {
 
   .toolbar.tabs-hidden {
     pointer-events: none;
-    transform: translateY(calc(-100% - 8px));
-  }
-
-  .toolbar:not(.tabs-hidden) {
-    box-shadow: 0 12px 28px -22px rgba(54, 197, 216, 0.7);
+    transform: translateY(calc(100% + 8px));
   }
 }
 

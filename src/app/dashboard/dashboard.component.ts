@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   HostListener,
   Injector,
   OnInit,
@@ -23,9 +22,9 @@ import { Lang } from '../translations';
 
 /** Minimum accumulated scroll (px) before the toolbar reacts, so tiny nudges are ignored. */
 const SCROLL_DEADZONE_PX = 24;
-/** Minimum downward scroll (px) after the bar sticks before it hides. */
+/** Minimum downward scroll (px) before the bottom bar hides. */
 const HIDE_TABS_AFTER_DOWN_SCROLL = 96;
-/** Minimum upward scroll (px) before the hidden sticky toolbar is shown again. */
+/** Minimum upward scroll (px) before the hidden bottom bar is shown again. */
 const SHOW_TABS_AFTER_UP_SCROLL = 48;
 
 @Component({
@@ -56,15 +55,11 @@ export class DashboardComponent implements OnInit {
   readonly view = signal<DashboardView>('climate');
   readonly tabsVisible = signal(true);
 
-  private readonly toolbarAnchor =
-    viewChild<ElementRef<HTMLElement>>('toolbarAnchor');
   readonly climate = viewChild(ClimateComponent);
 
   private lastScrollY = 0;
   private upScroll = 0;
   private downScroll = 0;
-  private toolbarTop = 0;
-  private toolbarTopMeasured = false;
   private readonly autoHideToolbar = window.matchMedia(
     '(orientation: portrait) and (max-width: 600px), ' +
       '(orientation: landscape) and (max-height: 600px) and (pointer: coarse)',
@@ -183,8 +178,8 @@ export class DashboardComponent implements OnInit {
 
     this.lastScrollY = scrollY;
 
-    // Keep the bar visible while it still occupies its natural position in the page.
-    if (scrollY <= this.getToolbarTop()) {
+    // Always show the bar at the very top of the page.
+    if (scrollY <= 0) {
       this.upScroll = 0;
       this.downScroll = 0;
       if (!this.tabsVisible()) this.tabsVisible.set(true);
@@ -214,22 +209,8 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  private getToolbarTop(): number {
-    if (this.toolbarTopMeasured) return this.toolbarTop;
-
-    const anchor = this.toolbarAnchor()?.nativeElement;
-    if (!anchor) return Number.POSITIVE_INFINITY;
-
-    // The anchor sits in normal flow just before the sticky bar, so its document
-    // position stays the toolbar's original position even while the bar is stuck.
-    this.toolbarTop = anchor.getBoundingClientRect().top + window.scrollY;
-    this.toolbarTopMeasured = true;
-    return this.toolbarTop;
-  }
-
   @HostListener('window:resize')
   onWindowResize(): void {
-    this.toolbarTopMeasured = false;
     this.upScroll = 0;
     this.downScroll = 0;
     if (!this.autoHideToolbar.matches && !this.tabsVisible()) {
