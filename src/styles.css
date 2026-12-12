@@ -305,7 +305,7 @@ select {
 .grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: 4px;
   margin: 4px 0 16px;
 }
 
@@ -1202,7 +1202,7 @@ tbody tr:hover {
   }
 
   .kpi-value {
-    font-size: 23px;
+    font-size: 21px;
   }
 
   .chart-card {
