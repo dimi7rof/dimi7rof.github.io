@@ -1348,6 +1348,7 @@ tbody tr:hover {
     inset 0 0 0 1px rgba(54, 197, 216, 0.5),
     0 0 14px rgba(54, 197, 216, 0.14);
 }
+/* Sensor tiles: 4 per row, i.e. 2 rows for the 8 readings. Mobile keeps this too. */
 .clim-grid {
   grid-template-columns: repeat(4, minmax(150px, 1fr));
   margin-bottom: 12px;
@@ -1747,8 +1748,14 @@ tbody tr:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /*
+   * Phones: the sensor tiles stay 4 across (2 rows).
+   * This layout is intentional — DO NOT CHANGE.
+   * The 4px gap also applies to phones only.
+   */
   .clim-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
   }
 }
 
