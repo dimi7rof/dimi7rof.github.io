@@ -14,6 +14,8 @@ import {
 } from '../shared/chart-theme';
 import {
   BGN_PER_EUR,
+  COMFORT_MAX,
+  COMFORT_MIN,
   SHORT_INTERVAL_HOURS,
   kgPerDegree,
   seasonNormalizedAverage,
@@ -30,6 +32,8 @@ export interface SeasonChartRefs {
   tempScatter?: ElementRef<HTMLCanvasElement>;
   cumulative?: ElementRef<HTMLCanvasElement>;
   rolling?: ElementRef<HTMLCanvasElement>;
+  comfort?: ElementRef<HTMLCanvasElement>;
+  bucketEfficiency?: ElementRef<HTMLCanvasElement>;
 }
 
 /** Draws every chart on the season tab. Called from an afterRenderEffect. */
@@ -251,6 +255,8 @@ export function renderSeasonCharts(
   renderTempScatterChart(store, charts, refs.tempScatter, base);
   renderCumulativeChart(store, charts, refs.cumulative, base);
   renderRollingChart(store, charts, refs.rolling, base);
+  renderComfortChart(store, charts, refs.comfort, records, base);
+  renderBucketEfficiencyChart(store, charts, refs.bucketEfficiency, base);
 }
 
 function renderNormalizedChart(
@@ -593,6 +599,199 @@ function renderRollingChart(
         x: {
           ...base.scales.x,
           title: axisTitle(t('thDate')),
+          grid: { display: false },
+        },
+        y: {
+          ...base.scales.y,
+          min: 0,
+          title: axisTitle(t('kgPerDegreeDay')),
+          ticks: { ...base.scales.y.ticks },
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Indoor vs outdoor temperature with the comfort band and burner target.
+ * The band is drawn as two dashed lines filled between each other.
+ */
+function renderComfortChart(
+  store: DashboardStore,
+  charts: ChartStore,
+  ref: ElementRef<HTMLCanvasElement> | undefined,
+  records: SeasonRecord[],
+  base: any,
+): void {
+  if (!ref) {
+    destroyChart(charts, 'comfort');
+    return;
+  }
+
+  const t = store.t;
+  const labels = records.map((record) => record.dateLabel);
+  const comfortMin = records.map(() => COMFORT_MIN);
+  const comfortMax = records.map(() => COMFORT_MAX);
+  const minDataset = {
+    ...lineDataset(t('comfortMin'), comfortMin, cssVar('--green')),
+    borderDash: [4, 4],
+    borderWidth: 1,
+    pointRadius: 0,
+    fill: false,
+  };
+  const maxDataset = {
+    ...lineDataset(t('comfortMax'), comfortMax, cssVar('--green')),
+    borderDash: [4, 4],
+    borderWidth: 1,
+    pointRadius: 0,
+    fill: '-1',
+    backgroundColor: `${cssVar('--green')}12`,
+  };
+  const indoorDataset = {
+    ...lineDataset(
+      t('indoorAverage'),
+      records.map((record) => store.indoorOf(record)),
+      cssVar('--purple'),
+      true,
+    ),
+    borderWidth: 2,
+    pointRadius: 0,
+  };
+  const outdoorDataset = lineDataset(
+    t('outside'),
+    records.map((record) => store.outdoorOf(record)),
+    cssVar('--cyan'),
+  );
+  const targetDataset = {
+    ...lineDataset(
+      t('targetTemp'),
+      records.map((record) => record.targetTemp),
+      cssVar('--orange'),
+    ),
+    borderDash: [6, 4],
+    // Do not bridge long stretches where no target temperature was recorded.
+    spanGaps: false,
+  };
+
+  upsertChart(charts, 'comfort', ref.nativeElement, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        minDataset,
+        maxDataset,
+        indoorDataset,
+        outdoorDataset,
+        targetDataset,
+      ],
+    },
+    options: {
+      ...base,
+      plugins: {
+        ...base.plugins,
+        legend: {
+          ...base.plugins.legend,
+          labels: {
+            ...base.plugins.legend.labels,
+            // The comfort edges are explained by the card subtitle.
+            filter: (item: any) => (item.datasetIndex ?? 0) >= 2,
+          },
+        },
+        tooltip: {
+          ...base.plugins.tooltip,
+          filter: (item: any) => (item.datasetIndex ?? 0) >= 2,
+          callbacks: {
+            label: (context: any) =>
+              context.parsed.y == null
+                ? ''
+                : `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} °C`,
+          },
+        },
+      },
+      scales: {
+        ...base.scales,
+        y: {
+          ...base.scales.y,
+          beginAtZero: false,
+          title: axisTitle('°C'),
+        },
+      },
+    },
+  });
+}
+
+/** Weighted kg/degree-day per outdoor bucket, coloured by comfort. */
+function renderBucketEfficiencyChart(
+  store: DashboardStore,
+  charts: ChartStore,
+  ref: ElementRef<HTMLCanvasElement> | undefined,
+  base: any,
+): void {
+  const buckets = store.bucketEfficiency();
+  if (!buckets.length || !ref) {
+    destroyChart(charts, 'bucketEfficiency');
+    return;
+  }
+
+  const t = store.t;
+  const colors = buckets.map((bucket) =>
+    bucket.comfortOk === false
+      ? `${cssVar('--orange')}cc`
+      : bucket.comfortOk === true
+        ? `${cssVar('--green')}cc`
+        : `${cssVar('--cyan')}cc`,
+  );
+
+  upsertChart(charts, 'bucketEfficiency', ref.nativeElement, {
+    type: 'bar',
+    data: {
+      labels: buckets.map((bucket) => bucket.label),
+      datasets: [
+        {
+          label: t('kgPerDegreeDay'),
+          data: buckets.map((bucket) => bucket.kgPerDegreeDay),
+          backgroundColor: colors,
+          borderRadius: 4,
+          maxBarThickness: 46,
+        },
+      ],
+    },
+    options: {
+      ...base,
+      plugins: {
+        ...base.plugins,
+        legend: { display: false },
+        tooltip: {
+          ...base.plugins.tooltip,
+          callbacks: {
+            title: (items: any[]) =>
+              buckets[items[0]?.dataIndex]?.label ?? '',
+            label: (context: any) =>
+              context.parsed.y == null
+                ? ''
+                : `${t('kgPerDegreeDay')}: ${store.fmt(context.parsed.y, 2)}`,
+            afterLabel: (context: any) => {
+              const bucket = buckets[context.dataIndex];
+              if (!bucket) return '';
+              const parts = [
+                `${store.fmt(bucket.kgPerDay, 1)} kg/${t('perDay')}`,
+                `${store.fmt(bucket.days, 1)} ${t('days')}`,
+              ];
+              if (bucket.indoorAvg != null) {
+                parts.push(
+                  `${t('thIndoor')} ${store.fmt(bucket.indoorAvg, 1)} °C`,
+                );
+              }
+              return parts.join(' · ');
+            },
+          },
+        },
+      },
+      scales: {
+        ...base.scales,
+        x: {
+          ...base.scales.x,
+          title: axisTitle(t('outsideTemperature')),
           grid: { display: false },
         },
         y: {

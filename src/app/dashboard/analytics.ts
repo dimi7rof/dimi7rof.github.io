@@ -833,6 +833,99 @@ export function seasonEfficiency(
   };
 }
 
+export interface BucketEfficiency {
+  key: string;
+  label: string;
+  days: number;
+  kg: number;
+  degreeDays: number;
+  kgPerDegreeDay: number | null;
+  kgPerDay: number | null;
+  indoorAvg: number | null;
+  comfortOk: boolean | null;
+}
+
+/**
+ * Efficiency per outdoor-temperature bucket, aggregating every row with a
+ * usable temperature and consumption value. Unlike settingsEfficiency this
+ * does not require burner settings, so it shows where the season's losses
+ * concentrate regardless of how often settings were recorded.
+ */
+export function efficiencyByBucket(
+  records: readonly SeasonRecord[],
+  base: number,
+): BucketEfficiency[] {
+  interface Acc extends BucketEfficiency {
+    indoorWeighted: number;
+    indoorDays: number;
+  }
+  const map = new Map<string, Acc>();
+
+  records.forEach((record) => {
+    const temperature = outdoorOf(record);
+    if (temperature == null) return;
+    const days = intervalDays(record);
+    const recordKg = isFiniteNumber(record.kg)
+      ? record.kg
+      : isFiniteNumber(record.kgPerDay)
+        ? record.kgPerDay * days
+        : null;
+    if (recordKg == null) return;
+    const delta = base - temperature;
+    if (delta < MIN_DEGREE_DELTA) return;
+
+    const bucket = bucketOf(temperature);
+    let acc = map.get(bucket.key);
+    if (!acc) {
+      acc = {
+        key: bucket.key,
+        label: bucket.label,
+        days: 0,
+        kg: 0,
+        degreeDays: 0,
+        kgPerDegreeDay: null,
+        kgPerDay: null,
+        indoorAvg: null,
+        comfortOk: null,
+        indoorWeighted: 0,
+        indoorDays: 0,
+      };
+      map.set(bucket.key, acc);
+    }
+    acc.days += days;
+    acc.kg += recordKg;
+    acc.degreeDays += delta * days;
+    const indoor = indoorOf(record);
+    if (indoor != null && Number.isFinite(indoor)) {
+      acc.indoorWeighted += indoor * days;
+      acc.indoorDays += days;
+    }
+  });
+
+  return OUTDOOR_BUCKETS.filter((bucket) => map.has(bucket.key)).map(
+    (bucket) => {
+      const acc = map.get(bucket.key)!;
+      const indoorAvg =
+        acc.indoorDays > 0 ? acc.indoorWeighted / acc.indoorDays : null;
+      return {
+        key: acc.key,
+        label: acc.label,
+        days: acc.days,
+        kg: acc.kg,
+        degreeDays: acc.degreeDays,
+        kgPerDegreeDay:
+          acc.degreeDays > 0 ? acc.kg / acc.degreeDays : null,
+        kgPerDay: acc.days > 0 ? acc.kg / acc.days : null,
+        indoorAvg,
+        comfortOk:
+          indoorAvg == null
+            ? null
+            : indoorAvg >= COMFORT_MIN && indoorAvg <= COMFORT_MAX,
+      };
+    },
+  );
+}
+
 /** kg consumed per degree of heating work; null when the work is not positive. */
 export function kgPerDegree(
   record: SeasonRecord,

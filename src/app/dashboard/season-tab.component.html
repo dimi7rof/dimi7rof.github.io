@@ -274,6 +274,27 @@
       }
     </article>
   </div>
+
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('comfortTitle') }}</div>
+          <div class="card-subtitle">{{ store.t('comfortDesc') }}</div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('comfortRange') }}</span>
+          <app-chart-actions (export)="exportChart('comfort', $event)" />
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas #comfortChart role="img" [attr.aria-label]="store.t('comfortTitle')"
+          aria-describedby="comfort-chart-summary"></canvas>
+      </div>
+      <p id="comfort-chart-summary" class="sr-only">{{ comfortSummary() }}</p>
+    </article>
+  </div>
+
   <div class="section-head" id="season-degree-days">
     <div>
       <h2>{{ store.t('degreeDaySectionTitle') }}</h2>
@@ -422,6 +443,30 @@
       </div>
       } @else {
       <div class="empty">{{ store.t('insufficientTrendData') }}</div>
+      }
+    </article>
+  </div>
+
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('efficiencyByBucketTitle') }}</div>
+          <div class="card-subtitle">{{ store.t('efficiencyByBucketDesc') }}</div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('kgPerDegreeDay') }}</span>
+          <app-chart-actions (export)="exportChart('bucketEfficiency', $event)" />
+        </div>
+      </div>
+      @if (store.bucketEfficiency().length) {
+      <div class="chart-wrap">
+        <canvas #bucketEfficiencyChart role="img" [attr.aria-label]="store.t('efficiencyByBucketTitle')"
+          aria-describedby="bucket-summary"></canvas>
+      </div>
+      <p id="bucket-summary" class="sr-only">{{ bucketSummary() }}</p>
+      } @else {
+      <div class="empty">{{ store.t('noBucketData') }}</div>
       }
     </article>
   </div>

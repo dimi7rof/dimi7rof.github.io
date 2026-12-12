@@ -28,7 +28,9 @@ import {
   bagsOf,
   cumulative,
   cumulativeSlope,
+  efficiencyByBucket,
   efficiencyDegradation,
+  indoorOf,
   latestConsumptionBagsPerDay,
   normalise,
   outdoorOf,
@@ -198,6 +200,9 @@ export class DashboardStore {
   readonly efficiencySummary = computed(() =>
     seasonEfficiency(this.records(), this.baseTemp(), this.refTemp()),
   );
+  readonly bucketEfficiency = computed(() =>
+    efficiencyByBucket(this.records(), this.baseTemp()),
+  );
   readonly refill = computed(() => refill(this.records()));
 
   /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */
@@ -270,6 +275,7 @@ export class DashboardStore {
 
   bagsOf = (record: SeasonRecord): number | null => bagsOf(record);
   workOf = (record: SeasonRecord): number | null => workOf(record);
+  indoorOf = (record: SeasonRecord): number | null => indoorOf(record);
   outdoorOf = (record: SeasonRecord): number | null => outdoorOf(record);
   normalise = (record: SeasonRecord, base: number, reference: number) =>
     normalise(record, base, reference);

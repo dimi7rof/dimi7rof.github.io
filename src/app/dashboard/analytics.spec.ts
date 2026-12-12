@@ -10,6 +10,7 @@ import {
   bucketOf,
   cumulative,
   cumulativeSlope,
+  efficiencyByBucket,
   efficiencyDegradation,
   hasSettings,
   indoorOf,
@@ -890,5 +891,46 @@ describe('season efficiency summary', () => {
     );
     expect(cold.comfortOk).toBe(false);
     expect(cold.costPerDegreeDay).toBeNull();
+  });
+});
+
+describe('efficiency by outdoor bucket', () => {
+  it('aggregates kg and degree-days per bucket and flags comfort', () => {
+    const buckets = efficiencyByBucket(
+      [
+        day(0, { espAvg: 2, kg: 32, hours: 24, f1Max: 22, f2Max: 22 }),
+        day(1, { espAvg: 3, kg: 16, hours: 12, f1Max: 22, f2Max: 22 }),
+        day(2, { espAvg: 7, kg: 30, hours: 24, f1Max: 18, f2Max: 18 }),
+        // Within MIN_DEGREE_DELTA of the base temperature: ignored.
+        day(3, { espAvg: 17, kg: 10, hours: 24 }),
+      ],
+      BASE,
+    );
+
+    expect(buckets.map((bucket) => bucket.key)).toEqual(['0-5', '5-10']);
+    const cold = buckets[0];
+    expect(cold.days).toBe(1.5);
+    expect(cold.kg).toBe(48);
+    expect(cold.degreeDays).toBe(23.5);
+    expect(cold.kgPerDegreeDay).toBeCloseTo(48 / 23.5);
+    expect(cold.kgPerDay).toBeCloseTo(32);
+    expect(cold.indoorAvg).toBeCloseTo(22);
+    expect(cold.comfortOk).toBe(true);
+
+    const mild = buckets[1];
+    expect(mild.kgPerDegreeDay).toBeCloseTo(30 / 11);
+    expect(mild.comfortOk).toBe(false);
+  });
+
+  it('skips rows without temperature or consumption and returns no empty buckets', () => {
+    expect(
+      efficiencyByBucket(
+        [
+          day(0, { espAvg: null, kg: 10 }),
+          day(1, { espAvg: 2, kg: null, kgPerDay: null }),
+        ],
+        BASE,
+      ),
+    ).toEqual([]);
   });
 });

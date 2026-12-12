@@ -321,6 +321,16 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     insufficientTrendData:
       'Няма достатъчно дни с температура и разход за тенденция.',
     comfortRange: 'Комфорт 20,5–23,5°C',
+    comfortTitle: 'Комфорт и целева температура',
+    comfortDesc:
+      'Средна вътрешна (F1/F2), външна и целева температура; зелената лента е комфортният диапазон 20,5–23,5°C.',
+    comfortMin: 'Комфорт мин.',
+    comfortMax: 'Комфорт макс.',
+    efficiencyByBucketTitle: 'Ефективност по външна температура',
+    efficiencyByBucketDesc:
+      'Претеглен кг/градусо-ден по външни диапазони; по-ниско е по-добре. Зелено = в комфорт, оранжево = извън комфорт.',
+    noBucketData:
+      'Няма достатъчно дни с температура и разход за тези диапазони.',
     close: 'Затвори',
     aboutKicker: 'Проект',
     aboutIntro:
@@ -673,6 +683,16 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     insufficientTrendData:
       'Not enough days with temperature and consumption for a trend.',
     comfortRange: 'Comfort 20.5–23.5°C',
+    comfortTitle: 'Comfort and target temperature',
+    comfortDesc:
+      'Indoor (F1/F2), outdoor and target temperature; the green band is the 20.5–23.5°C comfort range.',
+    comfortMin: 'Comfort min',
+    comfortMax: 'Comfort max',
+    efficiencyByBucketTitle: 'Efficiency by outdoor temperature',
+    efficiencyByBucketDesc:
+      'Weighted kg/degree-day per outdoor range; lower is better. Green = comfortable, orange = outside comfort.',
+    noBucketData:
+      'Not enough days with temperature and consumption in these ranges.',
     close: 'Close',
     aboutKicker: 'Project',
     aboutIntro:

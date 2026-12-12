@@ -53,6 +53,11 @@ export class SeasonTabComponent implements OnInit {
     viewChild<ElementRef<HTMLCanvasElement>>('cumulativeChart');
   readonly rollingChart =
     viewChild<ElementRef<HTMLCanvasElement>>('rollingChart');
+  readonly comfortChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('comfortChart');
+  readonly bucketEfficiencyChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'bucketEfficiencyChart',
+  );
 
   constructor() {
     afterRenderEffect(() => {
@@ -65,6 +70,8 @@ export class SeasonTabComponent implements OnInit {
         tempScatter: this.tempScatterChart(),
         cumulative: this.cumulativeChart(),
         rolling: this.rollingChart(),
+        comfort: this.comfortChart(),
+        bucketEfficiency: this.bucketEfficiencyChart(),
       });
     });
     this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
@@ -327,6 +334,22 @@ export class SeasonTabComponent implements OnInit {
     this.seriesSummary(
       'rollingTitle',
       this.store.rolling().map((point) => point.y),
+      2,
+      this.store.t('kgPerDegreeDay'),
+    ),
+  );
+  readonly comfortSummary = computed(() =>
+    this.seriesSummary(
+      'indoorAverage',
+      this.store.records().map((record) => this.store.indoorOf(record)),
+      1,
+      '°C',
+    ),
+  );
+  readonly bucketSummary = computed(() =>
+    this.seriesSummary(
+      'efficiencyByBucketTitle',
+      this.store.bucketEfficiency().map((bucket) => bucket.kgPerDegreeDay),
       2,
       this.store.t('kgPerDegreeDay'),
     ),
