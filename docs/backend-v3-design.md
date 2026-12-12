@@ -1,6 +1,6 @@
 # Backend v3 — Sheet schema & API redesign
 
-Status: proposal (no code changes yet)
+Status: implemented in `.backend/pellets-v3.js`, `.backend/migrate-v3.js` and `.backend/climate-v3.js` (frontend migration still pending).
 Scope: `pellets.js` (season data + overview + reminders), `temperatures.js` (climate data), and the Angular data layer that consumes them.
 
 ---
@@ -478,5 +478,6 @@ Resolved:
 
 1. **Layout** — single `PelletLog` tab with an explicit `season` column (per-season tabs documented as the alternative in §3.6).
 2. **API surface** — keep two deployments (pellets + climate); unify only the request/response contract.
-
-Still open: 3. **Derived columns in the sheet**: compute-only (recommended) or keep visible formula columns to the right. 4. **Season timestamps**: switch to full datetime (recommended) or keep date-only for backwards compatibility and add a separate `endTimestamp`. 5. **Auth**: keep the public read-only endpoint, or enforce `key` for writes only.
+3. **Derived columns in the sheet** — compute-only; the migration writes raw values and the reader derives the rest.
+4. **Season timestamps** — full datetime, preserving the time of day.
+5. **Auth** — reads stay public unless `API_KEY` is set; writes (`doPost`) require the configured write key.
