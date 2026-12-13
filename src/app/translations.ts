@@ -223,7 +223,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     refillAvgGap: 'средно {n} ч.',
     expectedBurned: 'Очаквано изгоряло',
     expectedBurnedFoot: 'базирано на последните {n}',
-    expectedBurnedTempFoot: 'последна консумация · {in}°C вътре / {out}°C навън',
+    expectedBurnedTempFoot:
+      'последна консумация · {in}°C вътре / {out}°C навън',
     unitDay: 'д',
     unitHour: 'ч',
     runOutDate: 'Прогнозно свършване',
@@ -238,7 +239,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Средна температура',
     waterIntervalsTitle: 'Интервали на горене и охлаждане',
     waterIntervalsDesc:
-      'Определят се по студената вода: непрекъснато понижение от поне избраната минимална стойност = охлаждане, всичко останало = горене.',
+      'Определят се по студената вода: непрекъснато понижение от поне избраната минимална стойност = охлаждане (колебания до 1° нагоре се пренебрегват), всичко останало = горене.',
     coldChangeMin: 'Мин. спад',
     coldChangeMinHint:
       'Минималното понижение на студената вода, при което интервалът се смята за охлаждане.',
@@ -620,7 +621,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Average peak',
     waterIntervalsTitle: 'Burning and cooling intervals',
     waterIntervalsDesc:
-      'Detected from cold water: a continuous drop of at least the selected minimum = cooling, everything else = burning.',
+      'Detected from cold water: a continuous drop of at least the selected minimum = cooling (upward wobbles of up to 1° are ignored), everything else = burning.',
     coldChangeMin: 'Min drop',
     coldChangeMinHint:
       'Minimum cold-water drop that counts as a cooling interval.',
