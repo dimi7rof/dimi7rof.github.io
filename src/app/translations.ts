@@ -237,12 +237,15 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Средна температура',
     waterIntervalsTitle: 'Интервали на горене и охлаждане',
     waterIntervalsDesc:
-      'Определят се по студената вода: непрекъснато понижение от поне 8°C = охлаждане, всичко останало = горене.',
+      'Определят се по студената вода: непрекъснато понижение от поне избраната минимална стойност = охлаждане, всичко останало = горене.',
+    coldChangeMin: 'Мин. спад',
+    coldChangeMinHint:
+      'Минималното понижение на студената вода, при което интервалът се смята за охлаждане.',
     intervals: 'интервала',
     burning: 'горене',
     cooling: 'охлаждане',
     noIntervalsFound:
-      'Няма непрекъснато понижение на студената вода от поне 8°C.',
+      'Няма непрекъснато понижение на студената вода от поне избраната минимална стойност.',
     thType: 'Тип',
     thStart: 'Начало',
     thEnd: 'Край',
@@ -615,11 +618,15 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Average peak',
     waterIntervalsTitle: 'Burning and cooling intervals',
     waterIntervalsDesc:
-      'Detected from cold water: a continuous drop of at least 8°C = cooling, everything else = burning.',
+      'Detected from cold water: a continuous drop of at least the selected minimum = cooling, everything else = burning.',
+    coldChangeMin: 'Min drop',
+    coldChangeMinHint:
+      'Minimum cold-water drop that counts as a cooling interval.',
     intervals: 'intervals',
     burning: 'Burning',
     cooling: 'Cooling',
-    noIntervalsFound: 'No continuous cold-water drop of at least 8°C found.',
+    noIntervalsFound:
+      'No continuous cold-water drop of at least the selected minimum found.',
     thType: 'Type',
     thStart: 'Start',
     thEnd: 'End',

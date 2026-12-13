@@ -82,6 +82,14 @@
       </div>
 
       <div class="card-side">
+        <div class="clim-cold-change" role="group" [attr.aria-label]="t('coldChangeMin')">
+          <span>{{ t('coldChangeMin') }}</span>
+          @for (v of coldChangeOptions; track v) {
+            <button type="button" class="clim-range-btn" [class.active]="coldChangeMin() === v"
+              [attr.aria-pressed]="coldChangeMin() === v" [title]="t('coldChangeMinHint')"
+              (click)="setColdChangeMin(v)">{{ v }}°C</button>
+          }
+        </div>
         <div class="clim-peak-count">
           {{ waterIntervals().length }} {{ t('intervals') }}
         </div>

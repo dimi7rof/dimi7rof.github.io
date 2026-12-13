@@ -19,10 +19,16 @@ export interface WaterInterval {
  *
  * A cooling interval is a maximal run of strictly falling cold-water readings:
  * every reading inside it is lower than the one before, with no upward or flat
- * step, and the run loses at least `COLD_CHANGE_MIN` degrees in total. Every
+ * step, and the run loses at least `coldChangeMin` degrees in total. Every
  * other part is burning, and adjacent burning legs are merged.
+ *
+ * `coldChangeMin` defaults to `COLD_CHANGE_MIN` (8°C); the climate page lets
+ * the user pick 6, 8 or 10 instead.
  */
-export function computeWaterIntervals(points: ColdPoint[]): WaterInterval[] {
+export function computeWaterIntervals(
+  points: ColdPoint[],
+  coldChangeMin = COLD_CHANGE_MIN,
+): WaterInterval[] {
   if (points.length < 2) return [];
 
   const intervals: WaterInterval[] = [];
@@ -57,7 +63,7 @@ export function computeWaterIntervals(points: ColdPoint[]): WaterInterval[] {
     while (end + 1 < points.length && points[end + 1].cold < points[end].cold) {
       end++;
     }
-    if (points[i].cold - points[end].cold >= COLD_CHANGE_MIN) {
+    if (points[i].cold - points[end].cold >= coldChangeMin) {
       coolings.push({ start: i, end });
     }
     i = end - 1;

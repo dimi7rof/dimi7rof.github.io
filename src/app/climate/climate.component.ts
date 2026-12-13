@@ -18,6 +18,7 @@ import { ClimatePoint } from '../models';
 import { ClimateStore } from './climate.store';
 import { PelletApiService } from '../services/pellet-api.service';
 import {
+  COLD_CHANGE_MIN,
   ColdPoint,
   WaterInterval,
   computeWaterIntervals,
@@ -72,6 +73,7 @@ const HOUR = 3_600_000;
 const CHART_MA_WINDOW = 5;
 /** localStorage key for the selected time period (hours). */
 const HOURS_STORAGE_KEY = 'climateHours';
+const COLD_CHANGE_STORAGE_KEY = 'climateColdChangeMin';
 /** Default selected time period (hours). */
 const DEFAULT_HOURS = 24;
 /** The sensors write a new record every 5 minutes and 20 seconds. */
@@ -108,6 +110,8 @@ export class ClimateComponent implements OnInit, OnDestroy {
   atmRef!: ElementRef<HTMLCanvasElement>;
 
   readonly ranges = [3, 6, 12, 24, 48, 72];
+  /** Minimum cold-water drop that counts as a cooling interval. */
+  readonly coldChangeOptions = [6, 8, 10];
   readonly sensors = SENSORS;
   readonly colors = {
     hot: colorOf('hot'),
@@ -122,6 +126,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
   /** Loaded readings; kept in `ClimateStore` so they survive navigation. */
   readonly points = this.store.points;
   hours = signal(this.restoreHours());
+  coldChangeMin = signal(this.restoreColdChangeMin());
   // With previously loaded data, start populated instead of showing the skeleton.
   loading = signal(!this.store.points().length);
   refreshing = signal(false);
@@ -248,6 +253,20 @@ export class ClimateComponent implements OnInit, OnDestroy {
     return saved !== null && this.ranges.includes(saved)
       ? saved
       : DEFAULT_HOURS;
+  }
+
+  setColdChangeMin(value: number) {
+    this.coldChangeMin.set(value);
+    // Persist the selected minimum drop across sessions.
+    writeStoredNumber(COLD_CHANGE_STORAGE_KEY, value);
+  }
+
+  /** Restore the last selected minimum drop from localStorage; default 8°C. */
+  private restoreColdChangeMin(): number {
+    const saved = readStoredNumber(COLD_CHANGE_STORAGE_KEY);
+    return saved !== null && this.coldChangeOptions.includes(saved)
+      ? saved
+      : COLD_CHANGE_MIN;
   }
   rangeTitle(hours: number) {
     return this.t('lastHours').replace('{n}', String(hours));
@@ -599,7 +618,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
       (point): point is ColdPoint =>
         point.cold != null && Number.isFinite(point.cold),
     );
-    return computeWaterIntervals(points);
+    return computeWaterIntervals(points, this.coldChangeMin());
   });
 
   formatIntervalDate(t: number): string {

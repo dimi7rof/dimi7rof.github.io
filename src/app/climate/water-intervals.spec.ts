@@ -25,6 +25,11 @@ function readings(colds: number[]): ColdPoint[] {
 const coolings = (colds: number[]) =>
   computeWaterIntervals(readings(colds)).filter((i) => i.type === 'cooling');
 
+const coolingsWith = (colds: number[], min: number) =>
+  computeWaterIntervals(readings(colds), min).filter(
+    (i) => i.type === 'cooling',
+  );
+
 describe('computeWaterIntervals', () => {
   it('returns nothing without at least two readings', () => {
     expect(computeWaterIntervals([])).toEqual([]);
@@ -50,6 +55,15 @@ describe('computeWaterIntervals', () => {
   it('detects a continuous fall of the minimum swing', () => {
     const [cooling] = coolings([40, 50, 49, 48, 47, 46, 45, 44]);
     expect(cooling?.coldChange).toBe(-COLD_CHANGE_MIN);
+  });
+
+  it('honours a custom minimum drop', () => {
+    // A 6° fall is not a cooling at the 8°C default, but is one at 6°C.
+    expect(coolings([40, 50, 49, 48, 47, 46, 45, 44])).toHaveLength(0);
+    expect(coolingsWith([40, 50, 49, 48, 47, 46, 45, 44], 8)).toHaveLength(0);
+    expect(coolingsWith([40, 50, 49, 48, 47, 46, 45, 44], 6)).toHaveLength(1);
+    // A 5° fall never counts, whatever the minimum.
+    expect(coolingsWith([40, 50, 49, 48, 47, 46, 45], 6)).toHaveLength(0);
   });
 
   it('merges adjacent burning legs into a single interval', () => {
