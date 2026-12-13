@@ -84,6 +84,20 @@ export interface OverviewData {
   error: string | null;
 }
 
+/** One day of outdoor weather from the shared `avg` tab. */
+export interface DailyTemperature {
+  date: string; // yyyy-MM-dd
+  timestamp: number;
+  min: N;
+  max: N;
+  avg: N;
+}
+
+export interface DailyTemperaturesResponse {
+  temperatures: DailyTemperature[];
+  error: string | null;
+}
+
 /** One reading of the climate sensors. `t` = epoch milliseconds. */
 export interface ClimatePoint {
   t: number;

@@ -74,7 +74,7 @@ export class CompareTabComponent implements OnInit {
   });
 
   readonly outdoorSummary = computed(() => {
-    const seasons = this.store.normalizedSeasons();
+    const seasons = this.store.seasons();
     if (!seasons.length) return this.store.t('normalizedNoData');
     return `${this.store.t('outdoorComparison')}: ${seasons
       .map((season) => season.name)
@@ -84,6 +84,7 @@ export class CompareTabComponent implements OnInit {
   ngOnInit(): void {
     this.store.ensureOverview();
     this.store.ensureNormalizedComparison();
+    this.store.ensureDailyTemperatures();
   }
 
   exportChart(key: string, format: ChartFormat): void {

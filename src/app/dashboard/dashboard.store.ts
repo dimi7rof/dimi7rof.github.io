@@ -8,6 +8,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, forkJoin, map, of, timeout } from 'rxjs';
 import {
+  DailyTemperature,
   Kpis,
   OverviewData,
   SeasonData,
@@ -84,12 +85,15 @@ export class DashboardStore {
   readonly normalizedSeasons = signal<
     { name: string; records: SeasonRecord[] }[]
   >([]);
+  readonly dailyTemperatures = signal<DailyTemperature[]>([]);
   readonly seasonLoading = signal(false);
   readonly overviewLoading = signal(false);
   readonly normalizedLoading = signal(false);
+  readonly dailyTemperaturesLoading = signal(false);
   readonly seasonError = signal('');
   readonly overviewError = signal('');
   readonly normalizedError = signal('');
+  readonly dailyTemperaturesError = signal('');
   readonly updatedAtTs = signal(0);
   readonly lastSuccessAt = signal(0);
   readonly now = signal(Date.now());
@@ -104,9 +108,11 @@ export class DashboardStore {
 
   private seasonsRequested = false;
   private normalizedRequested = false;
+  private temperaturesRequested = false;
   private seasonSub?: Subscription;
   private overviewSub?: Subscription;
   private normalizedSub?: Subscription;
+  private temperaturesSub?: Subscription;
 
   constructor() {
     const clock = setInterval(() => this.now.set(Date.now()), 30_000);
@@ -378,12 +384,19 @@ export class DashboardStore {
     this.loadNormalizedComparison();
   }
 
+  ensureDailyTemperatures(): void {
+    if (this.temperaturesRequested || this.dailyTemperaturesLoading()) return;
+    this.loadDailyTemperatures();
+  }
+
   refresh(view: Exclude<DashboardView, 'climate'>): void {
     this.api.clearSeasonCache();
     if (view === 'compare') {
       this.normalizedRequested = false;
+      this.temperaturesRequested = false;
       this.loadOverview();
       this.loadNormalizedComparison();
+      this.loadDailyTemperatures();
       return;
     }
     if (this.selectedSeason()) this.loadSeason(this.selectedSeason());
@@ -405,6 +418,11 @@ export class DashboardStore {
     this.api.clearSeasonCache();
     this.normalizedRequested = false;
     this.loadNormalizedComparison();
+  }
+
+  retryDailyTemperatures(): void {
+    this.temperaturesRequested = false;
+    this.loadDailyTemperatures();
   }
 
   onSeasonChange(event: Event): void {
@@ -526,9 +544,33 @@ export class DashboardStore {
       });
   }
 
+  private loadDailyTemperatures(): void {
+    if (this.dailyTemperaturesLoading()) return;
+    this.temperaturesRequested = true;
+    this.dailyTemperaturesLoading.set(true);
+    this.dailyTemperaturesError.set('');
+    this.temperaturesSub?.unsubscribe();
+    this.temperaturesSub = this.api
+      .temperatures()
+      .pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.dailyTemperaturesLoading.set(false);
+          if (!data || data.error || !Array.isArray(data.temperatures)) {
+            return this.fail(
+              data?.error || this.t('serverNoData'),
+              'temperatures',
+            );
+          }
+          this.dailyTemperatures.set(data.temperatures);
+        },
+        error: (error) => this.fail(error, 'temperatures'),
+      });
+  }
+
   private fail(
     error: unknown,
-    target: 'season' | 'overview' | 'normalized',
+    target: 'season' | 'overview' | 'normalized' | 'temperatures',
   ): void {
     const message = this.describeError(error);
     if (target === 'season') {
@@ -537,6 +579,9 @@ export class DashboardStore {
     } else if (target === 'overview') {
       this.overviewLoading.set(false);
       this.overviewError.set(message);
+    } else if (target === 'temperatures') {
+      this.dailyTemperaturesLoading.set(false);
+      this.dailyTemperaturesError.set(message);
     } else {
       this.normalizedLoading.set(false);
       this.normalizedError.set(message);

@@ -242,60 +242,80 @@ function renderNormalizedComparison(
 /**
  * Outdoor temperature per season on the same August–July axis as the
  * normalized comparison, so the weather behind each season can be compared.
+ * Season tabs only have refill dates, so this uses every daily row from the
+ * shared `avg` tab.
  */
 function renderOutdoorComparison(
   store: DashboardStore,
   charts: ChartStore,
   ref: ElementRef<HTMLCanvasElement> | undefined,
 ): void {
-  const seasons = store.normalizedSeasons();
-  if (!seasons.length || !ref) {
+  const daily = store.dailyTemperatures();
+  const seasonNames = store.seasons().length
+    ? store.seasons().map((season) => season.name)
+    : store.normalizedSeasons().map((season) => season.name);
+  if (!daily.length || !seasonNames.length || !ref) {
     destroyChart(charts, 'outdoorCompare');
     return;
   }
 
-  // Fresh base: the time axis must not inherit the category scale options
-  // Chart.js resolved for the monthly charts above.
-  const base = chartBase(store.locale());
-  const palette = store.palette;
+  const allowed = new Set(seasonNames);
   const locale = store.locale();
-  const datasets = seasons
-    .map((season, index) => ({
-      label: season.name,
-      data: season.records.flatMap((record) => {
-        const temperature = store.outdoorOf(record);
-        if (temperature == null) return [];
-        // Seasons live in different years; project every row onto the same
-        // August–July axis so the lines overlap instead of advancing by year.
-        const x = alignedTimestamp(record);
-        return [
-          {
-            x,
-            y: temperature,
-            date: record.dateLabel,
-            xLabel: new Date(x).toLocaleDateString(locale, {
-              day: 'numeric',
-              month: 'short',
-            }),
-          },
-        ];
+  const pointsBySeason = new Map<string, any[]>();
+  daily.forEach((row) => {
+    if (row.avg == null || !Number.isFinite(row.avg)) return;
+    const season = seasonOfDate(row.date);
+    if (!season || !allowed.has(season)) return;
+    // Seasons live in different years; project every row onto the same
+    // August–July axis so the lines overlap instead of advancing by year.
+    const x = alignedTimestamp(row);
+    const points = pointsBySeason.get(season) ?? [];
+    points.push({
+      x,
+      y: row.avg,
+      min: row.min,
+      max: row.max,
+      date: new Date(row.timestamp).toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
       }),
-      borderColor: palette[index % palette.length],
-      backgroundColor: `${palette[index % palette.length]}20`,
-      borderWidth: 1.6,
-      pointRadius: 0,
-      tension: 0.25,
-      spanGaps: true,
-      fill: false,
-    }))
-    // Seasons with no outdoor readings would only add empty legend rows.
-    .filter((dataset) => dataset.data.length > 0);
+      xLabel: new Date(x).toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'short',
+      }),
+    });
+    pointsBySeason.set(season, points);
+  });
+
+  // Keep the newest-first season order (and colours) of the other charts.
+  const palette = store.palette;
+  const datasets = seasonNames.flatMap((name, index) => {
+    const data = pointsBySeason.get(name);
+    if (!data?.length) return [];
+    return [
+      {
+        label: name,
+        data,
+        borderColor: palette[index % palette.length],
+        backgroundColor: `${palette[index % palette.length]}20`,
+        borderWidth: 1.6,
+        pointRadius: 0,
+        tension: 0.25,
+        spanGaps: true,
+        fill: false,
+      },
+    ];
+  });
 
   if (!datasets.length) {
     destroyChart(charts, 'outdoorCompare');
     return;
   }
 
+  // Fresh base: the time axis must not inherit the category scale options
+  // Chart.js resolved for the monthly charts above.
+  const base = chartBase(locale);
   upsertChart(charts, 'outdoorCompare', ref.nativeElement, {
     type: 'line',
     data: { datasets },
@@ -334,13 +354,32 @@ function renderOutdoorComparison(
           callbacks: {
             // The x values are projected dates, so show the row's real date.
             title: (items: any[]) => items[0]?.raw?.date ?? '',
-            label: (context: any) =>
-              context.parsed.y == null
-                ? ''
-                : `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} °C`,
+            label: (context: any) => {
+              if (context.parsed.y == null) return '';
+              const min = context.raw?.min;
+              const max = context.raw?.max;
+              const range =
+                Number.isFinite(min) && Number.isFinite(max)
+                  ? ` (${store.fmt(min, 1)}–${store.fmt(max, 1)})`
+                  : '';
+              return `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} °C${range}`;
+            },
           },
         },
       },
     },
   });
+}
+
+/** `2024-05-26` → `23-24`; the season starts in August. */
+function seasonOfDate(date: string): string | null {
+  const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(date);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) return null;
+  const startYear = month >= 8 ? year : year - 1;
+  return `${String(startYear % 100).padStart(2, '0')}-${String(
+    (startYear + 1) % 100,
+  ).padStart(2, '0')}`;
 }

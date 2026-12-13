@@ -1,7 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, shareReplay, throwError } from 'rxjs';
-import { ClimateResponse, OverviewData, SeasonData } from '../models';
+import {
+  ClimateResponse,
+  DailyTemperaturesResponse,
+  OverviewData,
+  SeasonData,
+} from '../models';
 import {
   API_KEY,
   PELLETS_URL,
@@ -55,5 +60,14 @@ export class PelletApiService {
   /** ?format=json&sheet=climate  (last 72 h of the `temps` tab) */
   climate(): Observable<ClimateResponse> {
     return this.get<ClimateResponse>(TEMPERATURE_URL, 'climate');
+  }
+
+  /** ?format=json&temperatures=1 — every daily row from the shared `avg` tab. */
+  temperatures(): Observable<DailyTemperaturesResponse> {
+    let params = new HttpParams()
+      .set('format', 'json')
+      .set('temperatures', '1');
+    if (API_KEY) params = params.set('key', API_KEY);
+    return this.http.get<DailyTemperaturesResponse>(PELLETS_URL, { params });
   }
 }

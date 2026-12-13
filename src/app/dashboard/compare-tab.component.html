@@ -91,15 +91,15 @@
       <div class="card-title">{{ store.t('outdoorComparison') }}</div>
       <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
     </div>
-    @if (store.normalizedLoading()) {
+    @if (store.dailyTemperaturesLoading() || store.normalizedLoading()) {
       <app-skeleton [count]="1" [height]="270" />
-    } @else if (store.normalizedError()) {
+    } @else if (store.dailyTemperaturesError()) {
       <div class="error" role="alert">
-        <span>{{ store.normalizedError() }}</span>
+        <span>{{ store.dailyTemperaturesError() }}</span>
         <button
           type="button"
           class="link-btn"
-          (click)="store.retryNormalized()"
+          (click)="store.retryDailyTemperatures()"
         >
           {{ store.t('retry') }}
         </button>

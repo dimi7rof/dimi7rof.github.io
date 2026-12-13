@@ -111,7 +111,11 @@ export class DashboardComponent implements OnInit {
   readonly refreshing = computed(() => {
     if (this.view() === 'climate') return !!this.climate()?.refreshing();
     if (this.view() === 'compare') {
-      return this.store.overviewLoading() || this.store.normalizedLoading();
+      return (
+        this.store.overviewLoading() ||
+        this.store.normalizedLoading() ||
+        this.store.dailyTemperaturesLoading()
+      );
     }
     return this.store.seasonLoading();
   });

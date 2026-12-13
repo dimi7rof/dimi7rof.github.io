@@ -825,7 +825,7 @@ export const SEASON_ALIGN_YEAR = 2003;
  * sheet date is missing or malformed.
  */
 export function alignedTimestamp(
-  record: SeasonRecord,
+  record: Pick<SeasonRecord, 'date' | 'timestamp'>,
   referenceYear = SEASON_ALIGN_YEAR,
 ): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(record.date ?? '');
