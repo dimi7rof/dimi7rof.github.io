@@ -23,17 +23,13 @@
       <div class="preview">
         <span class="label">Hold</span>
         @if (holdType(); as held) {
-          <div class="mini">
-            <div class="mini-row" *ngFor="let row of preview(held)">
-              <span
-                class="mini-cell"
-                *ngFor="let cell of row"
-                [ngClass]="cell === '.' ? '' : 'on c-' + cell"
-              ></span>
-            </div>
+        <div class="mini">
+          <div class="mini-row" *ngFor="let row of preview(held)">
+            <span class="mini-cell" *ngFor="let cell of row" [ngClass]="cell === '.' ? '' : 'on c-' + cell"></span>
           </div>
+        </div>
         } @else {
-          <div class="mini empty"></div>
+        <div class="mini empty"></div>
         }
       </div>
 
@@ -41,76 +37,63 @@
         <span class="label">Next</span>
         <div class="mini" *ngFor="let piece of nextPieces()">
           <div class="mini-row" *ngFor="let row of preview(piece)">
-            <span
-              class="mini-cell"
-              *ngFor="let cell of row"
-              [ngClass]="cell === '.' ? '' : 'on c-' + cell"
-            ></span>
+            <span class="mini-cell" *ngFor="let cell of row" [ngClass]="cell === '.' ? '' : 'on c-' + cell"></span>
           </div>
         </div>
       </div>
     </div>
 
     <button class="back-btn" type="button" (click)="goBack()">
-      Back to CV
+      Back
     </button>
   </aside>
 
-  <div
-    class="playfield"
-    role="application"
-    aria-label="Tetris game"
-    tabindex="0"
-  >
-    <canvas
-      #board
-      (pointerdown)="onPointerDown($event)"
-      (pointerup)="onPointerUp($event)"
-      (pointercancel)="onPointerCancel()"
-    ></canvas>
+  <div class="playfield" role="application" aria-label="Tetris game" tabindex="0">
+    <canvas #board (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerCancel()"></canvas>
 
     <p class="sr-live" aria-live="polite">
       Score {{ score() }}, level {{ level() }}, lines {{ lines() }}
     </p>
 
     @if (phase() === 'paused') {
-      <div class="overlay">
-        <h2>Paused</h2>
-        <p class="overlay-note">Score {{ score() }} · Level {{ level() }}</p>
-        <div class="overlay-actions">
-          <button type="button" (click)="togglePauseState()">Resume</button>
-          <button type="button" (click)="restart()">Restart</button>
-          <button type="button" (click)="goBack()">Back to CV</button>
-        </div>
+    <div class="overlay">
+      <h2>Paused</h2>
+      <p class="overlay-note">Score {{ score() }} · Level {{ level() }}</p>
+      <div class="overlay-actions">
+        <button type="button" (click)="togglePauseState()">Resume</button>
+        <button type="button" (click)="restart()">Restart</button>
+        <button type="button" (click)="goBack()">Back to CV</button>
       </div>
+    </div>
     }
 
     @if (phase() === 'gameover') {
-      <div class="overlay">
-        <h2>Game over</h2>
-        <p class="final-score">{{ score() }}</p>
-        @if (newHighScore()) {
-          <p class="record">New high score!</p>
-        }
-        <dl class="game-stats">
-          <div>
-            <dt>Best</dt>
-            <dd>{{ highScore() }}</dd>
-          </div>
-          <div>
-            <dt>Lifetime lines</dt>
-            <dd>{{ lifetimeLines() }}</dd>
-          </div>
-          <div>
-            <dt>Games played</dt>
-            <dd>{{ games() }}</dd>
-          </div>
-        </dl>
-        <div class="overlay-actions">
-          <button type="button" (click)="restart()">Play again</button>
-          <button type="button" (click)="goBack()">Back to CV</button>
+    <div class="overlay">
+      <h2>Game over</h2>
+      <p class="final-score">{{ score() }}</p>
+      @if (newHighScore()) {
+      <p class="record">New high score!</p>
+      }
+      <dl class="game-stats">
+        <div>
+          <dt>Best</dt>
+          <dd>{{ highScore() }}</dd>
         </div>
+        <div>
+          <dt>Lifetime lines</dt>
+          <dd>{{ lifetimeLines() }}</dd>
+        </div>
+        <div>
+          <dt>Games played</dt>
+          <dd>{{ games() }}</dd>
+        </div>
+      </dl>
+      <div class="overlay-actions">
+        <button type="button" (click)="restart()">Play again</button>
+        <button type="button" (click)="goBack()">Back to CV</button>
       </div>
+    </div>
     }
   </div>
 
