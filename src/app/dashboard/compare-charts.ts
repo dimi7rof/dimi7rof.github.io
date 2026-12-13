@@ -2,7 +2,7 @@ import type { ElementRef } from '@angular/core';
 import type { ChartStore } from '../shared/chart.utils';
 import { destroyChart, upsertChart } from '../shared/chart.utils';
 import { chartBase, cssVar, lineDataset } from '../shared/chart-theme';
-import { toEur } from './analytics';
+import { alignedTimestamp, toEur } from './analytics';
 import type { DashboardStore } from './dashboard.store';
 
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
@@ -131,14 +131,13 @@ export function renderCompareCharts(
     destroyChart(charts, 'monthlyCost');
   }
 
-  renderNormalizedComparison(store, charts, refs.normalizedCompare, base);
+  renderNormalizedComparison(store, charts, refs.normalizedCompare);
 }
 
 function renderNormalizedComparison(
   store: DashboardStore,
   charts: ChartStore,
   ref: ElementRef<HTMLCanvasElement> | undefined,
-  base: any,
 ): void {
   const seasons = store.normalizedSeasons();
   if (!seasons.length || !ref) {
@@ -146,20 +145,35 @@ function renderNormalizedComparison(
     return;
   }
 
+  // Chart.js rewrites `options.scales` while building a chart, so the shared
+  // `base` has already been resolved for the category axis charts above.
+  // Start from a fresh base to keep the category tick formatter off the time axis.
+  const base = chartBase(store.locale());
   const palette = store.palette;
   const balance = store.baseTemp();
   const reference = store.refTemp();
+  const locale = store.locale();
   const datasets = seasons
     .map((season, index) => ({
       label: season.name,
-      data: season.records
-        .map((record) => {
-          const normalized = store.normalise(record, balance, reference);
-          return normalized
-            ? { x: record.timestamp, y: normalized.normalized }
-            : null;
-        })
-        .filter((point): point is { x: number; y: number } => point !== null),
+      data: season.records.flatMap((record) => {
+        const normalized = store.normalise(record, balance, reference);
+        if (!normalized) return [];
+        // Seasons live in different years; project every row onto the same
+        // August–July axis so the lines overlap instead of advancing by year.
+        const x = alignedTimestamp(record);
+        return [
+          {
+            x,
+            y: normalized.normalized,
+            date: record.dateLabel,
+            xLabel: new Date(x).toLocaleDateString(locale, {
+              day: 'numeric',
+              month: 'short',
+            }),
+          },
+        ];
+      }),
       borderColor: palette[index % palette.length],
       backgroundColor: `${palette[index % palette.length]}20`,
       borderWidth: 1.6,
@@ -181,13 +195,18 @@ function renderNormalizedComparison(
     data: { datasets },
     options: {
       ...base,
+      interaction: { mode: 'nearest', intersect: false, axis: 'x' },
       scales: {
         ...base.scales,
         x: {
           ...base.scales.x,
           type: 'time',
           offset: false,
-          time: { tooltipFormat: 'dd.MM.yyyy' },
+          // The shared axis spans one Aug–Jul season: label it by month only.
+          time: {
+            unit: 'month',
+            displayFormats: { month: 'MMM' },
+          },
         },
         y: {
           ...base.scales.y,
@@ -205,6 +224,8 @@ function renderNormalizedComparison(
         tooltip: {
           ...base.plugins.tooltip,
           callbacks: {
+            // The x values are projected dates, so show the row's real date.
+            title: (items: any[]) => items[0]?.raw?.date ?? '',
             label: (context: any) =>
               context.parsed.y == null
                 ? ''

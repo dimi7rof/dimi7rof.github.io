@@ -307,10 +307,25 @@ export function exportChartCsv(chart: Chart, name: string): void {
       ...new Set(lookup.flatMap((map) => [...map.keys()])),
     ].sort((a, b) => a - b);
 
+    // Charts that project dates onto a shared axis (e.g. the cross-season
+    // comparison) provide a human-readable x label; prefer it to the raw x.
+    const labels = new Map<number, string>();
+    datasets.forEach((dataset) => {
+      (dataset.data as any[]).forEach((point) => {
+        if (!point || typeof point !== 'object') return;
+        const x = Number(point.x);
+        if (!Number.isFinite(x) || labels.has(x)) return;
+        if (typeof point.xLabel === 'string') labels.set(x, point.xLabel);
+      });
+    });
+
     const rows: (string | number | null)[][] = [
-      ['time', ...datasets.map((dataset) => dataset.label ?? '')],
+      [
+        labels.size ? 'date' : 'time',
+        ...datasets.map((dataset) => dataset.label ?? ''),
+      ],
       ...stamps.map((stamp) => [
-        new Date(stamp).toISOString(),
+        labels.get(stamp) ?? new Date(stamp).toISOString(),
         ...lookup.map((map) => map.get(stamp) ?? ''),
       ]),
     ];

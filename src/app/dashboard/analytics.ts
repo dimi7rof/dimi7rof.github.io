@@ -735,6 +735,36 @@ export function latestConsumptionBagsPerDay(
   );
 }
 
+/**
+ * Year every season is projected onto for the cross-season comparison chart.
+ * Its second half (January–July) is a leap year, so 29 February rows stay put.
+ */
+export const SEASON_ALIGN_YEAR = 2003;
+
+/**
+ * Places a row on a shared August–July axis so seasons of different years can
+ * be overlaid: August–December maps to the first year of the season,
+ * January–July to the second. Falls back to the row's own timestamp when the
+ * sheet date is missing or malformed.
+ */
+export function alignedTimestamp(
+  record: SeasonRecord,
+  referenceYear = SEASON_ALIGN_YEAR,
+): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(record.date ?? '');
+  if (!match) return record.timestamp;
+
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return record.timestamp;
+  }
+
+  const year = month >= 8 ? referenceYear : referenceYear + 1;
+  const timestamp = new Date(year, month - 1, day).getTime();
+  return Number.isFinite(timestamp) ? timestamp : record.timestamp;
+}
+
 /** Weather-normalized consumption of one row, or null when it can't be computed reliably. */
 export function normalise(
   record: SeasonRecord,

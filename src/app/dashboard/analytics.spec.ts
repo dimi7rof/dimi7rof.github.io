@@ -5,6 +5,8 @@ import {
   BurnForecast,
   DAY_MS,
   KG_PER_BAG,
+  SEASON_ALIGN_YEAR,
+  alignedTimestamp,
   averageRecentConsumption,
   autonomyFrom,
   bagsOf,
@@ -818,6 +820,39 @@ describe('stock, autonomy and recent consumption', () => {
     ).toBe(2);
     expect(latestConsumptionBagsPerDay([], kpis)).toBe(3);
     expect(latestConsumptionBagsPerDay([], {})).toBeNull();
+  });
+});
+
+describe('cross-season date alignment', () => {
+  it('projects August–July rows onto a shared season axis', () => {
+    const october = alignedTimestamp(record({ date: '2023-10-18' }));
+    const january = alignedTimestamp(record({ date: '2024-01-05' }));
+    const nextOctober = alignedTimestamp(record({ date: '2024-10-02' }));
+
+    expect(new Date(october).getFullYear()).toBe(SEASON_ALIGN_YEAR);
+    expect(new Date(october).getMonth()).toBe(9);
+    expect(new Date(october).getDate()).toBe(18);
+
+    expect(new Date(january).getFullYear()).toBe(SEASON_ALIGN_YEAR + 1);
+    expect(new Date(january).getMonth()).toBe(0);
+    expect(new Date(january).getDate()).toBe(5);
+
+    // The next season starts on the same axis as the previous one.
+    expect(nextOctober).toBe(new Date(SEASON_ALIGN_YEAR, 9, 2).getTime());
+    expect(january).toBeGreaterThan(october);
+
+    // 29 February survives the projection (the reference second half is leap).
+    const leapDay = alignedTimestamp(record({ date: '2024-02-29' }));
+    expect(new Date(leapDay).getMonth()).toBe(1);
+    expect(new Date(leapDay).getDate()).toBe(29);
+  });
+
+  it('keeps the row timestamp when the sheet date is unusable', () => {
+    const timestamp = Date.UTC(2026, 0, 1);
+    expect(alignedTimestamp(record({ date: '', timestamp }))).toBe(timestamp);
+    expect(
+      alignedTimestamp(record({ date: '2026-13-40', timestamp })),
+    ).toBe(timestamp);
   });
 });
 
