@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ClimateComponent } from '../climate/climate.component';
 import { I18nService } from '../services/i18n.service';
 import { VisitTrackerService } from '../services/visit-tracker.service';
@@ -32,7 +32,12 @@ const BOTTOM_REVEAL_OFFSET_PX = 8;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [ClimateComponent, SeasonTabComponent, CompareTabComponent],
+  imports: [
+    ClimateComponent,
+    SeasonTabComponent,
+    CompareTabComponent,
+    RouterLink,
+  ],
   providers: [DashboardStore],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +46,6 @@ export class DashboardComponent implements OnInit {
   private readonly tracker = inject(VisitTrackerService);
   readonly i18n = inject(I18nService);
   readonly store = inject(DashboardStore);
-  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
   readonly tabs: { view: DashboardView; label: string }[] = [
@@ -243,9 +247,5 @@ export class DashboardComponent implements OnInit {
 
   scrollToTop(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  navigateTo(url: string): void {
-    this.router.navigateByUrl(url);
   }
 }

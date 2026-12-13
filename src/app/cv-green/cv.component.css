@@ -14,7 +14,7 @@
   background: #155b43;
   color: #fff;
   font:
-    700 14px/1 "Courier New",
+    700 14px/1 'Courier New',
     Courier,
     monospace;
   cursor: pointer;
@@ -92,7 +92,7 @@
 }
 
 .sudoku {
-  top: 800;
+  top: 800px;
   height: 350px;
 }
 

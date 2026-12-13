@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import jsPDF from 'jspdf';
 import { cvData } from '../../assets/cv-data';
@@ -32,15 +32,55 @@ import { VisitTrackerService } from '../services/visit-tracker.service';
   templateUrl: './cv.component.html',
   styleUrls: ['./cv.component.css', './styles.css'],
 })
-export class CVComponent {
+export class CVComponent implements OnInit, OnDestroy {
   summaryPopupVisible = signal(false);
 
   private readonly router = inject(Router);
   private readonly tracker = inject(VisitTrackerService);
 
+  private readonly konamiSequence = [
+    'ArrowUp',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowLeft',
+    'ArrowRight',
+    'b',
+    'a',
+  ];
+  private konamiIndex = 0;
+  private konamiLastKeyAt = 0;
+
   constructor() {
     this.tracker.track('cv-green');
   }
+
+  ngOnInit(): void {
+    window.addEventListener('keydown', this.onKonamiKey);
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('keydown', this.onKonamiKey);
+  }
+
+  private readonly onKonamiKey = (event: KeyboardEvent): void => {
+    const now = performance.now();
+    if (now - this.konamiLastKeyAt > 2000) this.konamiIndex = 0;
+    this.konamiLastKeyAt = now;
+
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === this.konamiSequence[this.konamiIndex]) {
+      this.konamiIndex++;
+      if (this.konamiIndex === this.konamiSequence.length) {
+        this.konamiIndex = 0;
+        void this.router.navigate(['/tetris']);
+      }
+      return;
+    }
+    this.konamiIndex = key === this.konamiSequence[0] ? 1 : 0;
+  };
 
   back() {
     this.router.navigate(['/']);

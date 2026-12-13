@@ -33,6 +33,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'tetris',
+    loadComponent: () =>
+      import('./cv-green/hidden/tetris/tetris.component').then(
+        (m) => m.TetrisComponent,
+      ),
+  },
+  {
     path: 'visitors',
     loadComponent: () =>
       import('./dashboard/visitors/visitors.component').then(
