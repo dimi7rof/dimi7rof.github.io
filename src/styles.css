@@ -1360,6 +1360,33 @@ tbody tr:hover {
   font-weight: 700;
   white-space: nowrap;
 }
+.clim-cold-change .clim-range-btn,
+.period-cold-change-btn {
+  min-width: 46px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.clim-cold-change .clim-range-btn:hover,
+.period-cold-change-btn:hover {
+  color: var(--text);
+}
+.clim-cold-change .clim-range-btn.active,
+.period-cold-change-btn.active {
+  background: linear-gradient(
+    180deg,
+    rgba(54, 197, 216, 0.26),
+    rgba(54, 197, 216, 0.1)
+  );
+  color: #e6f9fc;
+  box-shadow:
+    inset 0 0 0 1px rgba(54, 197, 216, 0.5),
+    0 0 14px rgba(54, 197, 216, 0.14);
+}
 /* Sensor tiles: 4 per row, i.e. 2 rows for the 8 readings. Mobile keeps this too. */
 .clim-grid {
   grid-template-columns: repeat(4, minmax(150px, 1fr));
