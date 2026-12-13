@@ -234,6 +234,16 @@ select {
   padding-right: 24px;
 }
 
+/* Language buttons reuse the water-intervals pill styling in the toolbar. */
+.lang-switch {
+  flex: none;
+}
+
+.lang-switch .period-range-btn {
+  min-width: 40px;
+  padding: 7px 10px;
+}
+
 .section-head {
   align-items: end;
   justify-content: space-between;
@@ -1193,10 +1203,6 @@ tbody tr:hover {
     flex: 1;
   }
 
-  #languageSelect {
-    flex: 0 0 auto;
-  }
-
   .kpi {
     padding: 13px;
   }
@@ -1229,8 +1235,7 @@ tbody tr:hover {
 /* iOS Safari zooms into a focused form control whose text is below 16px. */
 @supports (-webkit-touch-callout: none) {
   @media (max-width: 600px) {
-    #seasonSelect:focus,
-    #languageSelect:focus {
+    #seasonSelect:focus {
       font-size: 16px;
     }
   }

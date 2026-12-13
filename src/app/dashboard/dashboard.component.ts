@@ -18,7 +18,6 @@ import { VisitTrackerService } from '../services/visit-tracker.service';
 import { DashboardStore, DashboardView } from './dashboard.store';
 import { SeasonTabComponent } from './season-tab.component';
 import { CompareTabComponent } from './compare-tab.component';
-import { Lang } from '../translations';
 
 /** Minimum accumulated scroll (px) before the toolbar reacts, so tiny nudges are ignored. */
 const SCROLL_DEADZONE_PX = 24;
@@ -146,10 +145,6 @@ export class DashboardComponent implements OnInit {
 
   onSeasonChange(event: Event): void {
     this.store.onSeasonChange(event);
-  }
-
-  onLangChange(event: Event): void {
-    this.i18n.set((event.target as HTMLSelectElement).value as Lang);
   }
 
   onTabKeydown(event: KeyboardEvent, index: number): void {

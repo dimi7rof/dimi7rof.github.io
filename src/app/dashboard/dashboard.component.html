@@ -110,14 +110,30 @@
           <path d="M5 12l7-7 7 7" />
         </svg>
       </button>
-      <select
-        id="languageSelect"
-        (change)="onLangChange($event)"
+      <div
+        class="period-range lang-switch"
+        role="group"
         [attr.aria-label]="t('languageLabel')"
       >
-        <option value="bg" [selected]="i18n.lang() === 'bg'">БГ</option>
-        <option value="en" [selected]="i18n.lang() === 'en'">EN</option>
-      </select>
+        <button
+          type="button"
+          class="period-range-btn"
+          [class.active]="i18n.lang() === 'bg'"
+          [attr.aria-pressed]="i18n.lang() === 'bg'"
+          (click)="i18n.set('bg')"
+        >
+          БГ
+        </button>
+        <button
+          type="button"
+          class="period-range-btn"
+          [class.active]="i18n.lang() === 'en'"
+          [attr.aria-pressed]="i18n.lang() === 'en'"
+          (click)="i18n.set('en')"
+        >
+          EN
+        </button>
+      </div>
     </div>
   </div>
 
