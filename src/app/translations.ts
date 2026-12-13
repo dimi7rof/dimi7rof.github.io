@@ -276,7 +276,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedNoData: 'Няма сезонни данни за нормализиране.',
     outdoorComparison: 'Външна температура по сезони',
     outdoorComparisonDesc:
-      'Средна дневна външна температура от всички дни в таблицата с температури, върху обща ос август–юли; min–max се показва при задържане',
+      'Средна дневна външна температура от всички дни в таблицата с температури, върху обща ос август–юли; „Сезон“ показва само октомври–април, min–max се показва при задържане',
+    outdoorRangeSeason: 'Сезон',
+    outdoorRangeFull: 'Пълен',
     stockLevel: 'Ниво на склада',
     peakStock: 'Максимум склад',
     notEnoughRefills: 'Няма достатъчно зареждания за прогноза',
@@ -661,7 +663,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedNoData: 'No season data available for normalization.',
     outdoorComparison: 'Outdoor temperature by season',
     outdoorComparisonDesc:
-      'Daily average outdoor temperature from every row in the temperature tab, on a shared August–July axis; hover for min–max',
+      'Daily average outdoor temperature from every row in the temperature tab, on a shared August–July axis; “Season” shows October–April only, hover for min–max',
+    outdoorRangeSeason: 'Season',
+    outdoorRangeFull: 'Full',
     stockLevel: 'Stock level',
     peakStock: 'Peak stock',
     notEnoughRefills: 'Not enough refills for a forecast yet',

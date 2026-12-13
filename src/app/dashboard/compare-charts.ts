@@ -2,10 +2,13 @@ import type { ElementRef } from '@angular/core';
 import type { ChartStore } from '../shared/chart.utils';
 import { destroyChart, upsertChart } from '../shared/chart.utils';
 import { chartBase, cssVar, lineDataset } from '../shared/chart-theme';
-import { alignedTimestamp, toEur } from './analytics';
+import { SEASON_ALIGN_YEAR, alignedTimestamp, toEur } from './analytics';
 import type { DashboardStore } from './dashboard.store';
 
 const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', 'Апр'];
+
+/** The outdoor chart can show the whole Aug–Jul season or just Oct–Apr. */
+export type OutdoorRange = 'season' | 'full';
 
 export interface CompareChartRefs {
   monthlyAverage?: ElementRef<HTMLCanvasElement>;
@@ -19,6 +22,7 @@ export function renderCompareCharts(
   store: DashboardStore,
   charts: ChartStore,
   refs: CompareChartRefs,
+  outdoorRange: OutdoorRange,
 ): void {
   const data = store.overviewData();
   if (!data) {
@@ -133,7 +137,7 @@ export function renderCompareCharts(
   }
 
   renderNormalizedComparison(store, charts, refs.normalizedCompare);
-  renderOutdoorComparison(store, charts, refs.outdoorCompare);
+  renderOutdoorComparison(store, charts, refs.outdoorCompare, outdoorRange);
 }
 
 function renderNormalizedComparison(
@@ -249,6 +253,7 @@ function renderOutdoorComparison(
   store: DashboardStore,
   charts: ChartStore,
   ref: ElementRef<HTMLCanvasElement> | undefined,
+  outdoorRange: OutdoorRange,
 ): void {
   const daily = store.dailyTemperatures();
   const seasonNames = store.seasons().length
@@ -266,6 +271,12 @@ function renderOutdoorComparison(
     if (row.avg == null || !Number.isFinite(row.avg)) return;
     const season = seasonOfDate(row.date);
     if (!season || !allowed.has(season)) return;
+    // The heating season view drops the warm months so the winter curve can
+    // use the full height of the chart.
+    if (outdoorRange === 'season') {
+      const month = monthOfDate(row.date);
+      if (month == null || (month > 4 && month < 10)) return;
+    }
     // Seasons live in different years; project every row onto the same
     // August–July axis so the lines overlap instead of advancing by year.
     const x = alignedTimestamp(row);
@@ -328,6 +339,13 @@ function renderOutdoorComparison(
           ...base.scales.x,
           type: 'time',
           offset: false,
+          // The heating season view clips the shared axis to October–April.
+          ...(outdoorRange === 'season'
+            ? {
+                min: new Date(SEASON_ALIGN_YEAR, 9, 1).getTime(),
+                max: new Date(SEASON_ALIGN_YEAR + 1, 4, 1).getTime(),
+              }
+            : {}),
           // The shared axis spans one Aug–Jul season: label it by month only.
           time: {
             unit: 'month',
@@ -369,6 +387,14 @@ function renderOutdoorComparison(
       },
     },
   });
+}
+
+/** `2024-05-26` → `5`; `null` when the date is malformed. */
+function monthOfDate(date: string): number | null {
+  const match = /^\d{4}-(\d{2})-\d{2}$/.exec(date);
+  if (!match) return null;
+  const month = Number(match[1]);
+  return month >= 1 && month <= 12 ? month : null;
 }
 
 /** `2024-05-26` → `23-24`; the season starts in August. */

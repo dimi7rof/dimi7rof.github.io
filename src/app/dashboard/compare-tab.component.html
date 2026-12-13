@@ -89,7 +89,33 @@
   <article class="card chart-card">
     <div class="card-head">
       <div class="card-title">{{ store.t('outdoorComparison') }}</div>
-      <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
+      <div class="card-side">
+        <div
+          class="period-range lang-switch"
+          role="group"
+          [attr.aria-label]="store.t('outdoorComparison')"
+        >
+          <button
+            type="button"
+            class="period-range-btn"
+            [class.active]="outdoorRange() === 'season'"
+            [attr.aria-pressed]="outdoorRange() === 'season'"
+            (click)="setOutdoorRange('season')"
+          >
+            {{ store.t('outdoorRangeSeason') }}
+          </button>
+          <button
+            type="button"
+            class="period-range-btn"
+            [class.active]="outdoorRange() === 'full'"
+            [attr.aria-pressed]="outdoorRange() === 'full'"
+            (click)="setOutdoorRange('full')"
+          >
+            {{ store.t('outdoorRangeFull') }}
+          </button>
+        </div>
+        <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
+      </div>
     </div>
     @if (store.dailyTemperaturesLoading() || store.normalizedLoading()) {
       <app-skeleton [count]="1" [height]="270" />

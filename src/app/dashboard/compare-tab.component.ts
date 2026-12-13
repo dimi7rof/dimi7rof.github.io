@@ -7,6 +7,7 @@ import {
   afterRenderEffect,
   computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import {
@@ -19,7 +20,7 @@ import {
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
-import { renderCompareCharts } from './compare-charts';
+import { OutdoorRange, renderCompareCharts } from './compare-charts';
 
 @Component({
   selector: 'app-compare-tab',
@@ -47,15 +48,27 @@ export class CompareTabComponent implements OnInit {
     'outdoorCompareChart',
   );
 
+  /** Outdoor chart range; the heating season (Oct–Apr) is the default view. */
+  readonly outdoorRange = signal<OutdoorRange>('season');
+
+  setOutdoorRange(range: OutdoorRange): void {
+    this.outdoorRange.set(range);
+  }
+
   constructor() {
     afterRenderEffect(() => {
-      renderCompareCharts(this.store, this.charts, {
-        monthlyAverage: this.monthlyAverageChart(),
-        monthlyTotal: this.monthlyTotalChart(),
-        monthlyCost: this.monthlyCostChart(),
-        normalizedCompare: this.normalizedCompareChart(),
-        outdoorCompare: this.outdoorCompareChart(),
-      });
+      renderCompareCharts(
+        this.store,
+        this.charts,
+        {
+          monthlyAverage: this.monthlyAverageChart(),
+          monthlyTotal: this.monthlyTotalChart(),
+          monthlyCost: this.monthlyCostChart(),
+          normalizedCompare: this.normalizedCompareChart(),
+          outdoorCompare: this.outdoorCompareChart(),
+        },
+        this.outdoorRange(),
+      );
     });
     this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
   }
