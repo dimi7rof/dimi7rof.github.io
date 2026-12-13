@@ -716,6 +716,68 @@ describe('refill projection', () => {
 });
 
 describe('expected burn forecast', () => {
+  it('rescales the newest consumption to the current outdoor temperature', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({
+        timestamp: start,
+        bags: 10,
+        kgPerDay: 60,
+        espAvg: 2,
+        f1Max: 22,
+        f2Max: 22,
+      }),
+      record({
+        timestamp: start + 2 * DAY_MS,
+        bags: 0,
+        kgPerDay: 60,
+        espAvg: 2,
+        f1Max: 22,
+        f2Max: 22,
+      }),
+    ];
+    // 60 kg/day at ΔT 20 °C; a -3 °C reading raises ΔT to 25 °C → 75 kg/day.
+    const result = expectedBurnForecast(records, start + 2 * DAY_MS, {
+      outdoor: -3,
+    });
+    expect(result.basis).toBe('temperature');
+    expect(result.indoor).toBe(22);
+    expect(result.outdoor).toBe(-3);
+    expect(result.expectedBags).toBeCloseTo((75 / KG_PER_BAG) * 2);
+  });
+
+  it('uses the newest recorded outdoor temperature when no live reading exists', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({ timestamp: start, bags: 10 }),
+      record({
+        timestamp: start + 2 * DAY_MS,
+        bags: 0,
+        kgPerDay: 60,
+        espAvg: 2,
+        f1Max: 22,
+        f2Max: 22,
+      }),
+    ];
+    const result = expectedBurnForecast(records, start + 2 * DAY_MS);
+    expect(result.basis).toBe('temperature');
+    expect(result.outdoor).toBe(2);
+    expect(result.expectedBags).toBeCloseTo((60 / KG_PER_BAG) * 2);
+  });
+
+  it('falls back to the refill rate when temperatures are missing', () => {
+    const start = Date.UTC(2026, 0, 1);
+    const records = [
+      record({ timestamp: start, bags: 10, kgPerDay: 60 }),
+      record({ timestamp: start + 10 * DAY_MS, bags: 10, kgPerDay: 60 }),
+    ];
+    const result = expectedBurnForecast(records, start + 12 * DAY_MS);
+    expect(result.basis).toBe('refills');
+    expect(result.indoor).toBeNull();
+    expect(result.outdoor).toBeNull();
+    expect(result.expectedBags).toBeCloseTo(2);
+  });
+
   it('forecasts bags burned since the last refill from the last 3 refills', () => {
     const start = Date.UTC(2026, 0, 1);
     const records = [
@@ -764,7 +826,12 @@ describe('expected burn forecast', () => {
       expectedBurnForecast(records, start + 10 * DAY_MS).expectedBags,
     ).toBe(0);
 
-    const empty: BurnForecast = { expectedBags: null };
+    const empty: BurnForecast = {
+      expectedBags: null,
+      basis: null,
+      indoor: null,
+      outdoor: null,
+    };
     expect(expectedBurnForecast([])).toEqual(empty);
     expect(
       expectedBurnForecast([

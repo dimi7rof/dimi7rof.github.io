@@ -638,22 +638,95 @@ export function refill(records: readonly SeasonRecord[]): RefillInfo | null {
 export interface BurnForecast {
   /** Bags burned since the latest refill, or null when unknown. */
   expectedBags: number | null;
+  /** Rate source behind the projection, or null when there is nothing to project. */
+  basis: 'temperature' | 'refills' | null;
+  /** Indoor temperature (°C) used by the temperature basis, else null. */
+  indoor: number | null;
+  /** Outdoor temperature (°C) used by the temperature basis, else null. */
+  outdoor: number | null;
+}
+
+export interface BurnForecastContext {
+  /**
+   * Current outdoor temperature from the climate sensor. Preferred over the
+   * newest row's outdoor value, so the projection follows live conditions.
+   */
+  outdoor?: number | null;
+}
+
+function emptyBurnForecast(): BurnForecast {
+  return { expectedBags: null, basis: null, indoor: null, outdoor: null };
 }
 
 /**
- * Bags burned since the latest refill up to `now`, projected from the average
- * burn rate of the last 3 refills (bags per day between consecutive refills).
- * A refill is a row with bags > 0.
+ * Bags burned since the latest refill, projected from the newest row that has
+ * both consumption and temperatures: its kg/day is rescaled from the row's own
+ * indoor−outdoor difference to the current one.
+ */
+function temperatureBurnForecast(
+  records: readonly SeasonRecord[],
+  elapsedDays: number,
+  liveOutdoor: number | null | undefined,
+): BurnForecast | null {
+  for (let index = records.length - 1; index >= 0; index--) {
+    const record = records[index];
+    const indoor = indoorOf(record);
+    const measuredOutdoor = outdoorOf(record);
+    const kgPerDay = isFiniteNumber(record.kgPerDay)
+      ? record.kgPerDay
+      : isFiniteNumber(record.bagsPerDay)
+        ? record.bagsPerDay * KG_PER_BAG
+        : null;
+    if (
+      indoor == null ||
+      measuredOutdoor == null ||
+      kgPerDay == null ||
+      kgPerDay <= 0
+    )
+      continue;
+
+    const outdoor = isFiniteNumber(liveOutdoor) ? liveOutdoor : measuredOutdoor;
+    const measuredDelta = indoor - measuredOutdoor;
+    const currentDelta = indoor - outdoor;
+    if (measuredDelta < MIN_DEGREE_DELTA || currentDelta < MIN_DEGREE_DELTA) {
+      return null;
+    }
+
+    const currentKgPerDay = kgPerDay * (currentDelta / measuredDelta);
+    return {
+      expectedBags: (currentKgPerDay / KG_PER_BAG) * elapsedDays,
+      basis: 'temperature',
+      indoor,
+      outdoor,
+    };
+  }
+  return null;
+}
+
+/**
+ * Bags burned since the latest refill up to `now`. Prefers the newest row with
+ * consumption and indoor/outdoor temperatures, rescaled to the current outdoor
+ * temperature; falls back to the average burn rate of the last 3 refills
+ * (bags per day between consecutive refills, where a refill has bags > 0).
  */
 export function expectedBurnForecast(
   records: readonly SeasonRecord[],
   now = Date.now(),
+  context: BurnForecastContext = {},
 ): BurnForecast {
   const info = refill(records);
-  if (!info) return { expectedBags: null };
+  if (!info) return emptyBurnForecast();
+
+  const elapsedDays = Math.max(0, (now - info.latest.timestamp) / DAY_MS);
+  const temperature = temperatureBurnForecast(
+    records,
+    elapsedDays,
+    context.outdoor,
+  );
+  if (temperature) return temperature;
 
   const refills = records.filter((record) => (record.bags ?? 0) > 0);
-  if (refills.length < 2) return { expectedBags: null };
+  if (refills.length < 2) return emptyBurnForecast();
 
   const gaps: { bags: number; days: number }[] = [];
   for (let i = 1; i < refills.length; i++) {
@@ -662,12 +735,16 @@ export function expectedBurnForecast(
   }
   const recent = gaps.slice(-3);
   const days = recent.reduce((sum, gap) => sum + gap.days, 0);
-  if (days <= 0) return { expectedBags: null };
+  if (days <= 0) return emptyBurnForecast();
 
   const bagsPerDay =
     recent.reduce((sum, gap) => sum + gap.bags, 0) / days;
-  const elapsedDays = Math.max(0, (now - info.latest.timestamp) / DAY_MS);
-  return { expectedBags: bagsPerDay * elapsedDays };
+  return {
+    expectedBags: bagsPerDay * elapsedDays,
+    basis: 'refills',
+    indoor: null,
+    outdoor: null,
+  };
 }
 
 /** Stock in bags, falling back to kg. */

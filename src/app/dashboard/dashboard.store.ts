@@ -206,9 +206,14 @@ export class DashboardStore {
   );
   readonly refill = computed(() => refill(this.records()));
 
-  /** Bags burned since the last refill, from the last 3 refills' burn rate. */
+  /**
+   * Bags burned since the last refill: latest consumption rescaled to the
+   * current outdoor temperature, falling back to the last 3 refills' rate.
+   */
   readonly burnForecast = computed(() =>
-    expectedBurnForecast(this.records(), this.now()),
+    expectedBurnForecast(this.records(), this.now(), {
+      outdoor: this.currentOutdoorTemp(),
+    }),
   );
 
   /** Autonomy (days left) from stock ÷ consumption rate; bags-based. */

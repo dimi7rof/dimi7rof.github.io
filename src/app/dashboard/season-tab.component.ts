@@ -206,7 +206,13 @@ export class SeasonTabComponent implements OnInit {
         foot:
           forecast.expectedBags == null
             ? t('noRefill')
-            : t('expectedBurnedFoot').replace('{n}', '3'),
+            : forecast.basis === 'temperature' &&
+                forecast.indoor != null &&
+                forecast.outdoor != null
+              ? t('expectedBurnedTempFoot')
+                  .replace('{in}', this.store.fmt(forecast.indoor, 1))
+                  .replace('{out}', this.store.fmt(forecast.outdoor, 1))
+              : t('expectedBurnedFoot').replace('{n}', '3'),
         accent: 'accent-orange',
         icon: '⌛',
       },
