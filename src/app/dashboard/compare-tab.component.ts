@@ -43,6 +43,9 @@ export class CompareTabComponent implements OnInit {
   readonly normalizedCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
     'normalizedCompareChart',
   );
+  readonly outdoorCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'outdoorCompareChart',
+  );
 
   constructor() {
     afterRenderEffect(() => {
@@ -51,6 +54,7 @@ export class CompareTabComponent implements OnInit {
         monthlyTotal: this.monthlyTotalChart(),
         monthlyCost: this.monthlyCostChart(),
         normalizedCompare: this.normalizedCompareChart(),
+        outdoorCompare: this.outdoorCompareChart(),
       });
     });
     this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
@@ -65,6 +69,14 @@ export class CompareTabComponent implements OnInit {
     const seasons = this.store.normalizedSeasons();
     if (!seasons.length) return this.store.t('normalizedNoData');
     return `${this.store.t('normalizedComparison')}: ${seasons
+      .map((season) => season.name)
+      .join(', ')}`;
+  });
+
+  readonly outdoorSummary = computed(() => {
+    const seasons = this.store.normalizedSeasons();
+    if (!seasons.length) return this.store.t('normalizedNoData');
+    return `${this.store.t('outdoorComparison')}: ${seasons
       .map((season) => season.name)
       .join(', ')}`;
   });

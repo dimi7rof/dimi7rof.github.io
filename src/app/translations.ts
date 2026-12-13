@@ -274,6 +274,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedComparisonDesc:
       'кг/ден, приведени към една и съща външна температура, за да се сравняват сезоните честно',
     normalizedNoData: 'Няма сезонни данни за нормализиране.',
+    outdoorComparison: 'Външна температура по сезони',
+    outdoorComparisonDesc:
+      'Средна дневна външна температура за всеки сезон върху обща ос август–юли, за да се сравнява времето зад всеки сезон',
     stockLevel: 'Ниво на склада',
     peakStock: 'Максимум склад',
     notEnoughRefills: 'Няма достатъчно зареждания за прогноза',
@@ -656,6 +659,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedComparisonDesc:
       'kg/day normalized to the same reference outdoor temperature so seasons can be compared fairly',
     normalizedNoData: 'No season data available for normalization.',
+    outdoorComparison: 'Outdoor temperature by season',
+    outdoorComparisonDesc:
+      'Average daily outdoor temperature for each season on a shared August–July axis, so the weather behind each season can be compared',
     stockLevel: 'Stock level',
     peakStock: 'Peak stock',
     notEnoughRefills: 'Not enough refills for a forecast yet',

@@ -82,6 +82,45 @@
 
   <div class="section-head">
     <div>
+      <h2>{{ store.t('outdoorComparison') }}</h2>
+      <p>{{ store.t('outdoorComparisonDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('outdoorComparison') }}</div>
+      <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
+    </div>
+    @if (store.normalizedLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+    } @else if (store.normalizedError()) {
+      <div class="error" role="alert">
+        <span>{{ store.normalizedError() }}</span>
+        <button
+          type="button"
+          class="link-btn"
+          (click)="store.retryNormalized()"
+        >
+          {{ store.t('retry') }}
+        </button>
+      </div>
+    } @else {
+      <div class="chart-wrap">
+        <canvas
+          #outdoorCompareChart
+          role="img"
+          [attr.aria-label]="store.t('outdoorComparison')"
+          aria-describedby="outdoor-compare-summary"
+        ></canvas>
+      </div>
+      <p id="outdoor-compare-summary" class="sr-only">
+        {{ outdoorSummary() }}
+      </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
       <h2>{{ store.t('recordedPelletQuantities') }}</h2>
       <p>{{ store.t('recordedPelletDesc') }}</p>
     </div>
