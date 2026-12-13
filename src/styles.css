@@ -1203,6 +1203,11 @@ tbody tr:hover {
     flex: 1;
   }
 
+  .lang-switch .period-range-btn {
+    min-width: 34px;
+    padding: 7px 8px;
+  }
+
   .kpi {
     padding: 13px;
   }
@@ -1577,11 +1582,11 @@ tbody tr:hover {
 
 @media (max-width: 400px) {
   .clim-range,
-  .period-range {
+  .period-range:not(.lang-switch) {
     width: 100%;
   }
   .clim-range-btn,
-  .period-range-btn {
+  .period-range:not(.lang-switch) .period-range-btn {
     flex: 1;
     min-width: 0;
     padding: 8px 0;
