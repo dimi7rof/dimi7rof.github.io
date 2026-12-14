@@ -145,15 +145,21 @@ export class CompareTabComponent implements OnInit {
         : null;
       const currency = meta?.currency ?? '';
       const totalKg = meta ? meta.totalKg : (stats?.kg ?? null);
+      const totalBags =
+        meta?.totalBags ??
+        (totalKg == null ? null : totalKg / this.store.KG_PER_BAG);
+      // Prefer the backend's derived total (includes opening refills); fall back
+      // to the record aggregation for older backend responses.
+      const totalCost = meta?.totalCost ?? stats?.cost ?? null;
       return {
         name,
         start: records.length ? records[0].dateLabel : null,
         end: records.length ? records[records.length - 1].dateLabel : null,
         days: stats?.days ?? null,
         totalKg,
-        totalBags: totalKg == null ? null : totalKg / this.store.KG_PER_BAG,
+        totalBags,
         averageKgPerDay: meta?.averageKgPerDay ?? stats?.kgPerDay ?? null,
-        totalCostEur: toEur(stats?.cost ?? null, currency),
+        totalCostEur: toEur(totalCost, currency),
         costPerDayEur: toEur(stats?.costPerDay ?? null, currency),
         kgPerDegreeDay: stats?.kgPerDegreeDay ?? null,
         normalisedKgPerDay: stats?.normalisedKgPerDay ?? null,

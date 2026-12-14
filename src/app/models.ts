@@ -68,6 +68,12 @@ export interface OverviewSeason {
   currency: string;
   recordCount: number;
   totalKg: number;
+  /** Sum of the bags column; optional for older backend versions. */
+  totalBags?: number;
+  /** Total refill cost in the season's currency; optional for older backends. */
+  totalCost?: N;
+  /** Price per 15 kg bag (sheet cell G1); optional for older backends. */
+  pricePerBag?: N;
   averageKgPerDay: N;
   months: {
     month: string;
