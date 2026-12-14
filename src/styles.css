@@ -890,6 +890,36 @@ tbody tr:hover {
   text-align: right;
 }
 
+.table-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.summary-delta {
+  display: inline-flex;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-delta.good {
+  background: #1d3b2e;
+  color: #6ee7a8;
+}
+
+.summary-delta.bad {
+  background: #3a2226;
+  color: var(--red);
+}
+
+.summary-delta.flat {
+  background: #203c4b;
+  color: var(--muted);
+}
+
 .settings-table .bucket-row td {
   padding: 8px 13px;
   background:

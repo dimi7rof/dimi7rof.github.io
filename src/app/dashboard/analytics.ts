@@ -883,12 +883,20 @@ export interface SeasonEfficiencySummary {
   costPerDegreeDay: number | null;
   /** Average kg burned per elapsed hour (kg ÷ interval hours). */
   kgPerHour: number | null;
+  /** Day-weighted average kg/day across rows that report hours. */
+  kgPerDay: number | null;
   /** Season kg/day normalized to the reference outdoor temperature. */
   normalisedKgPerDay: number | null;
+  /** Day-weighted average outdoor temperature. */
+  outdoorAvg: number | null;
+  /** Day-weighted average cost per day (in the season's own currency). */
+  costPerDay: number | null;
   /** Day-weighted average indoor temperature. */
   indoorAvg: number | null;
   /** Whether `indoorAvg` sits inside the comfort band. */
   comfortOk: boolean | null;
+  /** Total monitored days (sum of each row's interval). */
+  days: number;
   degreeDays: number;
   kg: number;
   cost: number | null;
@@ -914,15 +922,23 @@ export function seasonEfficiency(
   let hoursForRate = 0;
   let indoorWeighted = 0;
   let indoorDays = 0;
+  let outdoorWeighted = 0;
+  let outdoorDays = 0;
+  let totalDays = 0;
 
   records.forEach((record) => {
     const days = intervalDays(record);
+    totalDays += days;
     const recordKg = isFiniteNumber(record.kg)
       ? record.kg
       : isFiniteNumber(record.kgPerDay)
         ? record.kgPerDay * days
         : null;
     const temperature = outdoorOf(record);
+    if (temperature != null && Number.isFinite(temperature)) {
+      outdoorWeighted += temperature * days;
+      outdoorDays += days;
+    }
 
     if (recordKg != null && temperature != null) {
       const delta = base - temperature;
@@ -956,18 +972,24 @@ export function seasonEfficiency(
   });
 
   const indoorAvg = indoorDays > 0 ? indoorWeighted / indoorDays : null;
+  const outdoorAvg = outdoorDays > 0 ? outdoorWeighted / outdoorDays : null;
+  const kgPerDay = hoursForRate > 0 ? (kgForRate / hoursForRate) * 24 : null;
 
   return {
     kgPerDegreeDay: degreeDays > 0 ? kg / degreeDays : null,
     costPerDegreeDay:
       degreeDays > 0 && totalCostDays > 0 ? costForDegree / degreeDays : null,
     kgPerHour: hoursForRate > 0 ? kgForRate / hoursForRate : null,
+    kgPerDay,
     normalisedKgPerDay: seasonNormalizedAverage(records, base, reference),
+    outdoorAvg,
+    costPerDay: totalCostDays > 0 ? totalCost / totalCostDays : null,
     indoorAvg,
     comfortOk:
       indoorAvg == null
         ? null
         : indoorAvg >= COMFORT_MIN && indoorAvg <= COMFORT_MAX,
+    days: totalDays,
     degreeDays,
     kg,
     cost: totalCostDays > 0 ? totalCost : null,

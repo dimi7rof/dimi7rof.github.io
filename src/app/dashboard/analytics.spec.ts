@@ -1018,7 +1018,11 @@ describe('season efficiency summary', () => {
     expect(summary.kgPerDegreeDay).toBeCloseTo(50 / 24);
     expect(summary.costPerDegreeDay).toBeCloseTo(10 / 24);
     expect(summary.kgPerHour).toBeCloseTo(60 / 60);
+    expect(summary.kgPerDay).toBeCloseTo(24);
     expect(summary.normalisedKgPerDay).toBeCloseTo((50 / 24) * 13);
+    expect(summary.outdoorAvg).toBeCloseTo(8.2);
+    expect(summary.costPerDay).toBeCloseTo(4.4);
+    expect(summary.days).toBeCloseTo(2.5);
     expect(summary.hours).toBe(60);
     expect(summary.cost).toBe(11);
     expect(summary.indoorAvg).toBeCloseTo(21.2);
@@ -1042,7 +1046,11 @@ describe('season efficiency summary', () => {
     expect(empty.kgPerDegreeDay).toBeNull();
     expect(empty.costPerDegreeDay).toBeNull();
     expect(empty.kgPerHour).toBeNull();
+    expect(empty.kgPerDay).toBeNull();
     expect(empty.normalisedKgPerDay).toBeNull();
+    expect(empty.outdoorAvg).toBeNull();
+    expect(empty.costPerDay).toBeNull();
+    expect(empty.days).toBe(0);
     expect(empty.indoorAvg).toBeNull();
     expect(empty.comfortOk).toBeNull();
     expect(empty.cost).toBeNull();

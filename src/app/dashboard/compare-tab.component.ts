@@ -20,11 +20,33 @@ import {
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
+import { seasonEfficiency, toEur } from './analytics';
 import {
   OutdoorMeasure,
   OutdoorRange,
   renderCompareCharts,
 } from './compare-charts';
+
+/** One row of the cross-season summary table. */
+interface SeasonSummaryRow {
+  name: string;
+  start: string | null;
+  end: string | null;
+  days: number | null;
+  totalKg: number | null;
+  totalBags: number | null;
+  averageKgPerDay: number | null;
+  totalCostEur: number | null;
+  costPerDayEur: number | null;
+  kgPerDegreeDay: number | null;
+  normalisedKgPerDay: number | null;
+  outdoorAvg: number | null;
+  indoorAvg: number | null;
+  comfortOk: boolean | null;
+  /** Change in kg/degree-day against the next (older) season, in percent. */
+  efficiencyDelta: number | null;
+  efficiencyDeltaAbs: number | null;
+}
 
 @Component({
   selector: 'app-compare-tab',
@@ -93,6 +115,71 @@ export class CompareTabComponent implements OnInit {
   readonly overviewSummary = computed(() => {
     const names = this.store.seasons().map((season) => season.name);
     return `${this.store.t('seasonComparison')}: ${names.join(', ')}`;
+  });
+
+  /**
+   * Builds the season summary table from the overview metadata plus the season
+   * rows already loaded for the comparison charts, so no extra request is made.
+   * Rows follow the newest-first order of the overview.
+   */
+  readonly summaryRows = computed<SeasonSummaryRow[]>(() => {
+    const base = this.store.baseTemp();
+    const reference = this.store.refTemp();
+    const overview = new Map(
+      this.store.seasons().map((season) => [season.name, season]),
+    );
+    const recordsByName = new Map(
+      this.store
+        .normalizedSeasons()
+        .map((season) => [season.name, season.records]),
+    );
+    const names = this.store.seasons().length
+      ? this.store.seasons().map((season) => season.name)
+      : this.store.normalizedSeasons().map((season) => season.name);
+
+    const rows = names.map((name): SeasonSummaryRow => {
+      const meta = overview.get(name);
+      const records = recordsByName.get(name) ?? [];
+      const stats = records.length
+        ? seasonEfficiency(records, base, reference)
+        : null;
+      const currency = meta?.currency ?? '';
+      const totalKg = meta ? meta.totalKg : (stats?.kg ?? null);
+      return {
+        name,
+        start: records.length ? records[0].dateLabel : null,
+        end: records.length ? records[records.length - 1].dateLabel : null,
+        days: stats?.days ?? null,
+        totalKg,
+        totalBags: totalKg == null ? null : totalKg / this.store.KG_PER_BAG,
+        averageKgPerDay: meta?.averageKgPerDay ?? stats?.kgPerDay ?? null,
+        totalCostEur: toEur(stats?.cost ?? null, currency),
+        costPerDayEur: toEur(stats?.costPerDay ?? null, currency),
+        kgPerDegreeDay: stats?.kgPerDegreeDay ?? null,
+        normalisedKgPerDay: stats?.normalisedKgPerDay ?? null,
+        outdoorAvg: stats?.outdoorAvg ?? null,
+        indoorAvg: stats?.indoorAvg ?? null,
+        comfortOk: stats?.comfortOk ?? null,
+        efficiencyDelta: null,
+        efficiencyDeltaAbs: null,
+      };
+    });
+
+    // Newest-first rows mean the next row is the older season to compare against.
+    return rows.map((row, index) => {
+      const older = rows[index + 1];
+      if (!older || row.kgPerDegreeDay == null || !older.kgPerDegreeDay) {
+        return row;
+      }
+      const delta =
+        ((row.kgPerDegreeDay - older.kgPerDegreeDay) / older.kgPerDegreeDay) *
+        100;
+      return {
+        ...row,
+        efficiencyDelta: delta,
+        efficiencyDeltaAbs: Math.abs(delta),
+      };
+    });
   });
 
   readonly normalizedSummary = computed(() => {
