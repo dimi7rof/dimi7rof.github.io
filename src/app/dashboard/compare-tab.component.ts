@@ -34,6 +34,7 @@ type SummaryMetric =
   | 'totalBags'
   | 'averageKgPerDay'
   | 'totalCostEur'
+  | 'pricePerBagEur'
   | 'costPerDayEur'
   | 'kgPerDegreeDay'
   | 'normalisedKgPerDay'
@@ -46,6 +47,7 @@ const SUMMARY_METRICS: readonly SummaryMetric[] = [
   'totalBags',
   'averageKgPerDay',
   'totalCostEur',
+  'pricePerBagEur',
   'costPerDayEur',
   'kgPerDegreeDay',
   'normalisedKgPerDay',
@@ -59,6 +61,7 @@ const LOWER_IS_BETTER: ReadonlySet<SummaryMetric> = new Set([
   'totalBags',
   'averageKgPerDay',
   'totalCostEur',
+  'pricePerBagEur',
   'costPerDayEur',
   'kgPerDegreeDay',
   'normalisedKgPerDay',
@@ -74,6 +77,7 @@ interface SeasonSummaryRow {
   totalBags: number | null;
   averageKgPerDay: number | null;
   totalCostEur: number | null;
+  pricePerBagEur: number | null;
   costPerDayEur: number | null;
   kgPerDegreeDay: number | null;
   normalisedKgPerDay: number | null;
@@ -205,6 +209,7 @@ export class CompareTabComponent implements OnInit {
         totalBags,
         averageKgPerDay: meta?.averageKgPerDay ?? stats?.kgPerDay ?? null,
         totalCostEur: toEur(totalCost, currency),
+        pricePerBagEur: toEur(meta?.pricePerBag ?? null, currency),
         costPerDayEur: toEur(stats?.costPerDay ?? null, currency),
         kgPerDegreeDay: stats?.kgPerDegreeDay ?? null,
         normalisedKgPerDay: stats?.normalisedKgPerDay ?? null,

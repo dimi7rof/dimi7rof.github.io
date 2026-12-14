@@ -234,6 +234,9 @@
             <th scope="col" class="numeric">{{ store.t('thTotalBags') }}</th>
             <th scope="col" class="numeric">{{ store.t('thAvgKgDay') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalCost') }}</th>
+            <th scope="col" class="numeric">
+              {{ store.t('thPricePerBag') }}
+            </th>
             <th scope="col" class="numeric">{{ store.t('thCostPerDay') }}</th>
             <th scope="col" class="numeric">
               {{ store.t('thKgPerDegreeDay') }} · {{ store.baseTemp() }}°C
@@ -334,6 +337,25 @@
                   >
                     {{ totalCostDelta > 0 ? '▲' : '▼' }}
                     {{ store.fmt(deltaMagnitude(totalCostDelta), 1) }}%
+                  </small>
+                }
+              </td>
+              <td class="numeric">
+                @let priceDelta = row.deltas.pricePerBagEur;
+                {{ store.fmt(row.pricePerBagEur, 2) }} €
+                @if (priceDelta != null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="
+                      deltaTone('pricePerBagEur', priceDelta) === 'good'
+                    "
+                    [class.bad]="
+                      deltaTone('pricePerBagEur', priceDelta) === 'bad'
+                    "
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ priceDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(priceDelta), 1) }}%
                   </small>
                 }
               </td>
@@ -442,7 +464,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="11" class="empty">{{ store.t('noSeasonData') }}</td>
+              <td colspan="12" class="empty">{{ store.t('noSeasonData') }}</td>
             </tr>
           }
         </tbody>
