@@ -252,69 +252,167 @@
               <td>
                 @if (row.start && row.end) {
                   {{ row.start }} – {{ row.end }}
+                  @let daysDelta = row.deltas.days;
                   <small class="table-sub">
                     {{ store.fmt(row.days, 0) }} {{ store.t('days') }}
+                    @if (daysDelta != null) {
+                      · {{ daysDelta > 0 ? '▲' : '▼' }}
+                      {{ store.fmt(deltaMagnitude(daysDelta), 1) }}%
+                    }
                   </small>
                 } @else {
                   —
                 }
               </td>
-              <td class="numeric">{{ store.fmt(row.totalKg, 0) }} kg</td>
               <td class="numeric">
-                {{ store.fmt(row.totalBags, 0) }}
+                @let totalKgDelta = row.deltas.totalKg;
+                {{ store.fmt(row.totalKg, 0) }} kg
+                @if (totalKgDelta != null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="deltaTone('totalKg', totalKgDelta) === 'good'"
+                    [class.bad]="deltaTone('totalKg', totalKgDelta) === 'bad'"
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ totalKgDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(totalKgDelta), 1) }}%
+                  </small>
+                }
               </td>
               <td class="numeric">
+                @let totalBagsDelta = row.deltas.totalBags;
+                {{ store.fmt(row.totalBags, 0) }}
+                @if (totalBagsDelta != null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="
+                      deltaTone('totalBags', totalBagsDelta) === 'good'
+                    "
+                    [class.bad]="
+                      deltaTone('totalBags', totalBagsDelta) === 'bad'
+                    "
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ totalBagsDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(totalBagsDelta), 1) }}%
+                  </small>
+                }
+              </td>
+              <td class="numeric">
+                @let avgDelta = row.deltas.averageKgPerDay;
                 {{ store.fmt(row.averageKgPerDay, 1) }}
                 {{ store.t('kgPerDay') }}
-                @if (row.averageKgPerDayDelta !== null) {
+                @if (avgDelta != null) {
                   <small
                     class="table-sub"
-                    [class.good]="row.averageKgPerDayDelta < -0.05"
-                    [class.bad]="row.averageKgPerDayDelta > 0.05"
+                    [class.good]="
+                      deltaTone('averageKgPerDay', avgDelta) === 'good'
+                    "
+                    [class.bad]="
+                      deltaTone('averageKgPerDay', avgDelta) === 'bad'
+                    "
                     [title]="store.t('vsPreviousSeason')"
                   >
-                    {{ row.averageKgPerDayDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(row.averageKgPerDayDeltaAbs, 1) }}%
+                    {{ avgDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(avgDelta), 1) }}%
                   </small>
                 }
               </td>
               <td class="numeric">
+                @let totalCostDelta = row.deltas.totalCostEur;
                 {{ store.fmt(row.totalCostEur, 0) }} €
-                @if (row.totalCostEurDelta !== null) {
+                @if (totalCostDelta != null) {
                   <small
                     class="table-sub"
-                    [class.good]="row.totalCostEurDelta < -0.05"
-                    [class.bad]="row.totalCostEurDelta > 0.05"
+                    [class.good]="
+                      deltaTone('totalCostEur', totalCostDelta) === 'good'
+                    "
+                    [class.bad]="
+                      deltaTone('totalCostEur', totalCostDelta) === 'bad'
+                    "
                     [title]="store.t('vsPreviousSeason')"
                   >
-                    {{ row.totalCostEurDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(row.totalCostEurDeltaAbs, 1) }}%
+                    {{ totalCostDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(totalCostDelta), 1) }}%
                   </small>
                 }
               </td>
-              <td class="numeric">{{ store.fmt(row.costPerDayEur, 2) }} €</td>
               <td class="numeric">
+                @let costPerDayDelta = row.deltas.costPerDayEur;
+                {{ store.fmt(row.costPerDayEur, 2) }} €
+                @if (costPerDayDelta != null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="
+                      deltaTone('costPerDayEur', costPerDayDelta) === 'good'
+                    "
+                    [class.bad]="
+                      deltaTone('costPerDayEur', costPerDayDelta) === 'bad'
+                    "
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ costPerDayDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(costPerDayDelta), 1) }}%
+                  </small>
+                }
+              </td>
+              <td class="numeric">
+                @let efficiency = row.deltas.kgPerDegreeDay;
                 {{ store.fmt(row.kgPerDegreeDay, 2) }}
-                @if (row.efficiencyDelta !== null) {
+                @if (efficiency != null) {
                   <small
                     class="table-sub"
-                    [class.good]="row.efficiencyDelta < -0.05"
-                    [class.bad]="row.efficiencyDelta > 0.05"
+                    [class.good]="
+                      deltaTone('kgPerDegreeDay', efficiency) === 'good'
+                    "
+                    [class.bad]="
+                      deltaTone('kgPerDegreeDay', efficiency) === 'bad'
+                    "
                     [title]="store.t('vsPreviousSeason')"
                   >
-                    {{ row.efficiencyDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(row.efficiencyDeltaAbs, 1) }}%
+                    {{ efficiency > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(efficiency), 1) }}%
                   </small>
                 }
               </td>
               <td class="numeric">
+                @let normalisedDelta = row.deltas.normalisedKgPerDay;
                 {{ store.fmt(row.normalisedKgPerDay, 1) }}
+                @if (normalisedDelta != null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="
+                      deltaTone('normalisedKgPerDay', normalisedDelta) ===
+                      'good'
+                    "
+                    [class.bad]="
+                      deltaTone('normalisedKgPerDay', normalisedDelta) === 'bad'
+                    "
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ normalisedDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(normalisedDelta), 1) }}%
+                  </small>
+                }
               </td>
-              <td class="numeric">{{ store.fmt(row.outdoorAvg, 1) }} °C</td>
+              <td class="numeric">
+                @let outdoorDelta = row.deltas.outdoorAvg;
+                {{ store.fmt(row.outdoorAvg, 1) }} °C
+                @if (outdoorDelta != null) {
+                  <small
+                    class="table-sub"
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ outdoorDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(deltaMagnitude(outdoorDelta), 1) }}%
+                  </small>
+                }
+              </td>
               <td class="numeric">
                 @if (row.indoorAvg === null) {
                   —
                 } @else {
+                  @let indoorDelta = row.deltas.indoorAvg;
                   {{ store.fmt(row.indoorAvg, 1) }} °C
                   @if (row.comfortOk !== null) {
                     <span
@@ -329,6 +427,15 @@
                     >
                       {{ row.comfortOk ? '✓' : '!' }}
                     </span>
+                  }
+                  @if (indoorDelta != null) {
+                    <small
+                      class="table-sub"
+                      [title]="store.t('vsPreviousSeason')"
+                    >
+                      {{ indoorDelta > 0 ? '▲' : '▼' }}
+                      {{ store.fmt(deltaMagnitude(indoorDelta), 1) }}%
+                    </small>
                   }
                 }
               </td>

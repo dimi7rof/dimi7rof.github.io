@@ -27,6 +27,43 @@ import {
   renderCompareCharts,
 } from './compare-charts';
 
+/** Numeric summary columns that carry a change against the older season. */
+type SummaryMetric =
+  | 'days'
+  | 'totalKg'
+  | 'totalBags'
+  | 'averageKgPerDay'
+  | 'totalCostEur'
+  | 'costPerDayEur'
+  | 'kgPerDegreeDay'
+  | 'normalisedKgPerDay'
+  | 'outdoorAvg'
+  | 'indoorAvg';
+
+const SUMMARY_METRICS: readonly SummaryMetric[] = [
+  'days',
+  'totalKg',
+  'totalBags',
+  'averageKgPerDay',
+  'totalCostEur',
+  'costPerDayEur',
+  'kgPerDegreeDay',
+  'normalisedKgPerDay',
+  'outdoorAvg',
+  'indoorAvg',
+];
+
+/** Columns where a drop is an improvement, used for the delta colour. */
+const LOWER_IS_BETTER: ReadonlySet<SummaryMetric> = new Set([
+  'totalKg',
+  'totalBags',
+  'averageKgPerDay',
+  'totalCostEur',
+  'costPerDayEur',
+  'kgPerDegreeDay',
+  'normalisedKgPerDay',
+]);
+
 /** One row of the cross-season summary table. */
 interface SeasonSummaryRow {
   name: string;
@@ -43,15 +80,8 @@ interface SeasonSummaryRow {
   outdoorAvg: number | null;
   indoorAvg: number | null;
   comfortOk: boolean | null;
-  /** Change in average kg/day against the next (older) season, in percent. */
-  averageKgPerDayDelta: number | null;
-  averageKgPerDayDeltaAbs: number | null;
-  /** Change in total cost against the next (older) season, in percent. */
-  totalCostEurDelta: number | null;
-  totalCostEurDeltaAbs: number | null;
-  /** Change in kg/degree-day against the next (older) season, in percent. */
-  efficiencyDelta: number | null;
-  efficiencyDeltaAbs: number | null;
+  /** Percent change against the next (older) season, keyed by metric. */
+  deltas: Partial<Record<SummaryMetric, number | null>>;
 }
 
 /** Percent change from the older season, or null when either side is missing. */
@@ -181,12 +211,7 @@ export class CompareTabComponent implements OnInit {
         outdoorAvg: stats?.outdoorAvg ?? null,
         indoorAvg: stats?.indoorAvg ?? null,
         comfortOk: stats?.comfortOk ?? null,
-        averageKgPerDayDelta: null,
-        averageKgPerDayDeltaAbs: null,
-        totalCostEurDelta: null,
-        totalCostEurDeltaAbs: null,
-        efficiencyDelta: null,
-        efficiencyDeltaAbs: null,
+        deltas: {},
       };
     });
 
@@ -194,28 +219,28 @@ export class CompareTabComponent implements OnInit {
     return rows.map((row, index) => {
       const older = rows[index + 1];
       if (!older) return row;
-      const averageKgPerDayDelta = percentChange(
-        row.averageKgPerDay,
-        older.averageKgPerDay,
-      );
-      const totalCostEurDelta = percentChange(
-        row.totalCostEur,
-        older.totalCostEur,
-      );
-      const delta = percentChange(row.kgPerDegreeDay, older.kgPerDegreeDay);
-      return {
-        ...row,
-        averageKgPerDayDelta,
-        averageKgPerDayDeltaAbs:
-          averageKgPerDayDelta == null ? null : Math.abs(averageKgPerDayDelta),
-        totalCostEurDelta,
-        totalCostEurDeltaAbs:
-          totalCostEurDelta == null ? null : Math.abs(totalCostEurDelta),
-        efficiencyDelta: delta,
-        efficiencyDeltaAbs: delta == null ? null : Math.abs(delta),
-      };
+      const deltas: Partial<Record<SummaryMetric, number | null>> = {};
+      for (const metric of SUMMARY_METRICS) {
+        deltas[metric] = percentChange(row[metric], older[metric]);
+      }
+      return { ...row, deltas };
     });
   });
+
+  /** Absolute percent change, so the arrow alone carries the direction. */
+  deltaMagnitude(value: number | null | undefined): number | null {
+    return value == null ? null : Math.abs(value);
+  }
+
+  /** Colour a delta only when it moved enough and a drop is an improvement. */
+  deltaTone(
+    metric: SummaryMetric,
+    value: number | null | undefined,
+  ): 'good' | 'bad' | null {
+    if (value == null || Math.abs(value) <= 0.05) return null;
+    if (!LOWER_IS_BETTER.has(metric)) return null;
+    return value < 0 ? 'good' : 'bad';
+  }
 
   readonly normalizedSummary = computed(() => {
     const seasons = this.store.normalizedSeasons();
