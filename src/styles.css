@@ -1636,6 +1636,16 @@ tbody tr:hover {
 }
 
 /* ---------- Chart tools, peak stats, status ---------- */
+/* Control row above a chart card: range pills left, series pills right. */
+.chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+
 .card-side {
   display: flex;
   flex-wrap: wrap;

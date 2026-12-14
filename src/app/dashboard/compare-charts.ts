@@ -10,6 +10,14 @@ const MONTHS_BG = ['Окт', 'Ное', 'Дек', 'Яну', 'Фев', 'Мар', '
 /** The outdoor chart can show the whole Aug–Jul season or just Oct–Apr. */
 export type OutdoorRange = 'season' | 'full';
 
+/** Which daily reading the outdoor chart plots. */
+export type OutdoorMeasure = 'min' | 'max' | 'avg';
+
+export interface OutdoorView {
+  range: OutdoorRange;
+  measure: OutdoorMeasure;
+}
+
 export interface CompareChartRefs {
   monthlyAverage?: ElementRef<HTMLCanvasElement>;
   monthlyTotal?: ElementRef<HTMLCanvasElement>;
@@ -22,7 +30,7 @@ export function renderCompareCharts(
   store: DashboardStore,
   charts: ChartStore,
   refs: CompareChartRefs,
-  outdoorRange: OutdoorRange,
+  outdoorView: OutdoorView,
 ): void {
   const data = store.overviewData();
   if (!data) {
@@ -137,7 +145,7 @@ export function renderCompareCharts(
   }
 
   renderNormalizedComparison(store, charts, refs.normalizedCompare);
-  renderOutdoorComparison(store, charts, refs.outdoorCompare, outdoorRange);
+  renderOutdoorComparison(store, charts, refs.outdoorCompare, outdoorView);
 }
 
 function renderNormalizedComparison(
@@ -253,7 +261,7 @@ function renderOutdoorComparison(
   store: DashboardStore,
   charts: ChartStore,
   ref: ElementRef<HTMLCanvasElement> | undefined,
-  outdoorRange: OutdoorRange,
+  view: OutdoorView,
 ): void {
   const daily = store.dailyTemperatures();
   const seasonNames = store.seasons().length
@@ -266,14 +274,17 @@ function renderOutdoorComparison(
 
   const allowed = new Set(seasonNames);
   const locale = store.locale();
+  const measure = view.measure;
   const pointsBySeason = new Map<string, any[]>();
   daily.forEach((row) => {
-    if (row.avg == null || !Number.isFinite(row.avg)) return;
+    // The selected reading (avg / min / max) is what gets plotted.
+    const value = row[measure];
+    if (value == null || !Number.isFinite(value)) return;
     const season = seasonOfDate(row.date);
     if (!season || !allowed.has(season)) return;
     // The heating season view drops the warm months so the winter curve can
     // use the full height of the chart.
-    if (outdoorRange === 'season') {
+    if (view.range === 'season') {
       const month = monthOfDate(row.date);
       if (month == null || (month > 4 && month < 10)) return;
     }
@@ -283,7 +294,7 @@ function renderOutdoorComparison(
     const points = pointsBySeason.get(season) ?? [];
     points.push({
       x,
-      y: row.avg,
+      y: value,
       min: row.min,
       max: row.max,
       date: new Date(row.timestamp).toLocaleDateString(locale, {
@@ -340,7 +351,7 @@ function renderOutdoorComparison(
           type: 'time',
           offset: false,
           // The heating season view clips the shared axis to October–April.
-          ...(outdoorRange === 'season'
+          ...(view.range === 'season'
             ? {
                 min: new Date(SEASON_ALIGN_YEAR, 9, 1).getTime(),
                 max: new Date(SEASON_ALIGN_YEAR + 1, 4, 1).getTime(),
@@ -376,8 +387,11 @@ function renderOutdoorComparison(
               if (context.parsed.y == null) return '';
               const min = context.raw?.min;
               const max = context.raw?.max;
+              // The min–max range only adds information on the average line.
               const range =
-                Number.isFinite(min) && Number.isFinite(max)
+                measure === 'avg' &&
+                Number.isFinite(min) &&
+                Number.isFinite(max)
                   ? ` (${store.fmt(min, 1)}–${store.fmt(max, 1)})`
                   : '';
               return `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} °C${range}`;

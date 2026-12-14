@@ -20,7 +20,11 @@ import {
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
-import { OutdoorRange, renderCompareCharts } from './compare-charts';
+import {
+  OutdoorMeasure,
+  OutdoorRange,
+  renderCompareCharts,
+} from './compare-charts';
 
 @Component({
   selector: 'app-compare-tab',
@@ -51,8 +55,21 @@ export class CompareTabComponent implements OnInit {
   /** Outdoor chart range; the heating season (Oct–Apr) is the default view. */
   readonly outdoorRange = signal<OutdoorRange>('season');
 
+  /** Which daily reading to plot; the average is the default line. */
+  readonly outdoorMeasure = signal<OutdoorMeasure>('avg');
+
+  readonly outdoorMeasures: { value: OutdoorMeasure; label: string }[] = [
+    { value: 'min', label: 'outdoorMeasureMin' },
+    { value: 'max', label: 'outdoorMeasureMax' },
+    { value: 'avg', label: 'outdoorMeasureAvg' },
+  ];
+
   setOutdoorRange(range: OutdoorRange): void {
     this.outdoorRange.set(range);
+  }
+
+  setOutdoorMeasure(measure: OutdoorMeasure): void {
+    this.outdoorMeasure.set(measure);
   }
 
   constructor() {
@@ -67,7 +84,7 @@ export class CompareTabComponent implements OnInit {
           normalizedCompare: this.normalizedCompareChart(),
           outdoorCompare: this.outdoorCompareChart(),
         },
-        this.outdoorRange(),
+        { range: this.outdoorRange(), measure: this.outdoorMeasure() },
       );
     });
     this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));

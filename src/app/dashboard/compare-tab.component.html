@@ -86,36 +86,53 @@
       <p>{{ store.t('outdoorComparisonDesc') }}</p>
     </div>
   </div>
+  <div class="chart-toolbar">
+    <div
+      class="period-range lang-switch"
+      role="group"
+      [attr.aria-label]="store.t('outdoorComparison')"
+    >
+      <button
+        type="button"
+        class="period-range-btn"
+        [class.active]="outdoorRange() === 'season'"
+        [attr.aria-pressed]="outdoorRange() === 'season'"
+        (click)="setOutdoorRange('season')"
+      >
+        {{ store.t('outdoorRangeSeason') }}
+      </button>
+      <button
+        type="button"
+        class="period-range-btn"
+        [class.active]="outdoorRange() === 'full'"
+        [attr.aria-pressed]="outdoorRange() === 'full'"
+        (click)="setOutdoorRange('full')"
+      >
+        {{ store.t('outdoorRangeFull') }}
+      </button>
+    </div>
+    <div
+      class="period-range lang-switch"
+      role="group"
+      [attr.aria-label]="store.t('outdoorMeasure')"
+    >
+      @for (m of outdoorMeasures; track m.value) {
+        <button
+          type="button"
+          class="period-range-btn"
+          [class.active]="outdoorMeasure() === m.value"
+          [attr.aria-pressed]="outdoorMeasure() === m.value"
+          (click)="setOutdoorMeasure(m.value)"
+        >
+          {{ store.t(m.label) }}
+        </button>
+      }
+    </div>
+  </div>
   <article class="card chart-card">
     <div class="card-head">
       <div class="card-title">{{ store.t('outdoorComparison') }}</div>
-      <div class="card-side">
-        <div
-          class="period-range lang-switch"
-          role="group"
-          [attr.aria-label]="store.t('outdoorComparison')"
-        >
-          <button
-            type="button"
-            class="period-range-btn"
-            [class.active]="outdoorRange() === 'season'"
-            [attr.aria-pressed]="outdoorRange() === 'season'"
-            (click)="setOutdoorRange('season')"
-          >
-            {{ store.t('outdoorRangeSeason') }}
-          </button>
-          <button
-            type="button"
-            class="period-range-btn"
-            [class.active]="outdoorRange() === 'full'"
-            [attr.aria-pressed]="outdoorRange() === 'full'"
-            (click)="setOutdoorRange('full')"
-          >
-            {{ store.t('outdoorRangeFull') }}
-          </button>
-        </div>
-        <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
-      </div>
+      <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
     </div>
     @if (store.dailyTemperaturesLoading() || store.normalizedLoading()) {
       <app-skeleton [count]="1" [height]="270" />
