@@ -7,10 +7,6 @@
       </button>
     </div>
   }
-  @if (store.overviewLoading() && !store.overviewData()) {
-    <app-skeleton [count]="4" [height]="130" />
-  }
-
   <div class="section-head">
     <div>
       <h2>{{ store.t('seasonComparison') }}</h2>
@@ -25,15 +21,19 @@
       </div>
       <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
     </div>
-    <div class="chart-wrap">
-      <canvas
-        #monthlyAverageChart
-        role="img"
-        [attr.aria-label]="store.t('monthlyAvgConsumption')"
-        aria-describedby="compare-summary"
-      ></canvas>
-    </div>
-    <p id="compare-summary" class="sr-only">{{ overviewSummary() }}</p>
+    @if (store.overviewLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+    } @else {
+      <div class="chart-wrap">
+        <canvas
+          #monthlyAverageChart
+          role="img"
+          [attr.aria-label]="store.t('monthlyAvgConsumption')"
+          aria-describedby="compare-summary"
+        ></canvas>
+      </div>
+      <p id="compare-summary" class="sr-only">{{ overviewSummary() }}</p>
+    }
   </article>
 
   <div class="section-head">
@@ -173,14 +173,18 @@
       <div class="card-title">{{ store.t('recordedPelletQuantities') }}</div>
       <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
     </div>
-    <div class="chart-wrap">
-      <canvas
-        #monthlyTotalChart
-        role="img"
-        [attr.aria-label]="store.t('recordedPelletQuantities')"
-        aria-describedby="compare-summary"
-      ></canvas>
-    </div>
+    @if (store.overviewLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+    } @else {
+      <div class="chart-wrap">
+        <canvas
+          #monthlyTotalChart
+          role="img"
+          [attr.aria-label]="store.t('recordedPelletQuantities')"
+          aria-describedby="compare-summary"
+        ></canvas>
+      </div>
+    }
   </article>
 
   <div class="section-head">
@@ -194,14 +198,18 @@
       <div class="card-title">{{ store.t('monthlyCost') }}</div>
       <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
     </div>
-    <div class="chart-wrap">
-      <canvas
-        #monthlyCostChart
-        role="img"
-        [attr.aria-label]="store.t('monthlyCost')"
-        aria-describedby="compare-summary"
-      ></canvas>
-    </div>
+    @if (store.overviewLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+    } @else {
+      <div class="chart-wrap">
+        <canvas
+          #monthlyCostChart
+          role="img"
+          [attr.aria-label]="store.t('monthlyCost')"
+          aria-describedby="compare-summary"
+        ></canvas>
+      </div>
+    }
   </article>
 
   <div class="section-head">

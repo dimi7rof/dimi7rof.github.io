@@ -60,11 +60,15 @@
           <app-chart-actions (export)="exportChart('consumption', $event)" />
         </div>
       </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else {
       <div class="chart-wrap">
         <canvas #consumptionChart role="img" [attr.aria-label]="store.t('pelletConsumption')"
           aria-describedby="consumption-summary"></canvas>
       </div>
       <p id="consumption-summary" class="sr-only">{{ consumptionSummary() }}</p>
+      }
     </article>
 
     <article class="card inventory-card">
@@ -196,11 +200,15 @@
           <app-chart-actions (export)="exportChart('workVsConsumption', $event)" />
         </div>
       </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else {
       <div class="chart-wrap">
         <canvas #workVsConsumptionChart role="img" [attr.aria-label]="store.t('consumptionVsWork')"
           aria-describedby="work-summary"></canvas>
       </div>
       <p id="work-summary" class="sr-only">{{ workSummary() }}</p>
+      }
     </article>
   </div>
   <div class="grid content-grid">
@@ -215,11 +223,15 @@
           <app-chart-actions (export)="exportChart('costPerDegree', $event)" />
         </div>
       </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else {
       <div class="chart-wrap">
         <canvas #costPerDegreeChart role="img" [attr.aria-label]="store.t('costPerDegree')"
           aria-describedby="per-degree-summary"></canvas>
       </div>
       <p id="per-degree-summary" class="sr-only">{{ perDegreeSummary() }}</p>
+      }
     </article>
   </div>
   <div class="grid content-grid">
@@ -238,11 +250,15 @@
           <app-chart-actions (export)="exportChart('tempVsConsumption', $event)" />
         </div>
       </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else {
       <div class="chart-wrap">
         <canvas #tempVsConsumptionChart role="img" [attr.aria-label]="store.t('temperatureVsConsumption')"
           aria-describedby="temp-summary"></canvas>
       </div>
       <p id="temp-summary" class="sr-only">{{ tempSummary() }}</p>
+      }
     </article>
   </div>
   <div class="grid content-grid">
@@ -263,7 +279,9 @@
           <app-chart-actions (export)="exportChart('tempScatter', $event)" />
         </div>
       </div>
-      @if (store.tempPoints().length) {
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else if (store.tempPoints().length) {
       <div class="chart-wrap">
         <canvas #tempScatterChart role="img" [attr.aria-label]="store.t('tempScatter')"
           aria-describedby="scatter-summary"></canvas>
@@ -287,11 +305,15 @@
           <app-chart-actions (export)="exportChart('comfort', $event)" />
         </div>
       </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else {
       <div class="chart-wrap">
         <canvas #comfortChart role="img" [attr.aria-label]="store.t('comfortTitle')"
           aria-describedby="comfort-chart-summary"></canvas>
       </div>
       <p id="comfort-chart-summary" class="sr-only">{{ comfortSummary() }}</p>
+      }
     </article>
   </div>
 
@@ -336,11 +358,15 @@
           </div>
         </div>
       </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else {
       <div class="chart-wrap">
         <canvas #normalizedChart role="img" [attr.aria-label]="store.t('normConsumption')"
           aria-describedby="normalized-summary"></canvas>
       </div>
       <p id="normalized-summary" class="sr-only">{{ normalizedSummary() }}</p>
+      }
     </article>
   </div>
   <div class="grid content-grid">
@@ -358,7 +384,9 @@
           <app-chart-actions (export)="exportChart('cumulative', $event)" />
         </div>
       </div>
-      @if (store.cumulative().length) {
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else if (store.cumulative().length) {
       <div class="chart-wrap">
         <canvas #cumulativeChart role="img" [attr.aria-label]="store.t('cumulativeTitle')"
           aria-describedby="cumulative-summary"></canvas>
@@ -396,7 +424,9 @@
           }
         </div>
       </div>
-      @if (store.rolling().length) {
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else if (store.rolling().length) {
       <div class="chart-wrap">
         <canvas #rollingChart role="img" [attr.aria-label]="store.t('rollingTitle')"
           aria-describedby="rolling-summary"></canvas>
@@ -459,7 +489,9 @@
           <app-chart-actions (export)="exportChart('bucketEfficiency', $event)" />
         </div>
       </div>
-      @if (store.bucketEfficiency().length) {
+      @if (store.seasonLoading()) {
+      <app-skeleton [count]="1" [height]="270" />
+      } @else if (store.bucketEfficiency().length) {
       <div class="chart-wrap">
         <canvas #bucketEfficiencyChart role="img" [attr.aria-label]="store.t('efficiencyByBucketTitle')"
           aria-describedby="bucket-summary"></canvas>
