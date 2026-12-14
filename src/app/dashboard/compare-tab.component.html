@@ -243,9 +243,6 @@
             </th>
             <th scope="col" class="numeric">{{ store.t('thOutdoorAvg') }}</th>
             <th scope="col" class="numeric">{{ store.t('thIndoor') }}</th>
-            <th scope="col" class="numeric">
-              {{ store.t('thEfficiencyDelta') }}
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -269,11 +266,46 @@
               <td class="numeric">
                 {{ store.fmt(row.averageKgPerDay, 1) }}
                 {{ store.t('kgPerDay') }}
+                @if (row.averageKgPerDayDelta !== null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="row.averageKgPerDayDelta < -0.05"
+                    [class.bad]="row.averageKgPerDayDelta > 0.05"
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ row.averageKgPerDayDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(row.averageKgPerDayDeltaAbs, 1) }}%
+                  </small>
+                }
               </td>
-              <td class="numeric">{{ store.fmt(row.totalCostEur, 0) }} €</td>
+              <td class="numeric">
+                {{ store.fmt(row.totalCostEur, 0) }} €
+                @if (row.totalCostEurDelta !== null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="row.totalCostEurDelta < -0.05"
+                    [class.bad]="row.totalCostEurDelta > 0.05"
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ row.totalCostEurDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(row.totalCostEurDeltaAbs, 1) }}%
+                  </small>
+                }
+              </td>
               <td class="numeric">{{ store.fmt(row.costPerDayEur, 2) }} €</td>
               <td class="numeric">
                 {{ store.fmt(row.kgPerDegreeDay, 2) }}
+                @if (row.efficiencyDelta !== null) {
+                  <small
+                    class="table-sub"
+                    [class.good]="row.efficiencyDelta < -0.05"
+                    [class.bad]="row.efficiencyDelta > 0.05"
+                    [title]="store.t('vsPreviousSeason')"
+                  >
+                    {{ row.efficiencyDelta > 0 ? '▲' : '▼' }}
+                    {{ store.fmt(row.efficiencyDeltaAbs, 1) }}%
+                  </small>
+                }
               </td>
               <td class="numeric">
                 {{ store.fmt(row.normalisedKgPerDay, 1) }}
@@ -300,29 +332,10 @@
                   }
                 }
               </td>
-              <td class="numeric">
-                @if (row.efficiencyDelta === null) {
-                  —
-                } @else {
-                  <span
-                    class="summary-delta"
-                    [class.good]="row.efficiencyDelta < -0.05"
-                    [class.bad]="row.efficiencyDelta > 0.05"
-                    [class.flat]="
-                      row.efficiencyDelta >= -0.05 &&
-                      row.efficiencyDelta <= 0.05
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ row.efficiencyDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(row.efficiencyDeltaAbs, 1) }}%
-                  </span>
-                }
-              </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="12" class="empty">{{ store.t('noSeasonData') }}</td>
+              <td colspan="11" class="empty">{{ store.t('noSeasonData') }}</td>
             </tr>
           }
         </tbody>

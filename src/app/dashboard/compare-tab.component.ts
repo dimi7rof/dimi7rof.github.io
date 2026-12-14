@@ -43,9 +43,24 @@ interface SeasonSummaryRow {
   outdoorAvg: number | null;
   indoorAvg: number | null;
   comfortOk: boolean | null;
+  /** Change in average kg/day against the next (older) season, in percent. */
+  averageKgPerDayDelta: number | null;
+  averageKgPerDayDeltaAbs: number | null;
+  /** Change in total cost against the next (older) season, in percent. */
+  totalCostEurDelta: number | null;
+  totalCostEurDeltaAbs: number | null;
   /** Change in kg/degree-day against the next (older) season, in percent. */
   efficiencyDelta: number | null;
   efficiencyDeltaAbs: number | null;
+}
+
+/** Percent change from the older season, or null when either side is missing. */
+function percentChange(
+  current: number | null,
+  previous: number | null | undefined,
+): number | null {
+  if (current == null || previous == null || previous === 0) return null;
+  return ((current - previous) / previous) * 100;
 }
 
 @Component({
@@ -166,6 +181,10 @@ export class CompareTabComponent implements OnInit {
         outdoorAvg: stats?.outdoorAvg ?? null,
         indoorAvg: stats?.indoorAvg ?? null,
         comfortOk: stats?.comfortOk ?? null,
+        averageKgPerDayDelta: null,
+        averageKgPerDayDeltaAbs: null,
+        totalCostEurDelta: null,
+        totalCostEurDeltaAbs: null,
         efficiencyDelta: null,
         efficiencyDeltaAbs: null,
       };
@@ -174,16 +193,26 @@ export class CompareTabComponent implements OnInit {
     // Newest-first rows mean the next row is the older season to compare against.
     return rows.map((row, index) => {
       const older = rows[index + 1];
-      if (!older || row.kgPerDegreeDay == null || !older.kgPerDegreeDay) {
-        return row;
-      }
-      const delta =
-        ((row.kgPerDegreeDay - older.kgPerDegreeDay) / older.kgPerDegreeDay) *
-        100;
+      if (!older) return row;
+      const averageKgPerDayDelta = percentChange(
+        row.averageKgPerDay,
+        older.averageKgPerDay,
+      );
+      const totalCostEurDelta = percentChange(
+        row.totalCostEur,
+        older.totalCostEur,
+      );
+      const delta = percentChange(row.kgPerDegreeDay, older.kgPerDegreeDay);
       return {
         ...row,
+        averageKgPerDayDelta,
+        averageKgPerDayDeltaAbs:
+          averageKgPerDayDelta == null ? null : Math.abs(averageKgPerDayDelta),
+        totalCostEurDelta,
+        totalCostEurDeltaAbs:
+          totalCostEurDelta == null ? null : Math.abs(totalCostEurDelta),
         efficiencyDelta: delta,
-        efficiencyDeltaAbs: Math.abs(delta),
+        efficiencyDeltaAbs: delta == null ? null : Math.abs(delta),
       };
     });
   });
