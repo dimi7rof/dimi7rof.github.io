@@ -253,6 +253,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     coldChangeMinHint:
       'Минималното понижение на студената вода, при което интервалът се смята за охлаждане.',
     intervals: 'интервала',
+    hideIntervals: 'Скрий интервалите',
+    showIntervals: 'Покажи интервалите',
     burning: 'горене',
     cooling: 'охлаждане',
     noIntervalsFound:
@@ -653,6 +655,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     coldChangeMinHint:
       'Minimum cold-water drop that counts as a cooling interval.',
     intervals: 'intervals',
+    hideIntervals: 'Hide intervals',
+    showIntervals: 'Show intervals',
     burning: 'Burning',
     cooling: 'Cooling',
     noIntervalsFound:

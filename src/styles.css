@@ -1720,6 +1720,14 @@ tbody tr:hover {
   background: rgba(54, 197, 216, 0.1);
 }
 
+.chart-btn.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  line-height: 0;
+}
+
 .chart-hint {
   margin: 0 0 8px;
   color: var(--subtle);

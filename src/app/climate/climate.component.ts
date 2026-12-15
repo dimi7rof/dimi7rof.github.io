@@ -127,6 +127,13 @@ export class ClimateComponent implements OnInit, OnDestroy {
   readonly points = this.store.points;
   hours = signal(this.restoreHours());
   coldChangeMin = signal(this.restoreColdChangeMin());
+
+  /** Whether the water-intervals table is hidden. */
+  readonly hideWaterIntervals = signal(false);
+
+  toggleWaterIntervals() {
+    this.hideWaterIntervals.update(v => !v);
+  }
   // With previously loaded data, start populated instead of showing the skeleton.
   loading = signal(!this.store.points().length);
   refreshing = signal(false);
