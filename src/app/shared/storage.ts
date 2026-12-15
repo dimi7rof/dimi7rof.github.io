@@ -22,3 +22,24 @@ export function writeStoredNumber(key: string, value: number): void {
     /* ignore */
   }
 }
+
+/** Read a boolean from localStorage; `fallback` when missing or invalid. */
+export function readStoredBoolean(key: string, fallback = false): boolean {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Persist a boolean to localStorage; silently ignores storage failures. */
+export function writeStoredBoolean(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, value ? 'true' : 'false');
+  } catch {
+    /* ignore */
+  }
+}

@@ -26,7 +26,12 @@ import {
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { formatNumber } from '../shared/format';
-import { readStoredNumber, writeStoredNumber } from '../shared/storage';
+import {
+  readStoredBoolean,
+  readStoredNumber,
+  writeStoredBoolean,
+  writeStoredNumber,
+} from '../shared/storage';
 import {
   ChartFormat,
   ChartStore,
@@ -74,6 +79,8 @@ const CHART_MA_WINDOW = 5;
 /** localStorage key for the selected time period (hours). */
 const HOURS_STORAGE_KEY = 'climateHours';
 const COLD_CHANGE_STORAGE_KEY = 'climateColdChangeMin';
+/** localStorage key for the water-intervals table visibility. */
+const WATER_INTERVALS_STORAGE_KEY = 'climateHideWaterIntervals';
 /** Default selected time period (hours). */
 const DEFAULT_HOURS = 24;
 /** The sensors write a new record every 5 minutes and 20 seconds. */
@@ -129,10 +136,18 @@ export class ClimateComponent implements OnInit, OnDestroy {
   coldChangeMin = signal(this.restoreColdChangeMin());
 
   /** Whether the water-intervals table is hidden. */
-  readonly hideWaterIntervals = signal(false);
+  readonly hideWaterIntervals = signal(this.restoreHideWaterIntervals());
 
   toggleWaterIntervals() {
-    this.hideWaterIntervals.update(v => !v);
+    const hidden = !this.hideWaterIntervals();
+    this.hideWaterIntervals.set(hidden);
+    // Persist the visibility choice across sessions.
+    writeStoredBoolean(WATER_INTERVALS_STORAGE_KEY, hidden);
+  }
+
+  /** Restore the last water-intervals visibility from localStorage; default shown. */
+  private restoreHideWaterIntervals(): boolean {
+    return readStoredBoolean(WATER_INTERVALS_STORAGE_KEY, false);
   }
   // With previously loaded data, start populated instead of showing the skeleton.
   loading = signal(!this.store.points().length);
