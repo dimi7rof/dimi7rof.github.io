@@ -19,12 +19,20 @@
         <div class="card-title">{{ store.t('monthlyAvgConsumption') }}</div>
         <div class="card-subtitle">{{ store.t('monthlyAvgDesc') }}</div>
       </div>
-      <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.monthlyAverage()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('monthlyAverage')"
+          />
+      </div>
     </div>
     @if (store.overviewLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.monthlyAverage()" [count]="1" [height]="270" />
     } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.monthlyAverage()">
         <canvas
           #monthlyAverageChart
           role="img"
@@ -32,7 +40,7 @@
           aria-describedby="compare-summary"
         ></canvas>
       </div>
-      <p id="compare-summary" class="sr-only">{{ overviewSummary() }}</p>
+      <p id="compare-summary" class="sr-only" [class.hidden]="hide.monthlyAverage()">{{ overviewSummary() }}</p>
     }
   </article>
 
@@ -50,12 +58,18 @@
         <app-chart-actions
           (export)="exportChart('normalizedCompare', $event)"
         />
+          <app-chart-visibility-button
+            [isHidden]="hide.normalizedCompare()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('normalizedCompare')"
+          />
       </div>
     </div>
     @if (store.normalizedLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.normalizedCompare()" [count]="1" [height]="270" />
     } @else if (store.normalizedError()) {
-      <div class="error" role="alert">
+      <div class="error" role="alert" [class.hidden]="hide.normalizedCompare()">
         <span>{{ store.normalizedError() }}</span>
         <button
           type="button"
@@ -66,7 +80,7 @@
         </button>
       </div>
     } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.normalizedCompare()">
         <canvas
           #normalizedCompareChart
           role="img"
@@ -74,7 +88,7 @@
           aria-describedby="normalized-compare-summary"
         ></canvas>
       </div>
-      <p id="normalized-compare-summary" class="sr-only">
+      <p id="normalized-compare-summary" class="sr-only" [class.hidden]="hide.normalizedCompare()">
         {{ normalizedSummary() }}
       </p>
     }
@@ -132,12 +146,20 @@
   <article class="card chart-card">
     <div class="card-head">
       <div class="card-title">{{ store.t('outdoorComparison') }}</div>
-      <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.outdoorCompare()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('outdoorCompare')"
+          />
+      </div>
     </div>
     @if (store.dailyTemperaturesLoading() || store.normalizedLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.outdoorCompare()" [count]="1" [height]="270" />
     } @else if (store.dailyTemperaturesError()) {
-      <div class="error" role="alert">
+      <div class="error" role="alert" [class.hidden]="hide.outdoorCompare()">
         <span>{{ store.dailyTemperaturesError() }}</span>
         <button
           type="button"
@@ -148,7 +170,7 @@
         </button>
       </div>
     } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.outdoorCompare()">
         <canvas
           #outdoorCompareChart
           role="img"
@@ -156,7 +178,7 @@
           aria-describedby="outdoor-compare-summary"
         ></canvas>
       </div>
-      <p id="outdoor-compare-summary" class="sr-only">
+      <p id="outdoor-compare-summary" class="sr-only" [class.hidden]="hide.outdoorCompare()">
         {{ outdoorSummary() }}
       </p>
     }
@@ -171,12 +193,20 @@
   <article class="card chart-card">
     <div class="card-head">
       <div class="card-title">{{ store.t('recordedPelletQuantities') }}</div>
-      <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.monthlyTotal()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('monthlyTotal')"
+          />
+      </div>
     </div>
     @if (store.overviewLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.monthlyTotal()" [count]="1" [height]="270" />
     } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.monthlyTotal()">
         <canvas
           #monthlyTotalChart
           role="img"
@@ -196,12 +226,20 @@
   <article class="card chart-card">
     <div class="card-head">
       <div class="card-title">{{ store.t('monthlyCost') }}</div>
-      <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.monthlyCost()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('monthlyCost')"
+          />
+      </div>
     </div>
     @if (store.overviewLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.monthlyCost()" [count]="1" [height]="270" />
     } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.monthlyCost()">
         <canvas
           #monthlyCostChart
           role="img"

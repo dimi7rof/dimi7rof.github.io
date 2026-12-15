@@ -18,6 +18,8 @@ import {
   exportChartPng,
 } from '../shared/chart.utils';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
+import { ChartVisibilityButtonComponent } from '../shared/chart-visibility-button.component';
+import { createChartVisibility } from '../shared/chart-visibility';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
 import { seasonEfficiency, toEur } from './analytics';
@@ -97,10 +99,24 @@ function percentChange(
   return ((current - previous) / previous) * 100;
 }
 
+const COMPARE_CHART_KEYS = [
+  'monthlyAverage',
+  'monthlyTotal',
+  'monthlyCost',
+  'normalizedCompare',
+  'outdoorCompare',
+] as const;
+
+type CompareChartKey = (typeof COMPARE_CHART_KEYS)[number];
+
 @Component({
   selector: 'app-compare-tab',
   standalone: true,
-  imports: [ChartActionsComponent, SkeletonComponent],
+  imports: [
+    ChartActionsComponent,
+    ChartVisibilityButtonComponent,
+    SkeletonComponent,
+  ],
   templateUrl: './compare-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -108,6 +124,12 @@ export class CompareTabComponent implements OnInit {
   readonly store = inject(DashboardStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly charts: ChartStore = {};
+  private readonly visibility = createChartVisibility(
+    'compare',
+    COMPARE_CHART_KEYS,
+  );
+  /** Per-chart hide state; persisted in localStorage. */
+  readonly hide = this.visibility.signals;
 
   readonly monthlyAverageChart = viewChild<ElementRef<HTMLCanvasElement>>(
     'monthlyAverageChart',
@@ -145,6 +167,8 @@ export class CompareTabComponent implements OnInit {
 
   constructor() {
     afterRenderEffect(() => {
+      // Track visibility so showing a chart redraws it after the layout settles.
+      this.visibility.track();
       renderCompareCharts(
         this.store,
         this.charts,
@@ -267,6 +291,10 @@ export class CompareTabComponent implements OnInit {
     this.store.ensureOverview();
     this.store.ensureNormalizedComparison();
     this.store.ensureDailyTemperatures();
+  }
+
+  toggleChart(key: CompareChartKey): void {
+    this.visibility.toggle(key);
   }
 
   exportChart(key: string, format: ChartFormat): void {

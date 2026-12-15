@@ -58,16 +58,22 @@
         <div class="card-side">
           <span class="pill">{{ store.t('consumption') }}</span>
           <app-chart-actions (export)="exportChart('consumption', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.consumption()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('consumption')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.consumption()" [count]="1" [height]="270" />
       } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.consumption()">
         <canvas #consumptionChart role="img" [attr.aria-label]="store.t('pelletConsumption')"
           aria-describedby="consumption-summary"></canvas>
       </div>
-      <p id="consumption-summary" class="sr-only">{{ consumptionSummary() }}</p>
+      <p id="consumption-summary" class="sr-only" [class.hidden]="hide.consumption()">{{ consumptionSummary() }}</p>
       }
     </article>
 
@@ -198,16 +204,22 @@
         <div class="card-side">
           <span class="pill">{{ store.t('work') }}</span>
           <app-chart-actions (export)="exportChart('workVsConsumption', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.workVsConsumption()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('workVsConsumption')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.workVsConsumption()" [count]="1" [height]="270" />
       } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.workVsConsumption()">
         <canvas #workVsConsumptionChart role="img" [attr.aria-label]="store.t('consumptionVsWork')"
           aria-describedby="work-summary"></canvas>
       </div>
-      <p id="work-summary" class="sr-only">{{ workSummary() }}</p>
+      <p id="work-summary" class="sr-only" [class.hidden]="hide.workVsConsumption()">{{ workSummary() }}</p>
       }
     </article>
   </div>
@@ -221,16 +233,22 @@
         <div class="card-side">
           <span class="pill">{{ store.t('perDegree') }}</span>
           <app-chart-actions (export)="exportChart('costPerDegree', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.costPerDegree()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('costPerDegree')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.costPerDegree()" [count]="1" [height]="270" />
       } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.costPerDegree()">
         <canvas #costPerDegreeChart role="img" [attr.aria-label]="store.t('costPerDegree')"
           aria-describedby="per-degree-summary"></canvas>
       </div>
-      <p id="per-degree-summary" class="sr-only">{{ perDegreeSummary() }}</p>
+      <p id="per-degree-summary" class="sr-only" [class.hidden]="hide.costPerDegree()">{{ perDegreeSummary() }}</p>
       }
     </article>
   </div>
@@ -248,16 +266,22 @@
         <div class="card-side">
           <span class="pill">{{ store.t('temperature') }}</span>
           <app-chart-actions (export)="exportChart('tempVsConsumption', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.tempVsConsumption()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('tempVsConsumption')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.tempVsConsumption()" [count]="1" [height]="270" />
       } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.tempVsConsumption()">
         <canvas #tempVsConsumptionChart role="img" [attr.aria-label]="store.t('temperatureVsConsumption')"
           aria-describedby="temp-summary"></canvas>
       </div>
-      <p id="temp-summary" class="sr-only">{{ tempSummary() }}</p>
+      <p id="temp-summary" class="sr-only" [class.hidden]="hide.tempVsConsumption()">{{ tempSummary() }}</p>
       }
     </article>
   </div>
@@ -277,18 +301,24 @@
           }
           }
           <app-chart-actions (export)="exportChart('tempScatter', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.tempScatter()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('tempScatter')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.tempScatter()" [count]="1" [height]="270" />
       } @else if (store.tempPoints().length) {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.tempScatter()">
         <canvas #tempScatterChart role="img" [attr.aria-label]="store.t('tempScatter')"
           aria-describedby="scatter-summary"></canvas>
       </div>
-      <p id="scatter-summary" class="sr-only">{{ scatterSummary() }}</p>
+      <p id="scatter-summary" class="sr-only" [class.hidden]="hide.tempScatter()">{{ scatterSummary() }}</p>
       } @else {
-      <div class="empty">{{ store.t('noScatterData') }}</div>
+      <div class="empty" [class.hidden]="hide.tempScatter()">{{ store.t('noScatterData') }}</div>
       }
     </article>
   </div>
@@ -303,16 +333,22 @@
         <div class="card-side">
           <span class="pill">{{ store.t('comfortRange') }}</span>
           <app-chart-actions (export)="exportChart('comfort', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.comfort()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('comfort')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.comfort()" [count]="1" [height]="270" />
       } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.comfort()">
         <canvas #comfortChart role="img" [attr.aria-label]="store.t('comfortTitle')"
           aria-describedby="comfort-chart-summary"></canvas>
       </div>
-      <p id="comfort-chart-summary" class="sr-only">{{ comfortSummary() }}</p>
+      <p id="comfort-chart-summary" class="sr-only" [class.hidden]="hide.comfort()">{{ comfortSummary() }}</p>
       }
     </article>
   </div>
@@ -343,6 +379,12 @@
         </div>
         <div class="card-side">
           <app-chart-actions (export)="exportChart('normalized', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.normalized()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('normalized')"
+          />
         </div>
       </div>
       <div class="norm-controls">
@@ -359,13 +401,13 @@
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.normalized()" [count]="1" [height]="270" />
       } @else {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.normalized()">
         <canvas #normalizedChart role="img" [attr.aria-label]="store.t('normConsumption')"
           aria-describedby="normalized-summary"></canvas>
       </div>
-      <p id="normalized-summary" class="sr-only">{{ normalizedSummary() }}</p>
+      <p id="normalized-summary" class="sr-only" [class.hidden]="hide.normalized()">{{ normalizedSummary() }}</p>
       }
     </article>
   </div>
@@ -382,18 +424,24 @@
             {{ store.t('kgPerDegreeDay') }}</span>
           }
           <app-chart-actions (export)="exportChart('cumulative', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.cumulative()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('cumulative')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.cumulative()" [count]="1" [height]="270" />
       } @else if (store.cumulative().length) {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.cumulative()">
         <canvas #cumulativeChart role="img" [attr.aria-label]="store.t('cumulativeTitle')"
           aria-describedby="cumulative-summary"></canvas>
       </div>
-      <p id="cumulative-summary" class="sr-only">{{ cumulativeSummary() }}</p>
+      <p id="cumulative-summary" class="sr-only" [class.hidden]="hide.cumulative()">{{ cumulativeSummary() }}</p>
       } @else {
-      <div class="empty">{{ store.t('noCumulativeData') }}</div>
+      <div class="empty" [class.hidden]="hide.cumulative()">{{ store.t('noCumulativeData') }}</div>
       }
     </article>
   </div>
@@ -410,6 +458,12 @@
             {{ store.t('kgPerDegreeDay') }}</span>
           }
           <app-chart-actions (export)="exportChart('rolling', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.rolling()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('rolling')"
+          />
         </div>
       </div>
       <div class="rolling-controls">
@@ -425,15 +479,15 @@
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.rolling()" [count]="1" [height]="270" />
       } @else if (store.rolling().length) {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.rolling()">
         <canvas #rollingChart role="img" [attr.aria-label]="store.t('rollingTitle')"
           aria-describedby="rolling-summary"></canvas>
       </div>
-      <p id="rolling-summary" class="sr-only">{{ rollingSummary() }}</p>
+      <p id="rolling-summary" class="sr-only" [class.hidden]="hide.rolling()">{{ rollingSummary() }}</p>
       } @else {
-      <div class="empty">{{ store.t('noRollingData') }}</div>
+      <div class="empty" [class.hidden]="hide.rolling()">{{ store.t('noRollingData') }}</div>
       }
     </article>
 
@@ -487,18 +541,24 @@
         <div class="card-side">
           <span class="pill">{{ store.t('kgPerDegreeDay') }}</span>
           <app-chart-actions (export)="exportChart('bucketEfficiency', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.bucketEfficiency()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('bucketEfficiency')"
+          />
         </div>
       </div>
       @if (store.seasonLoading()) {
-      <app-skeleton [count]="1" [height]="270" />
+      <app-skeleton [class.hidden]="hide.bucketEfficiency()" [count]="1" [height]="270" />
       } @else if (store.bucketEfficiency().length) {
-      <div class="chart-wrap">
+      <div class="chart-wrap" [class.hidden]="hide.bucketEfficiency()">
         <canvas #bucketEfficiencyChart role="img" [attr.aria-label]="store.t('efficiencyByBucketTitle')"
           aria-describedby="bucket-summary"></canvas>
       </div>
-      <p id="bucket-summary" class="sr-only">{{ bucketSummary() }}</p>
+      <p id="bucket-summary" class="sr-only" [class.hidden]="hide.bucketEfficiency()">{{ bucketSummary() }}</p>
       } @else {
-      <div class="empty">{{ store.t('noBucketData') }}</div>
+      <div class="empty" [class.hidden]="hide.bucketEfficiency()">{{ store.t('noBucketData') }}</div>
       }
     </article>
   </div>

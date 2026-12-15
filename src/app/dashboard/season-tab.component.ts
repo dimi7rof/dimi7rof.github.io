@@ -17,16 +17,38 @@ import {
   exportChartPng,
 } from '../shared/chart.utils';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
+import { ChartVisibilityButtonComponent } from '../shared/chart-visibility-button.component';
+import { createChartVisibility } from '../shared/chart-visibility';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
 import { HistoryTabComponent } from './history-tab.component';
 import { renderSeasonCharts } from './season-charts';
 import { Confidence, Num } from './analytics';
 
+const SEASON_CHART_KEYS = [
+  'consumption',
+  'tempVsConsumption',
+  'workVsConsumption',
+  'costPerDegree',
+  'normalized',
+  'tempScatter',
+  'cumulative',
+  'rolling',
+  'comfort',
+  'bucketEfficiency',
+] as const;
+
+type SeasonChartKey = (typeof SEASON_CHART_KEYS)[number];
+
 @Component({
   selector: 'app-season-tab',
   standalone: true,
-  imports: [ChartActionsComponent, SkeletonComponent, HistoryTabComponent],
+  imports: [
+    ChartActionsComponent,
+    ChartVisibilityButtonComponent,
+    SkeletonComponent,
+    HistoryTabComponent,
+  ],
   templateUrl: './season-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -34,6 +56,12 @@ export class SeasonTabComponent implements OnInit {
   readonly store = inject(DashboardStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly charts: ChartStore = {};
+  private readonly visibility = createChartVisibility(
+    'season',
+    SEASON_CHART_KEYS,
+  );
+  /** Per-chart hide state; persisted in localStorage. */
+  readonly hide = this.visibility.signals;
 
   readonly consumptionChart =
     viewChild<ElementRef<HTMLCanvasElement>>('consumptionChart');
@@ -61,6 +89,8 @@ export class SeasonTabComponent implements OnInit {
 
   constructor() {
     afterRenderEffect(() => {
+      // Track visibility so showing a chart redraws it after the layout settles.
+      this.visibility.track();
       renderSeasonCharts(this.store, this.charts, {
         consumption: this.consumptionChart(),
         tempVsConsumption: this.tempVsConsumptionChart(),
@@ -346,6 +376,10 @@ export class SeasonTabComponent implements OnInit {
 
   readonly confidenceLabel = (confidence: Confidence) =>
     this.store.confidenceLabel(confidence);
+
+  toggleChart(key: SeasonChartKey): void {
+    this.visibility.toggle(key);
+  }
 
   exportChart(key: string, format: ChartFormat): void {
     const chart = this.charts[key];
