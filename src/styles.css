@@ -1818,8 +1818,24 @@ tbody tr:hover {
 }
 
 @media (max-width: 600px) {
+  .card-head {
+    flex-wrap: wrap;
+  }
+
   .card-side {
     justify-content: flex-start;
+  }
+
+  /*
+   * Keep CSV / PNG and the chart visibility toggle on a single row on phones.
+   * Let the side group drop below a long title instead of wrapping its buttons.
+   */
+  .card-side:has(> app-chart-actions) {
+    flex-wrap: nowrap;
+  }
+
+  .card-side:has(> app-chart-actions) > * {
+    flex-shrink: 0;
   }
 
   .peak-stats {
