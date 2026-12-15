@@ -1,1 +1,0 @@
-function n(r){try{let t=localStorage.getItem(r);if(t===null||t.trim()===``)return null;let e=Number(t);return Number.isFinite(e)?e:null}catch(t){return null}}function u(r,t){try{localStorage.setItem(r,String(t))}catch(e){}}export{u as n,n as t};
