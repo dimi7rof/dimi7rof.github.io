@@ -65,14 +65,33 @@
       <div class="card-title">{{ t('climateWater') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('water', $event)" />
+        <button type="button" class="chart-btn icon-btn" (click)="toggleWater()"
+          [title]="hideWater() ? t('showChart') : t('hideChart')"
+          [attr.aria-label]="hideWater() ? t('showChart') : t('hideChart')"
+          [attr.aria-pressed]="hideWater()">
+          @if (hideWater()) {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M4 4l16 16" />
+          </svg>
+          } @else {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          }
+        </button>
       </div>
     </div>
-    @if (loading()) {
+    @if (loading() && !hideWater()) {
     <app-skeleton [count]="1" [height]="270" />
     }
-    <div class="chart-wrap" [class.hidden]="loading()"><canvas #waterChart role="img"
+    <div class="chart-wrap" [class.hidden]="loading() || hideWater()"><canvas #waterChart role="img"
         [attr.aria-label]="t('climateWater')"></canvas></div>
-    <ul class="clim-legend">
+    <ul class="clim-legend" [class.hidden]="hideWater()">
       <li [style.--c]="colors.hot"><i></i>{{ t('hotWater') }}</li>
       <li [style.--c]="colors.cold"><i></i>{{ t('coldWater') }}</li>
     </ul>
@@ -173,14 +192,33 @@
       <div class="card-title">{{ t('climateFloors') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('floors', $event)" />
+        <button type="button" class="chart-btn icon-btn" (click)="toggleFloors()"
+          [title]="hideFloors() ? t('showChart') : t('hideChart')"
+          [attr.aria-label]="hideFloors() ? t('showChart') : t('hideChart')"
+          [attr.aria-pressed]="hideFloors()">
+          @if (hideFloors()) {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M4 4l16 16" />
+          </svg>
+          } @else {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          }
+        </button>
       </div>
     </div>
-    @if (loading()) {
+    @if (loading() && !hideFloors()) {
     <app-skeleton [count]="1" [height]="270" />
     }
-    <div class="chart-wrap" [class.hidden]="loading()"><canvas #floorChart role="img"
+    <div class="chart-wrap" [class.hidden]="loading() || hideFloors()"><canvas #floorChart role="img"
         [attr.aria-label]="t('climateFloors')"></canvas></div>
-    <ul class="clim-legend">
+    <ul class="clim-legend" [class.hidden]="hideFloors()">
       <li [style.--c]="colors.floor0"><i></i>{{ t('floor0') }}</li>
       <li [style.--c]="colors.floor1"><i></i>{{ t('floor1') }}</li>
       <li [style.--c]="colors.floor2"><i></i>{{ t('floor2') }}</li>
@@ -192,12 +230,31 @@
       <div class="card-title">{{ t('climateOutside') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('outside', $event)" />
+        <button type="button" class="chart-btn icon-btn" (click)="toggleOutside()"
+          [title]="hideOutside() ? t('showChart') : t('hideChart')"
+          [attr.aria-label]="hideOutside() ? t('showChart') : t('hideChart')"
+          [attr.aria-pressed]="hideOutside()">
+          @if (hideOutside()) {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M4 4l16 16" />
+          </svg>
+          } @else {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          }
+        </button>
       </div>
     </div>
-    @if (loading()) {
+    @if (loading() && !hideOutside()) {
     <app-skeleton [count]="1" [height]="270" />
     }
-    <div class="chart-wrap" [class.hidden]="loading()"><canvas #outChart role="img"
+    <div class="chart-wrap" [class.hidden]="loading() || hideOutside()"><canvas #outChart role="img"
         [attr.aria-label]="t('climateOutside')"></canvas></div>
   </article>
 
@@ -206,14 +263,33 @@
       <div class="card-title">{{ t('climateAtm') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('atmosphere', $event)" />
+        <button type="button" class="chart-btn icon-btn" (click)="toggleAtmosphere()"
+          [title]="hideAtmosphere() ? t('showChart') : t('hideChart')"
+          [attr.aria-label]="hideAtmosphere() ? t('showChart') : t('hideChart')"
+          [attr.aria-pressed]="hideAtmosphere()">
+          @if (hideAtmosphere()) {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M4 4l16 16" />
+          </svg>
+          } @else {
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          }
+        </button>
       </div>
     </div>
-    @if (loading()) {
+    @if (loading() && !hideAtmosphere()) {
     <app-skeleton [count]="1" [height]="270" />
     }
-    <div class="chart-wrap" [class.hidden]="loading()"><canvas #atmChart role="img"
+    <div class="chart-wrap" [class.hidden]="loading() || hideAtmosphere()"><canvas #atmChart role="img"
         [attr.aria-label]="t('climateAtm')"></canvas></div>
-    <ul class="clim-legend">
+    <ul class="clim-legend" [class.hidden]="hideAtmosphere()">
       <li [style.--c]="colors.humidity"><i></i>{{ t('humidityLeft') }}</li>
       <li [style.--c]="colors.pressure"><i></i>{{ t('pressureRight') }}</li>
     </ul>

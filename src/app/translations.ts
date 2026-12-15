@@ -255,6 +255,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     intervals: 'интервала',
     hideIntervals: 'Скрий интервалите',
     showIntervals: 'Покажи интервалите',
+    hideChart: 'Скрий графиката',
+    showChart: 'Покажи графиката',
     burning: 'горене',
     cooling: 'охлаждане',
     noIntervalsFound:
@@ -657,6 +659,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     intervals: 'intervals',
     hideIntervals: 'Hide intervals',
     showIntervals: 'Show intervals',
+    hideChart: 'Hide chart',
+    showChart: 'Show chart',
     burning: 'Burning',
     cooling: 'Cooling',
     noIntervalsFound:

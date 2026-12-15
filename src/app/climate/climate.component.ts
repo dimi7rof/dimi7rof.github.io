@@ -81,6 +81,14 @@ const HOURS_STORAGE_KEY = 'climateHours';
 const COLD_CHANGE_STORAGE_KEY = 'climateColdChangeMin';
 /** localStorage key for the water-intervals table visibility. */
 const WATER_INTERVALS_STORAGE_KEY = 'climateHideWaterIntervals';
+/** localStorage key for the water chart visibility. */
+const HIDE_WATER_STORAGE_KEY = 'climateHideWater';
+/** localStorage key for the floors chart visibility. */
+const HIDE_FLOORS_STORAGE_KEY = 'climateHideFloors';
+/** localStorage key for the outside chart visibility. */
+const HIDE_OUTSIDE_STORAGE_KEY = 'climateHideOutside';
+/** localStorage key for the atmosphere chart visibility. */
+const HIDE_ATMOSPHERE_STORAGE_KEY = 'climateHideAtmosphere';
 /** Default selected time period (hours). */
 const DEFAULT_HOURS = 24;
 /** The sensors write a new record every 5 minutes and 20 seconds. */
@@ -105,6 +113,8 @@ export class ClimateComponent implements OnInit, OnDestroy {
   private api = inject(PelletApiService);
   private destroyRef = inject(DestroyRef);
   private store = inject(ClimateStore);
+  /** Host element; its visibility tracks the dashboard tab, not the individual charts. */
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly i18n = inject(I18nService);
 
   @ViewChild('waterChart', { static: true })
@@ -148,6 +158,75 @@ export class ClimateComponent implements OnInit, OnDestroy {
   /** Restore the last water-intervals visibility from localStorage; default shown. */
   private restoreHideWaterIntervals(): boolean {
     return readStoredBoolean(WATER_INTERVALS_STORAGE_KEY, false);
+  }
+
+  /** Whether the water chart is hidden. */
+  readonly hideWater = signal(this.restoreHideWater());
+
+  /** Whether the floors chart is hidden. */
+  readonly hideFloors = signal(this.restoreHideFloors());
+
+  /** Whether the outside chart is hidden. */
+  readonly hideOutside = signal(this.restoreHideOutside());
+
+  /** Whether the atmosphere chart is hidden. */
+  readonly hideAtmosphere = signal(this.restoreHideAtmosphere());
+
+  toggleWater() {
+    const hidden = !this.hideWater();
+    this.hideWater.set(hidden);
+    // Persist the visibility choice across sessions.
+    writeStoredBoolean(HIDE_WATER_STORAGE_KEY, hidden);
+    this.scheduleRedraw();
+  }
+
+  toggleFloors() {
+    const hidden = !this.hideFloors();
+    this.hideFloors.set(hidden);
+    // Persist the visibility choice across sessions.
+    writeStoredBoolean(HIDE_FLOORS_STORAGE_KEY, hidden);
+    this.scheduleRedraw();
+  }
+
+  toggleOutside() {
+    const hidden = !this.hideOutside();
+    this.hideOutside.set(hidden);
+    // Persist the visibility choice across sessions.
+    writeStoredBoolean(HIDE_OUTSIDE_STORAGE_KEY, hidden);
+    this.scheduleRedraw();
+  }
+
+  toggleAtmosphere() {
+    const hidden = !this.hideAtmosphere();
+    this.hideAtmosphere.set(hidden);
+    // Persist the visibility choice across sessions.
+    writeStoredBoolean(HIDE_ATMOSPHERE_STORAGE_KEY, hidden);
+    this.scheduleRedraw();
+  }
+
+  /** Repaint once the layout settled, so a shown canvas is measured again. */
+  private scheduleRedraw() {
+    setTimeout(() => this.redraw());
+  }
+
+  /** Restore the last water chart visibility from localStorage; default shown. */
+  private restoreHideWater(): boolean {
+    return readStoredBoolean(HIDE_WATER_STORAGE_KEY, false);
+  }
+
+  /** Restore the last floors chart visibility from localStorage; default shown. */
+  private restoreHideFloors(): boolean {
+    return readStoredBoolean(HIDE_FLOORS_STORAGE_KEY, false);
+  }
+
+  /** Restore the last outside chart visibility from localStorage; default shown. */
+  private restoreHideOutside(): boolean {
+    return readStoredBoolean(HIDE_OUTSIDE_STORAGE_KEY, false);
+  }
+
+  /** Restore the last atmosphere chart visibility from localStorage; default shown. */
+  private restoreHideAtmosphere(): boolean {
+    return readStoredBoolean(HIDE_ATMOSPHERE_STORAGE_KEY, false);
   }
   // With previously loaded data, start populated instead of showing the skeleton.
   loading = signal(!this.store.points().length);
@@ -381,8 +460,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
   }
 
   private isVisible(): boolean {
-    const element = this.waterRef?.nativeElement;
-    return !!element && element.offsetParent !== null;
+    return this.host.nativeElement.offsetParent !== null;
   }
 
   /** Padded min/max so area charts don't start at zero. */
@@ -511,9 +589,18 @@ export class ClimateComponent implements OnInit, OnDestroy {
   }
 
   private render() {
-    // Everything read here (points, range, language) is a dependency of the effect.
+    // Everything read here (points, range, language, visibility) is a dependency
+    // of the effect.
     const points = this.windowPoints();
     this.i18n.lang();
+    // Read the chart visibility up front, before any early return, so the effect
+    // reacts to the eye buttons even while there is no data or the tab is hidden.
+    const hidden = {
+      water: this.hideWater(),
+      floors: this.hideFloors(),
+      outside: this.hideOutside(),
+      atmosphere: this.hideAtmosphere(),
+    };
     if (!points.length) {
       this.destroyCharts();
       return;
@@ -536,26 +623,23 @@ export class ClimateComponent implements OnInit, OnDestroy {
       ...this.padded(points, ['hot', 'cold']),
       ticks: { ...options.scales.y.ticks, callback: degrees },
     };
-    this.draw(
-      'water',
-      this.waterRef,
-      [this.series(points, 'hot', true), this.series(points, 'cold', true)],
-      options,
-    );
+    const waterDatasets = [
+      this.series(points, 'hot', true),
+      this.series(points, 'cold', true),
+    ];
+    waterDatasets.forEach((dataset) => (dataset.hidden = hidden.water));
+    this.draw('water', this.waterRef, waterDatasets, options);
 
     // Floors
     options = this.base(span);
     options.scales.y.ticks.callback = degrees;
-    this.draw(
-      'floors',
-      this.floorRef,
-      [
-        this.series(points, 'floor0', false, 'y', true),
-        this.series(points, 'floor1', false, 'y', true),
-        this.series(points, 'floor2', false, 'y', true),
-      ],
-      options,
-    );
+    const floorDatasets = [
+      this.series(points, 'floor0', false, 'y', true),
+      this.series(points, 'floor1', false, 'y', true),
+      this.series(points, 'floor2', false, 'y', true),
+    ];
+    floorDatasets.forEach((dataset) => (dataset.hidden = hidden.floors));
+    this.draw('floors', this.floorRef, floorDatasets, options);
 
     // Outside
     options = this.base(span);
@@ -564,12 +648,9 @@ export class ClimateComponent implements OnInit, OnDestroy {
       ...this.padded(points, ['out']),
       ticks: { ...options.scales.y.ticks, callback: degrees },
     };
-    this.draw(
-      'outside',
-      this.outRef,
-      [this.series(points, 'out', true, 'y', true)],
-      options,
-    );
+    const outsideDatasets = [this.series(points, 'out', true, 'y', true)];
+    outsideDatasets.forEach((dataset) => (dataset.hidden = hidden.outside));
+    this.draw('outside', this.outRef, outsideDatasets, options);
 
     // Humidity (left, area) / pressure (right, line)
     options = this.base(span);
@@ -584,15 +665,14 @@ export class ClimateComponent implements OnInit, OnDestroy {
       border: { display: false },
       ticks: { color: colorOf('pressure'), font: { size: 10 } },
     };
-    this.draw(
-      'atmosphere',
-      this.atmRef,
-      [
-        this.series(points, 'humidity', true, 'y', true),
-        this.series(points, 'pressure', false, 'y1', true),
-      ],
-      options,
+    const atmosphereDatasets = [
+      this.series(points, 'humidity', true, 'y', true),
+      this.series(points, 'pressure', false, 'y1', true),
+    ];
+    atmosphereDatasets.forEach(
+      (dataset) => (dataset.hidden = hidden.atmosphere),
     );
+    this.draw('atmosphere', this.atmRef, atmosphereDatasets, options);
   }
 
   exportChart(key: string, format: ChartFormat) {
