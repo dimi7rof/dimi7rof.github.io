@@ -64,7 +64,7 @@
                 (keydown)="onRowKeydown(row, $event)"
               >
                 <td>{{ row.visitor.country || '—' }}</td>
-                <td>{{ row.visitor.city || '—' }}</td>
+                <td>{{ row.city || '—' }}</td>
                 <td>{{ row.provider || '—' }}</td>
                 <td>
                   @if (row.ips.length) {

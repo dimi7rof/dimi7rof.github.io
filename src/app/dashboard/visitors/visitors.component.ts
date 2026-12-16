@@ -34,10 +34,11 @@ interface Visitor {
   visit?: number;
 }
 
-/** One aggregated row per provider + device, plus the row that reveals its visit history. */
+/** One aggregated row per city + provider + device, plus the row that reveals its visit history. */
 type DisplayRow =
   | {
       type: 'group';
+      city: string;
       provider: string;
       device: string;
       ips: string[];
@@ -166,23 +167,25 @@ export class VisitorsPageComponent implements OnInit {
   }
 
   /**
-   * Creates a grouping key from provider + device so visitors are grouped
-   * by both network provider and device type, regardless of their IP address.
+   * Creates a grouping key from city + provider + device so visitors are
+   * grouped by where they are, which network they use and their device type,
+   * regardless of their IP address.
    */
   private groupingKey(visitor: Visitor): string {
+    const city = (visitor.city || '').trim().toLowerCase() || 'unknown';
     const provider = (visitor.org || '').trim().toLowerCase() || 'unknown';
     const device =
       (visitor.device || visitor.deviceType || '').trim().toLowerCase() ||
       'unknown';
-    return `${provider}|${device}`;
+    return `${city}|${provider}|${device}`;
   }
 
   /**
-   * One row per provider+device: the visits are bucketed by provider and
-   * device combination, the visit count is the number of entries in each group
+   * One row per city+provider+device: the visits are bucketed by that
+   * combination, the visit count is the number of entries in each group
    * (not a field taken from the data) and the buckets are sorted by last visit,
-   * most recent first. While a provider+device group is expanded a follow-up
-   * "detail" row is inserted into the same list.
+   * most recent first. While a group is expanded a follow-up "detail" row is
+   * inserted into the same list.
    */
   readonly displayRows = computed<DisplayRow[]>(() => {
     const buckets = new Map<string, Visitor[]>();
@@ -210,7 +213,8 @@ export class VisitorsPageComponent implements OnInit {
           ),
         );
         return {
-          key, // full grouping key "provider|device"
+          key, // full grouping key "city|provider|device"
+          city: (latest.city || '').trim(),
           provider: (latest.org || '').trim(),
           device: this.deviceLabel(latest),
           ips,
@@ -230,6 +234,7 @@ export class VisitorsPageComponent implements OnInit {
       rows.push({
         type: 'group',
         key: group.key,
+        city: group.city,
         provider: group.provider,
         device: group.device,
         ips: group.ips,
