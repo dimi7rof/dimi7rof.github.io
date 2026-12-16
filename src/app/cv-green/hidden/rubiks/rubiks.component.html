@@ -25,7 +25,8 @@
         Hold the cube consistently: <strong>white on top</strong> for steps 1–2,
         <strong>white on the bottom</strong> for step 3, then
         <strong>yellow on top</strong>
-        for the rest. Only ever turn the layer named by the letter.
+        for the rest. Only ever turn the layer named by the letter. In the step
+        diagrams, grey stickers are not solved yet.
       </p>
     </div>
     <figure
@@ -84,34 +85,58 @@
   <ol class="steps">
     @for (step of steps; track step.number) {
       <li class="step card">
-        <div class="step__head">
-          <span class="step__number" aria-hidden="true">{{ step.number }}</span>
-          <div>
-            <h2 class="step__title">{{ step.title }}</h2>
-            <p class="step__goal">
-              <span class="sr-only">Goal: </span>{{ step.goal }}
-            </p>
-          </div>
-        </div>
-
-        <p class="step__body">{{ step.body }}</p>
-
-        @if (step.algorithm) {
-          <div class="algorithm" aria-label="Algorithm">
-            <span class="algorithm__label">Repeat</span>
-            <div class="algorithm__moves">
-              @for (move of moves(step.algorithm); track $index) {
-                <kbd class="move">{{ move }}</kbd>
-              }
+        <div class="step__layout">
+          <div class="step__content">
+            <div class="step__head">
+              <span class="step__number" aria-hidden="true">{{
+                step.number
+              }}</span>
+              <div>
+                <h2 class="step__title">{{ step.title }}</h2>
+                <p class="step__goal">
+                  <span class="sr-only">Goal: </span>{{ step.goal }}
+                </p>
+              </div>
             </div>
-          </div>
-        }
 
-        <ul class="step__tips">
-          @for (tip of step.tips; track $index) {
-            <li>{{ tip }}</li>
-          }
-        </ul>
+            <p class="step__body">{{ step.body }}</p>
+
+            @if (step.algorithm) {
+              <div class="algorithm" aria-label="Algorithm">
+                <span class="algorithm__label">Repeat</span>
+                <div class="algorithm__moves">
+                  @for (move of moves(step.algorithm); track $index) {
+                    <kbd class="move">{{ move }}</kbd>
+                  }
+                </div>
+              </div>
+            }
+
+            <ul class="step__tips">
+              @for (tip of step.tips; track $index) {
+                <li>{{ tip }}</li>
+              }
+            </ul>
+          </div>
+
+          <figure class="step__figure">
+            <svg
+              viewBox="0 0 120 120"
+              role="img"
+              [attr.aria-label]="
+                'Cube after step ' + step.number + ': ' + step.goal
+              "
+            >
+              @for (sticker of step.stickers; track $index) {
+                <polygon
+                  [attr.points]="sticker.points"
+                  [attr.fill]="sticker.fill"
+                />
+              }
+            </svg>
+            <figcaption>After step {{ step.number }}</figcaption>
+          </figure>
+        </div>
       </li>
     }
   </ol>

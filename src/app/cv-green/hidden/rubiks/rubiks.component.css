@@ -242,6 +242,44 @@ kbd {
   position: relative;
 }
 
+.step__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 136px;
+  gap: 20px;
+  align-items: start;
+}
+
+.step__content {
+  min-width: 0;
+}
+
+.step__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.step__figure svg {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+
+.step__figure figcaption {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .step__head {
   display: flex;
   align-items: flex-start;
@@ -416,5 +454,15 @@ kbd {
   .quick-ref__row {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .step__layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .step__figure {
+    justify-self: center;
+    width: 140px;
   }
 }
