@@ -34,12 +34,13 @@ interface Visitor {
   visit?: number;
 }
 
-/** One aggregated row per IP, plus the row that reveals its visit history. */
+/** One aggregated row per provider + device, plus the row that reveals its visit history. */
 type DisplayRow =
   | {
       type: 'group';
-      ip: string;
+      provider: string;
       device: string;
+      ips: string[];
       key: string;
       visits: number;
       visitor: Visitor;
@@ -48,7 +49,6 @@ type DisplayRow =
   | {
       type: 'detail';
       key: string;
-      ip: string;
       visits: number;
       visitor: Visitor;
       visitors: Visitor[];
@@ -156,41 +156,33 @@ export class VisitorsPageComponent implements OnInit {
     this.toggleExpand(row.key);
   }
 
-  onToggleClick(row: DisplayRow, event: MouseEvent): void {
-    // Keep the click from bubbling up to the row toggle.
-    event.stopPropagation();
-    // Expand only the clicked row, keyed by its full "ip|device" group key.
+  onRowKeydown(row: DisplayRow, event: KeyboardEvent): void {
+    // Enter/Space toggle the row just like a click; ignore detail rows.
     if (row.type !== 'group') return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    // Space would otherwise scroll the page.
+    event.preventDefault();
     this.toggleExpand(row.key);
   }
 
   /**
-   * Creates a grouping key from IP + device so visitors are grouped
-   * by both address and device type. This prevents, e.g., mobile and
-   * desktop visits from the same IP being merged into one group.
+   * Creates a grouping key from provider + device so visitors are grouped
+   * by both network provider and device type, regardless of their IP address.
    */
   private groupingKey(visitor: Visitor): string {
-    const ip = (visitor.ip || '').trim().toLowerCase() || 'unknown';
+    const provider = (visitor.org || '').trim().toLowerCase() || 'unknown';
     const device =
       (visitor.device || visitor.deviceType || '').trim().toLowerCase() ||
       'unknown';
-    return `${ip}|${device}`;
+    return `${provider}|${device}`;
   }
 
   /**
-   * Returns just the IP portion from a grouping key "ip|device".
-   */
-  private ipFromKey(key: string): string {
-    return key.split('|')[0] || 'unknown';
-  }
-
-  /**
-   * One row per IP+device: the visits are bucketed by IP and device combination,
-   * the visit count is the number of entries in each group (not a field taken
-   * from the data) and the buckets are sorted by last visit, most recent
-   * first. While an IP+device is expanded a follow-up "detail" row
-   * is inserted into the same list. This prevents mobile/desktop from the same IP
-   * being merged into a single group.
+   * One row per provider+device: the visits are bucketed by provider and
+   * device combination, the visit count is the number of entries in each group
+   * (not a field taken from the data) and the buckets are sorted by last visit,
+   * most recent first. While a provider+device group is expanded a follow-up
+   * "detail" row is inserted into the same list.
    */
   readonly displayRows = computed<DisplayRow[]>(() => {
     const buckets = new Map<string, Visitor[]>();
@@ -204,20 +196,29 @@ export class VisitorsPageComponent implements OnInit {
 
     const groups = Array.from(buckets.entries())
       .map(([key, visitors]) => {
-        const [ip, device] = key.split('|');
         // Most recent visit first; `visitor` is the group's last visit.
         const sortedVisits = [...visitors].sort(
           (a, b) => this.visitTimestamp(b) - this.visitTimestamp(a),
         );
+        const latest = sortedVisits[0];
+        // Distinct IPs seen in this group, latest first.
+        const ips = Array.from(
+          new Set(
+            sortedVisits
+              .map((v) => (v.ip || '').trim())
+              .filter((ip) => ip !== ''),
+          ),
+        );
         return {
-          key, // full grouping key "ip|device"
-          ip,
-          device,
+          key, // full grouping key "provider|device"
+          provider: (latest.org || '').trim(),
+          device: this.deviceLabel(latest),
+          ips,
           // Count the group; don't take the visit count from the data.
           visits: visitors.length,
-          visitor: sortedVisits[0],
+          visitor: latest,
           visitors: sortedVisits,
-          lastVisit: this.visitTimestamp(sortedVisits[0]),
+          lastVisit: this.visitTimestamp(latest),
         };
       })
       // Sort in by last visit, most recent first.
@@ -225,13 +226,13 @@ export class VisitorsPageComponent implements OnInit {
 
     const rows: DisplayRow[] = [];
     for (const group of groups) {
-      // Both onRowClick and onToggleClick now use the full key "ip|device",
-      // so always compare against the full group key.
+      // Both onRowClick and onRowKeydown toggle by the full group key.
       rows.push({
         type: 'group',
         key: group.key,
-        ip: group.ip,
+        provider: group.provider,
         device: group.device,
+        ips: group.ips,
         visits: group.visits,
         visitor: group.visitor,
         visitors: group.visitors,
@@ -241,7 +242,6 @@ export class VisitorsPageComponent implements OnInit {
         rows.push({
           type: 'detail',
           key: group.key,
-          ip: group.ip,
           visits: group.visits,
           visitor: group.visitor,
           visitors: group.visitors,
@@ -261,6 +261,10 @@ export class VisitorsPageComponent implements OnInit {
 
   deviceLabel(visitor: Visitor): string {
     return visitor.device || visitor.deviceType || '—';
+  }
+
+  locationLabel(visitor: Visitor): string {
+    return this.join(visitor.city, visitor.region, visitor.country) || '—';
   }
 
   sourceLabel(visitor: Visitor): string {

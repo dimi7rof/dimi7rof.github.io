@@ -28,10 +28,10 @@
   </section>
 
   @if (error()) {
-  <div class="error" role="alert">
-    <span>{{ error() }}</span>
-    <button type="button" class="link-btn" (click)="refresh()">Retry</button>
-  </div>
+    <div class="error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="link-btn" (click)="refresh()">Retry</button>
+    </div>
   }
 
   <article class="card table-card">
@@ -54,52 +54,122 @@
         </thead>
         <tbody>
           @for (row of displayRows(); track row.type + ':' + row.key) {
-          @if (row.type === 'group') {
-          <tr class="visitor-row" (click)="onRowClick(row)">
-            <td>{{ row.visitor.country || '—' }}</td>
-            <td>{{ row.visitor.city || '—' }}</td>
-            <td>{{ row.visitor.org || '—' }}</td>
-            <td>{{ row.ip }}</td>
-            <td>{{ deviceLabel(row.visitor) }}</td>
-            <td>{{ osLabel(row.visitor) || '—' }}</td>
-            <td class="numeric">{{ row.visits }}</td>
-            <td>
-              {{ row.visitor.dateTime || '—' }}
-              <button type="button" class="visitor-toggle" (click)="onToggleClick(row, $event)">
-                {{ expandedIp() === row.key ? 'Hide' : 'Details' }}
-              </button>
-            </td>
-          </tr>
-          } @else {
-          <tr class="visitor-detail">
-            <td colspan="8">
-              @for (visitor of row.visitors; track visitor.dateTime) {
-              <div class="visitor-detail__item">
-                <span>{{ visitor.dateTime || '—' }}</span>
-                <span>{{ deviceLabel(visitor) }}</span>
-                <span>{{ osLabel(visitor) || '—' }}</span>
-                <span class="numeric">{{ visitor.visit ?? '—' }}</span>
-                <span>{{ visitor.page || '—' }}</span>
-              </div>
-              }
-            </td>
-          </tr>
-          }
+            @if (row.type === 'group') {
+              <tr
+                class="visitor-row"
+                [class.is-expanded]="expandedIp() === row.key"
+                tabindex="0"
+                [attr.aria-expanded]="expandedIp() === row.key"
+                (click)="onRowClick(row)"
+                (keydown)="onRowKeydown(row, $event)"
+              >
+                <td>{{ row.visitor.country || '—' }}</td>
+                <td>{{ row.visitor.city || '—' }}</td>
+                <td>{{ row.provider || '—' }}</td>
+                <td>
+                  @if (row.ips.length) {
+                    <span>{{ row.ips[0] }}</span>
+                    @if (row.ips.length > 1) {
+                      <span class="table-sub" [title]="row.ips.join(', ')">
+                        +{{ row.ips.length - 1 }} more
+                        {{ row.ips.length - 1 === 1 ? 'IP' : 'IPs' }}
+                      </span>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ row.device || '—' }}</td>
+                <td>{{ osLabel(row.visitor) || '—' }}</td>
+                <td class="numeric">{{ row.visits }}</td>
+                <td>
+                  <span class="visitor-caret" aria-hidden="true">{{
+                    expandedIp() === row.key ? '▾' : '▸'
+                  }}</span>
+                  {{ row.visitor.dateTime || '—' }}
+                </td>
+              </tr>
+            } @else {
+              <tr class="visitor-detail">
+                <td colspan="8">
+                  <div class="visitor-detail__title">
+                    Visit history
+                    <span class="visitor-detail__count">
+                      {{ row.visits }}
+                      {{ row.visits === 1 ? 'visit' : 'visits' }}
+                    </span>
+                  </div>
+                  <div class="visitor-detail__list">
+                    @for (visitor of row.visitors; track $index) {
+                      <div class="visitor-detail__item">
+                        <div class="visitor-detail__when">
+                          <span>{{ visitor.dateTime || '—' }}</span>
+                          @if (
+                            visitor.visit !== undefined &&
+                            visitor.visit !== null
+                          ) {
+                            <span class="visitor-detail__visit"
+                              >Visit #{{ visitor.visit }}</span
+                            >
+                          }
+                        </div>
+                        <dl class="visitor-detail__grid">
+                          <div class="visitor-detail__field">
+                            <dt>Page</dt>
+                            <dd>{{ visitor.page || '—' }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>Browser</dt>
+                            <dd>{{ browserLabel(visitor) || '—' }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>OS</dt>
+                            <dd>{{ osLabel(visitor) || '—' }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>Device</dt>
+                            <dd>{{ deviceLabel(visitor) }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>IP</dt>
+                            <dd>{{ visitor.ip || '—' }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>Source</dt>
+                            <dd>{{ sourceLabel(visitor) }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>Location</dt>
+                            <dd>{{ locationLabel(visitor) }}</dd>
+                          </div>
+                          <div class="visitor-detail__field">
+                            <dt>Provider</dt>
+                            <dd>{{ visitor.org || '—' }}</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
           } @empty {
-          <tr>
-            <td colspan="8" class="empty">
-              @if (loading()) {
-              <app-skeleton [count]="4" [height]="80" [gridClass]="'clim-grid'" />
-              } @else {
-              No visits recorded yet.
-              }
-            </td>
-          </tr>
+            <tr>
+              <td colspan="8" class="empty">
+                @if (loading()) {
+                  <app-skeleton
+                    [count]="4"
+                    [height]="80"
+                    [gridClass]="'clim-grid'"
+                  />
+                } @else {
+                  No visits recorded yet.
+                }
+              </td>
+            </tr>
           }
         </tbody>
       </table>
     </div>
   </article>
-
-
 </main>
