@@ -1,0 +1,420 @@
+:host {
+  display: block;
+}
+
+.rubiks {
+  max-width: 1040px;
+}
+
+.card {
+  padding: 20px 22px;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.hero h2 {
+  margin: 0 0 8px;
+  font-size: clamp(19px, 2.4vw, 24px);
+  letter-spacing: -0.03em;
+}
+
+.hero p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.hero strong {
+  color: var(--text);
+}
+
+.hero__note {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text) !important;
+}
+
+/* ---------- Cube net ---------- */
+
+.cube-net {
+  margin: 0;
+  min-width: 0;
+}
+
+.cube-net__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    '. u . .'
+    'l f r b'
+    '. d . .';
+  gap: 6px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.cube-net__face {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.cube-net__face--u {
+  grid-area: u;
+}
+.cube-net__face--l {
+  grid-area: l;
+}
+.cube-net__face--f {
+  grid-area: f;
+}
+.cube-net__face--r {
+  grid-area: r;
+}
+.cube-net__face--b {
+  grid-area: b;
+}
+.cube-net__face--d {
+  grid-area: d;
+}
+
+.cube-net__title {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.cube-net__stickers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.cube-net__stickers .sticker {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: #24384b;
+  box-shadow: inset 0 0 0 1px #2e465d;
+}
+
+.sticker--white {
+  background: #f2f5fa !important;
+  box-shadow: inset 0 0 0 1px #cbd5e1 !important;
+}
+.sticker--yellow {
+  background: #ffd23f !important;
+  box-shadow: inset 0 0 0 1px #d9a514 !important;
+}
+.sticker--green {
+  background: #2fbf71 !important;
+  box-shadow: inset 0 0 0 1px #1d8f51 !important;
+}
+.sticker--blue {
+  background: #3b82f6 !important;
+  box-shadow: inset 0 0 0 1px #255fc4 !important;
+}
+.sticker--red {
+  background: #ef4444 !important;
+  box-shadow: inset 0 0 0 1px #c22b2b !important;
+}
+.sticker--orange {
+  background: #f97316 !important;
+  box-shadow: inset 0 0 0 1px #c95a08 !important;
+}
+
+.cube-net figcaption {
+  margin-top: 8px;
+  color: var(--subtle);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* ---------- Notation ---------- */
+
+.notation-card {
+  margin-bottom: 18px;
+}
+
+.notation-card h2,
+.quick-ref h2 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.card-subtitle {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+
+.notation__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.notation dt {
+  flex: none;
+}
+
+.notation dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  padding: 3px 7px;
+  border: 1px solid #35526a;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--cyan);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.notation__hint {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notation__hint kbd {
+  min-width: 0;
+  padding: 1px 5px;
+  font-size: 11px;
+}
+
+/* ---------- Steps ---------- */
+
+.steps {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.step {
+  position: relative;
+}
+
+.step__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.step__number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #31536a;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #1b4052, #142331);
+  color: var(--cyan);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.step__title {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.step__goal {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.step__body {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.algorithm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.algorithm__label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.algorithm__moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.move {
+  min-width: 30px;
+  padding: 5px 7px;
+  border-color: rgba(54, 197, 216, 0.35);
+  background: #10222f;
+  color: #7fe3f0;
+  font-size: 13px;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.move:hover {
+  transform: translateY(-1px);
+  border-color: var(--cyan);
+}
+
+.step__tips {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step__tips li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.step__tips li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--orange);
+}
+
+/* ---------- Cheat sheet ---------- */
+
+.quick-ref {
+  margin-bottom: 22px;
+}
+
+.quick-ref__grid {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.quick-ref__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.quick-ref__step {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quick-ref code {
+  color: #7fe3f0;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Footer ---------- */
+
+.page-footer {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+  font-size: 12px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .cube-net__grid {
+    max-width: 300px;
+  }
+
+  .card {
+    padding: 16px 15px;
+  }
+
+  .quick-ref__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

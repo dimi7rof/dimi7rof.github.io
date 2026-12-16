@@ -40,6 +40,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'rubiks',
+    loadComponent: () =>
+      import('./cv-green/hidden/rubiks/rubiks.component').then(
+        (m) => m.RubiksComponent,
+      ),
+  },
+  {
     path: 'visitors',
     loadComponent: () =>
       import('./dashboard/visitors/visitors.component').then(

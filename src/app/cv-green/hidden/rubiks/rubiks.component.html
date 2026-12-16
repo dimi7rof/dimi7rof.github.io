@@ -1,0 +1,156 @@
+<main class="app rubiks">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🧩</div>
+      <div>
+        <div class="eyebrow">Hidden corner</div>
+        <h1>Rubik's Cube</h1>
+      </div>
+    </div>
+    <div class="card-side">
+      <a routerLink="/" class="chart-btn back-to-dashboard">← Dashboard</a>
+    </div>
+  </header>
+
+  <section class="hero card">
+    <div class="hero__copy">
+      <h2>Solve the cube in seven steps</h2>
+      <p>
+        This is the beginner <strong>layer-by-layer</strong> method: solve the
+        white side first, then the middle layer, then the yellow side. No
+        shortcuts, no memorising 50 algorithms — just seven repeatable steps and
+        four short sequences.
+      </p>
+      <p class="hero__note">
+        Hold the cube consistently: <strong>white on top</strong> for steps 1–2,
+        <strong>white on the bottom</strong> for step 3, then
+        <strong>yellow on top</strong>
+        for the rest. Only ever turn the layer named by the letter.
+      </p>
+    </div>
+    <figure
+      class="cube-net"
+      aria-label="The cube unfolded, showing which face each letter refers to"
+    >
+      <div class="cube-net__grid">
+        @for (face of faces; track face.key) {
+          <div
+            class="cube-net__face"
+            [class]="'cube-net__face cube-net__face--' + face.area"
+          >
+            <span class="cube-net__title"
+              >{{ face.key }} · {{ face.label }}</span
+            >
+            <div
+              class="cube-net__stickers"
+              [attr.aria-label]="face.label + ' face center is ' + face.color"
+            >
+              @for (i of stickerIndices; track i) {
+                <span [class]="stickerClass(face, i)"></span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <figcaption>
+        Standard western colors. Each face is its 3×3 stickers seen from outside
+        the cube.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="card notation-card" aria-labelledby="notation-title">
+    <h2 id="notation-title">Reading the moves</h2>
+    <p class="card-subtitle">
+      Every algorithm is written as a string of face turns, read left to right.
+    </p>
+    <dl class="notation">
+      @for (item of notation; track item.token) {
+        <div class="notation__item">
+          <dt>
+            <kbd>{{ item.token }}</kbd>
+          </dt>
+          <dd>{{ item.meaning }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="notation__hint">
+      An apostrophe <kbd>'</kbd> means turn that face the opposite way
+      (counter-clockwise); <kbd>2</kbd> means turn it twice. Every algorithm
+      below starts from the hold described in its step.
+    </p>
+  </section>
+
+  <ol class="steps">
+    @for (step of steps; track step.number) {
+      <li class="step card">
+        <div class="step__head">
+          <span class="step__number" aria-hidden="true">{{ step.number }}</span>
+          <div>
+            <h2 class="step__title">{{ step.title }}</h2>
+            <p class="step__goal">
+              <span class="sr-only">Goal: </span>{{ step.goal }}
+            </p>
+          </div>
+        </div>
+
+        <p class="step__body">{{ step.body }}</p>
+
+        @if (step.algorithm) {
+          <div class="algorithm" aria-label="Algorithm">
+            <span class="algorithm__label">Repeat</span>
+            <div class="algorithm__moves">
+              @for (move of moves(step.algorithm); track $index) {
+                <kbd class="move">{{ move }}</kbd>
+              }
+            </div>
+          </div>
+        }
+
+        <ul class="step__tips">
+          @for (tip of step.tips; track $index) {
+            <li>{{ tip }}</li>
+          }
+        </ul>
+      </li>
+    }
+  </ol>
+
+  <section class="card quick-ref" aria-labelledby="quick-ref-title">
+    <h2 id="quick-ref-title">Cheat sheet</h2>
+    <div class="quick-ref__grid">
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 2 · White corners</span>
+        <code>R' D' R D</code>
+      </div>
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 3 · Middle layer, right insert</span>
+        <code>U R U' R' U' F' U F</code>
+      </div>
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 3 · Middle layer, left insert</span>
+        <code>U' L' U L U F U' F'</code>
+      </div>
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 4 · Yellow cross</span>
+        <code>F R U R' U' F'</code>
+      </div>
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 5 · Orient yellow corners</span>
+        <code>R U R' U R U2 R'</code>
+      </div>
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 6 · Place yellow corners</span>
+        <code>U R U' L' U R' U' L</code>
+      </div>
+      <div class="quick-ref__row">
+        <span class="quick-ref__step">Step 7 · Place yellow edges</span>
+        <code>R U' R U R U R U' R' U' R2</code>
+      </div>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <a routerLink="/" class="no-link">← Back to the dashboard</a>
+  </footer>
+</main>
