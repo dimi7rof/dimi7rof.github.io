@@ -361,6 +361,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Претеглен кг/градусо-ден по външни диапазони; по-ниско е по-добре. Зелено = в комфорт, оранжево = извън комфорт.',
     noBucketData:
       'Няма достатъчно дни с температура и разход за тези диапазони.',
+    avgConsumptionByTempTitle: 'Среден разход по външна температура',
+    avgConsumptionByTempDesc:
+      'Средно чувала/ден за всеки 1°C диапазон на външната температура; задръжте за средна температура и дни.',
     close: 'Затвори',
     aboutKicker: 'Проект',
     aboutIntro:
@@ -753,6 +756,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Weighted kg/degree-day per outdoor range; lower is better. Green = comfortable, orange = outside comfort.',
     noBucketData:
       'Not enough days with temperature and consumption in these ranges.',
+    avgConsumptionByTempTitle: 'Average consumption by outdoor temperature',
+    avgConsumptionByTempDesc:
+      'Average bags/day for each 1°C outdoor temperature bucket; hover for average temperature and days.',
     close: 'Close',
     aboutKicker: 'Project',
     aboutIntro:

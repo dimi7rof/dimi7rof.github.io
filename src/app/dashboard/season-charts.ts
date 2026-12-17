@@ -34,6 +34,7 @@ export interface SeasonChartRefs {
   rolling?: ElementRef<HTMLCanvasElement>;
   comfort?: ElementRef<HTMLCanvasElement>;
   bucketEfficiency?: ElementRef<HTMLCanvasElement>;
+  temperatureConsumption?: ElementRef<HTMLCanvasElement>;
 }
 
 /** Draws every chart on the season tab. Called from an afterRenderEffect. */
@@ -257,6 +258,12 @@ export function renderSeasonCharts(
   renderRollingChart(store, charts, refs.rolling, base);
   renderComfortChart(store, charts, refs.comfort, records, base);
   renderBucketEfficiencyChart(store, charts, refs.bucketEfficiency, base);
+  renderTemperatureConsumptionChart(
+    store,
+    charts,
+    refs.temperatureConsumption,
+    base,
+  );
 }
 
 function renderNormalizedChart(
@@ -798,6 +805,78 @@ function renderBucketEfficiencyChart(
           ...base.scales.y,
           min: 0,
           title: axisTitle(t('kgPerDegreeDay')),
+          ticks: { ...base.scales.y.ticks },
+        },
+      },
+    },
+  });
+}
+
+/** Average bags/day per 1°C outdoor-temperature bucket. */
+function renderTemperatureConsumptionChart(
+  store: DashboardStore,
+  charts: ChartStore,
+  ref: ElementRef<HTMLCanvasElement> | undefined,
+  base: any,
+): void {
+  const buckets = store.temperatureConsumption();
+  if (!buckets.length || !ref) {
+    destroyChart(charts, 'temperatureConsumption');
+    return;
+  }
+
+  const t = store.t;
+  upsertChart(charts, 'temperatureConsumption', ref.nativeElement, {
+    type: 'bar',
+    data: {
+      labels: buckets.map((bucket) => bucket.label),
+      datasets: [
+        {
+          label: t('bagsPerDay'),
+          data: buckets.map((bucket) => bucket.bagsPerDay),
+          backgroundColor: `${cssVar('--orange')}cc`,
+          borderRadius: 4,
+          maxBarThickness: 46,
+        },
+      ],
+    },
+    options: {
+      ...base,
+      plugins: {
+        ...base.plugins,
+        legend: { display: false },
+        tooltip: {
+          ...base.plugins.tooltip,
+          callbacks: {
+            title: (items: any[]) =>
+              buckets[items[0]?.dataIndex]?.label ?? '',
+            label: (context: any) =>
+              context.parsed.y == null
+                ? ''
+                : `${t('bagsPerDay')}: ${store.fmt(context.parsed.y, 1)}`,
+            afterLabel: (context: any) => {
+              const bucket = buckets[context.dataIndex];
+              if (!bucket) return '';
+              return [
+                `${store.fmt(bucket.kgPerDay, 1)} ${t('kgPerDay')}`,
+                `${t('outsideTemperature')} ${store.fmt(bucket.avgTemp, 1)} °C`,
+                `${store.fmt(bucket.days, 1)} ${t('days')}`,
+              ].join(' · ');
+            },
+          },
+        },
+      },
+      scales: {
+        ...base.scales,
+        x: {
+          ...base.scales.x,
+          title: axisTitle(t('outsideTemperature')),
+          grid: { display: false },
+        },
+        y: {
+          ...base.scales.y,
+          min: 0,
+          title: axisTitle(t('bagsPerDay')),
           ticks: { ...base.scales.y.ticks },
         },
       },

@@ -57,6 +57,14 @@ function face(
   return [a, b, c, d, e, f, g, h, i];
 }
 
+/**
+ * Diagrams show the top, front and right faces.
+ * Steps 1–2 hold white on top, green in front → red is on the right.
+ * Steps 3–7 hold yellow on top, green in front → orange is on the right,
+ * since yellow is opposite white and red is opposite orange.
+ * Cross / layer stickers show the side face's color on the side faces,
+ * never the white or yellow color from the top face.
+ */
 const STEP_SEEDS: StepSeed[] = [
   {
     number: 1,
@@ -69,8 +77,8 @@ const STEP_SEEDS: StepSeed[] = [
     ],
     view: {
       top: face('x', 'w', 'x', 'w', 'w', 'w', 'x', 'w', 'x'),
-      front: face('x', 'w', 'x', 'x', 'g', 'x', 'x', 'x', 'x'),
-      right: face('x', 'w', 'x', 'x', 'r', 'x', 'x', 'x', 'x'),
+      front: face('x', 'g', 'x', 'x', 'g', 'x', 'x', 'x', 'x'),
+      right: face('x', 'r', 'x', 'x', 'r', 'x', 'x', 'x', 'x'),
     },
   },
   {
@@ -85,8 +93,8 @@ const STEP_SEEDS: StepSeed[] = [
     ],
     view: {
       top: face('w', 'w', 'w', 'w', 'w', 'w', 'w', 'w', 'w'),
-      front: face('w', 'w', 'w', 'x', 'g', 'x', 'x', 'x', 'x'),
-      right: face('w', 'w', 'w', 'x', 'r', 'x', 'x', 'x', 'x'),
+      front: face('g', 'g', 'g', 'x', 'g', 'x', 'x', 'x', 'x'),
+      right: face('r', 'r', 'r', 'x', 'r', 'x', 'x', 'x', 'x'),
     },
   },
   {
@@ -102,7 +110,7 @@ const STEP_SEEDS: StepSeed[] = [
     view: {
       top: face('x', 'x', 'x', 'x', 'y', 'x', 'x', 'x', 'x'),
       front: face('x', 'x', 'x', 'g', 'g', 'g', 'g', 'g', 'g'),
-      right: face('x', 'x', 'x', 'r', 'r', 'r', 'r', 'r', 'r'),
+      right: face('x', 'x', 'x', 'o', 'o', 'o', 'o', 'o', 'o'),
     },
   },
   {
@@ -117,8 +125,8 @@ const STEP_SEEDS: StepSeed[] = [
     ],
     view: {
       top: face('x', 'y', 'x', 'y', 'y', 'y', 'x', 'y', 'x'),
-      front: face('x', 'y', 'x', 'g', 'g', 'g', 'g', 'g', 'g'),
-      right: face('x', 'y', 'x', 'r', 'r', 'r', 'r', 'r', 'r'),
+      front: face('x', 'g', 'x', 'g', 'g', 'g', 'g', 'g', 'g'),
+      right: face('x', 'o', 'x', 'o', 'o', 'o', 'o', 'o', 'o'),
     },
   },
   {
@@ -133,8 +141,8 @@ const STEP_SEEDS: StepSeed[] = [
     ],
     view: {
       top: face('y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y'),
-      front: face('x', 'x', 'x', 'g', 'g', 'g', 'g', 'g', 'g'),
-      right: face('x', 'x', 'x', 'r', 'r', 'r', 'r', 'r', 'r'),
+      front: face('x', 'g', 'x', 'g', 'g', 'g', 'g', 'g', 'g'),
+      right: face('x', 'o', 'x', 'o', 'o', 'o', 'o', 'o', 'o'),
     },
   },
   {
@@ -149,8 +157,8 @@ const STEP_SEEDS: StepSeed[] = [
     ],
     view: {
       top: face('y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y'),
-      front: face('g', 'x', 'g', 'g', 'g', 'g', 'g', 'g', 'g'),
-      right: face('r', 'x', 'r', 'r', 'r', 'r', 'r', 'r', 'r'),
+      front: face('g', 'g', 'g', 'g', 'g', 'g', 'g', 'g', 'g'),
+      right: face('o', 'o', 'o', 'o', 'o', 'o', 'o', 'o', 'o'),
     },
   },
   {
@@ -166,7 +174,7 @@ const STEP_SEEDS: StepSeed[] = [
     view: {
       top: face('y', 'y', 'y', 'y', 'y', 'y', 'y', 'y', 'y'),
       front: face('g', 'g', 'g', 'g', 'g', 'g', 'g', 'g', 'g'),
-      right: face('r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'),
+      right: face('o', 'o', 'o', 'o', 'o', 'o', 'o', 'o', 'o'),
     },
   },
 ];

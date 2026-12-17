@@ -36,6 +36,7 @@ const SEASON_CHART_KEYS = [
   'rolling',
   'comfort',
   'bucketEfficiency',
+  'temperatureConsumption',
 ] as const;
 
 type SeasonChartKey = (typeof SEASON_CHART_KEYS)[number];
@@ -86,6 +87,8 @@ export class SeasonTabComponent implements OnInit {
   readonly bucketEfficiencyChart = viewChild<ElementRef<HTMLCanvasElement>>(
     'bucketEfficiencyChart',
   );
+  readonly temperatureConsumptionChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('temperatureConsumptionChart');
 
   constructor() {
     afterRenderEffect(() => {
@@ -102,6 +105,7 @@ export class SeasonTabComponent implements OnInit {
         rolling: this.rollingChart(),
         comfort: this.comfortChart(),
         bucketEfficiency: this.bucketEfficiencyChart(),
+        temperatureConsumption: this.temperatureConsumptionChart(),
       });
     });
     this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
@@ -371,6 +375,16 @@ export class SeasonTabComponent implements OnInit {
       this.store.bucketEfficiency().map((bucket) => bucket.kgPerDegreeDay),
       2,
       this.store.t('kgPerDegreeDay'),
+    ),
+  );
+  readonly temperatureConsumptionSummary = computed(() =>
+    this.seriesSummary(
+      'avgConsumptionByTempTitle',
+      this.store
+        .temperatureConsumption()
+        .map((bucket) => bucket.bagsPerDay),
+      1,
+      this.store.t('bagsPerDay'),
     ),
   );
 

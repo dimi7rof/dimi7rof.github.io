@@ -563,6 +563,39 @@
     </article>
   </div>
 
+  <div class="grid content-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ store.t('avgConsumptionByTempTitle') }}</div>
+          <div class="card-subtitle">{{ store.t('avgConsumptionByTempDesc') }}</div>
+        </div>
+        <div class="card-side">
+          <span class="pill">{{ store.t('bagsPerDay') }}</span>
+          <app-chart-actions (export)="exportChart('temperatureConsumption', $event)" />
+          <app-chart-visibility-button
+            [isHidden]="hide.temperatureConsumption()"
+            [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')"
+            (toggled)="toggleChart('temperatureConsumption')"
+          />
+        </div>
+      </div>
+      @if (store.seasonLoading()) {
+      <app-skeleton [class.hidden]="hide.temperatureConsumption()" [count]="1" [height]="270" />
+      } @else if (store.temperatureConsumption().length) {
+      <div class="chart-wrap" [class.hidden]="hide.temperatureConsumption()">
+        <canvas #temperatureConsumptionChart role="img" [attr.aria-label]="store.t('avgConsumptionByTempTitle')"
+          aria-describedby="temperature-consumption-summary"></canvas>
+      </div>
+      <p id="temperature-consumption-summary" class="sr-only"
+        [class.hidden]="hide.temperatureConsumption()">{{ temperatureConsumptionSummary() }}</p>
+      } @else {
+      <div class="empty" [class.hidden]="hide.temperatureConsumption()">{{ store.t('noScatterData') }}</div>
+      }
+    </article>
+  </div>
+
   <div class="section-head" id="season-burner">
     <div>
       <h2>{{ store.t('latestBurnerConfig') }}</h2>

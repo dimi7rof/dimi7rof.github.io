@@ -11,6 +11,7 @@ import {
   autonomyFrom,
   bagsOf,
   bucketOf,
+  consumptionByTemperature,
   cumulative,
   cumulativeSlope,
   efficiencyByBucket,
@@ -1102,6 +1103,44 @@ describe('efficiency by outdoor bucket', () => {
         ],
         BASE,
       ),
+    ).toEqual([]);
+  });
+});
+
+describe('average consumption by outdoor temperature', () => {
+  it('buckets rows per rounded degree, weighted by days', () => {
+    const buckets = consumptionByTemperature([
+      day(0, { espAvg: 2.6, kg: 32, hours: 24 }),
+      day(1, { espAvg: 3.2, kg: 16, hours: 12 }),
+      day(2, { espAvg: 1.4, kgPerDay: 20, kg: null, hours: 24 }),
+      day(3, { espAvg: -3.6, kg: 10, hours: 24 }),
+    ]);
+
+    expect(buckets.map((bucket) => bucket.label)).toEqual([
+      '-4°C',
+      '1°C',
+      '3°C',
+    ]);
+
+    const three = buckets[2];
+    expect(three.degree).toBe(3);
+    expect(three.days).toBe(1.5);
+    expect(three.kg).toBe(48);
+    expect(three.kgPerDay).toBeCloseTo(32);
+    expect(three.bagsPerDay).toBeCloseTo(32 / KG_PER_BAG);
+    expect(three.avgTemp).toBeCloseTo((2.6 * 1 + 3.2 * 0.5) / 1.5);
+
+    const one = buckets[1];
+    expect(one.kgPerDay).toBeCloseTo(20);
+    expect(one.avgTemp).toBeCloseTo(1.4);
+  });
+
+  it('skips rows missing temperature or consumption', () => {
+    expect(
+      consumptionByTemperature([
+        day(0, { espAvg: null, kg: 10 }),
+        day(1, { espAvg: 2, kg: null, kgPerDay: null }),
+      ]),
     ).toEqual([]);
   });
 });

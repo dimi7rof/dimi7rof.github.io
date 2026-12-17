@@ -1090,6 +1090,72 @@ export function efficiencyByBucket(
   );
 }
 
+export interface TemperatureConsumption {
+  degree: number;
+  label: string;
+  avgTemp: number;
+  days: number;
+  kg: number;
+  kgPerDay: number | null;
+  bagsPerDay: number | null;
+}
+
+/**
+ * Average consumption per 1°C outdoor-temperature bucket. Temperatures are
+ * rounded to the nearest degree so each bar covers [d - 0.5, d + 0.5) °C.
+ * Consumption and temperatures are weighted by each row's interval in days.
+ */
+export function consumptionByTemperature(
+  records: readonly SeasonRecord[],
+): TemperatureConsumption[] {
+  interface Acc {
+    degree: number;
+    days: number;
+    kg: number;
+    tempWeighted: number;
+    tempDays: number;
+  }
+  const map = new Map<number, Acc>();
+
+  records.forEach((record) => {
+    const temperature = outdoorOf(record);
+    if (temperature == null || !Number.isFinite(temperature)) return;
+    const days = intervalDays(record);
+    const recordKg = isFiniteNumber(record.kg)
+      ? record.kg
+      : isFiniteNumber(record.kgPerDay)
+        ? record.kgPerDay * days
+        : null;
+    if (recordKg == null) return;
+
+    const degree = Math.round(temperature) || 0;
+    let acc = map.get(degree);
+    if (!acc) {
+      acc = { degree, days: 0, kg: 0, tempWeighted: 0, tempDays: 0 };
+      map.set(degree, acc);
+    }
+    acc.days += days;
+    acc.kg += recordKg;
+    acc.tempWeighted += temperature * days;
+    acc.tempDays += days;
+  });
+
+  return [...map.values()]
+    .sort((a, b) => a.degree - b.degree)
+    .map((acc) => {
+      const kgPerDay = acc.days > 0 ? acc.kg / acc.days : null;
+      return {
+        degree: acc.degree,
+        label: `${acc.degree}°C`,
+        avgTemp: acc.tempDays > 0 ? acc.tempWeighted / acc.tempDays : acc.degree,
+        days: acc.days,
+        kg: acc.kg,
+        kgPerDay,
+        bagsPerDay: kgPerDay == null ? null : kgPerDay / KG_PER_BAG,
+      };
+    });
+}
+
 /** kg consumed per degree of heating work; null when the work is not positive. */
 export function kgPerDegree(
   record: SeasonRecord,

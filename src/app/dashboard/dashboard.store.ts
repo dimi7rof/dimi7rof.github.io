@@ -27,6 +27,7 @@ import {
   averageRecentConsumption,
   autonomyFrom,
   bagsOf,
+  consumptionByTemperature,
   cumulative,
   cumulativeSlope,
   efficiencyByBucket,
@@ -209,6 +210,9 @@ export class DashboardStore {
   );
   readonly bucketEfficiency = computed(() =>
     efficiencyByBucket(this.records(), this.baseTemp()),
+  );
+  readonly temperatureConsumption = computed(() =>
+    consumptionByTemperature(this.records()),
   );
   readonly refill = computed(() => refill(this.records()));
 
