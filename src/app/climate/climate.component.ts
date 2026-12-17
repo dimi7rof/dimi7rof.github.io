@@ -129,7 +129,6 @@ export class ClimateComponent implements OnInit, OnDestroy {
   readonly ranges = [3, 6, 12, 24, 48, 72];
   /** Minimum cold-water drop that counts as a cooling interval. */
   readonly coldChangeOptions = [6, 8, 10];
-  readonly sensors = SENSORS;
   readonly colors = {
     hot: colorOf('hot'),
     cold: colorOf('cold'),
@@ -238,7 +237,6 @@ export class ClimateComponent implements OnInit, OnDestroy {
   private timers: ReturnType<typeof setInterval>[] = [];
   private subscription?: Subscription;
   private requestId = 0;
-  private pendingRender = false;
 
   /** Points inside the selected range, measured back from now (not from the newest reading). */
   windowPoints = computed(() => {
@@ -380,7 +378,6 @@ export class ClimateComponent implements OnInit, OnDestroy {
 
   /** Called by the dashboard when the climate tab becomes visible again. */
   redraw() {
-    this.pendingRender = false;
     this.render();
   }
 
@@ -608,10 +605,8 @@ export class ClimateComponent implements OnInit, OnDestroy {
     // The climate tab can be hidden while the dashboard shows another tab.
     // Chart.js measures 0×0 on a hidden canvas, so defer until the tab is visible.
     if (!this.isVisible()) {
-      this.pendingRender = true;
       return;
     }
-    this.pendingRender = false;
 
     const span = this.hours();
     const degrees = (value: any) => `${value}°`;

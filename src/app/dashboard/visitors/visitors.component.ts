@@ -11,7 +11,6 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, interval, map, of, timeout } from 'rxjs';
 import { UserService } from '../../services/user.service';
-import { environment } from '../../../environments/environment';
 import { SkeletonComponent } from '../../shared/skeleton.component';
 
 interface Visitor {
@@ -74,7 +73,6 @@ export class VisitorsPageComponent implements OnInit {
   readonly rows = signal<Visitor[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
-  readonly pageSize = environment.pageSize;
 
   /** The visitor's own IP address, resolved on init; shown near the top. */
   readonly myIp = signal<string>('');

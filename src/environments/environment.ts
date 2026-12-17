@@ -3,7 +3,6 @@ export const environment = {
   /** App version; injected at build time from the git tag by scripts/set-version.mjs. */
   version: "2.47.0",
   backendUrl: 'https://cvbackend-0-0-1.onrender.com/api',
-  pageSize: 20,
 };
 /** Apps Script web app URL (Deploy -> Manage deployments -> Web app URL, ends with /exec). */
 export const PELLETS_URL =

@@ -16,8 +16,6 @@ export interface SeasonRecord {
   kgPerHour: N;
   kgPerDay: N;
   costPerDay: N;
-  webMin: N;
-  webMax: N;
   webAvg: N;
   weather: string;
   espMin: N;
@@ -50,7 +48,6 @@ export interface Kpis {
   stockKg: N;
   pricePerBag: N;
   currency: string;
-  estimatedDaysRemaining: N;
   latest: SeasonRecord | null;
 }
 
@@ -66,7 +63,6 @@ export interface SeasonData {
 export interface OverviewSeason {
   name: string;
   currency: string;
-  recordCount: number;
   totalKg: number;
   /** Sum of the bags column; optional for older backend versions. */
   totalBags?: number;
@@ -84,7 +80,6 @@ export interface OverviewSeason {
 }
 
 export interface OverviewData {
-  isOverview: true;
   monthNames: string[];
   seasons: OverviewSeason[];
   error: string | null;

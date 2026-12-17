@@ -57,8 +57,6 @@ function record(overrides: Partial<SeasonRecord> = {}): SeasonRecord {
     kgPerHour: null,
     kgPerDay: null,
     costPerDay: null,
-    webMin: null,
-    webMax: null,
     webAvg: null,
     weather: '',
     espMin: null,
