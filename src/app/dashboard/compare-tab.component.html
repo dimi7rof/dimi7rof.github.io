@@ -170,6 +170,32 @@
         </button>
       </div>
     } @else {
+      @if (outdoorExtremes().length) {
+        <div class="outdoor-pills" [class.hidden]="hide.outdoorCompare()">
+          @for (entry of outdoorExtremes(); track entry.season) {
+            <span class="pill outdoor-pill">
+              <span class="outdoor-pill-season">
+                <span class="outdoor-pill-dot" [style.background]="entry.color"></span>
+                {{ entry.season }}
+              </span>
+              @if (entry.min) {
+                <span class="outdoor-pill-value">
+                  {{ store.t('outdoorMeasureMin') }}
+                  {{ store.fmt(entry.min.value, 1, '°C') }}
+                  <small>{{ entry.min.date }}</small>
+                </span>
+              }
+              @if (entry.max) {
+                <span class="outdoor-pill-value">
+                  {{ store.t('outdoorMeasureMax') }}
+                  {{ store.fmt(entry.max.value, 1, '°C') }}
+                  <small>{{ entry.max.date }}</small>
+                </span>
+              }
+            </span>
+          }
+        </div>
+      }
       <div class="chart-wrap" [class.hidden]="hide.outdoorCompare()">
         <canvas
           #outdoorCompareChart

@@ -26,6 +26,7 @@ import { seasonEfficiency, toEur } from './analytics';
 import {
   OutdoorMeasure,
   OutdoorRange,
+  outdoorSeasonExtremes,
   renderCompareCharts,
 } from './compare-charts';
 
@@ -285,6 +286,23 @@ export class CompareTabComponent implements OnInit {
     return `${this.store.t('outdoorComparison')}: ${seasons
       .map((season) => season.name)
       .join(', ')}`;
+  });
+
+  readonly outdoorExtremes = computed(() => {
+    const seasons = this.store.seasons();
+    const names = seasons.length
+      ? seasons.map((season) => season.name)
+      : this.store.normalizedSeasons().map((season) => season.name);
+    const palette = this.store.palette;
+    return outdoorSeasonExtremes(
+      this.store.dailyTemperatures(),
+      names,
+      this.outdoorRange(),
+      this.store.locale(),
+    ).map((entry) => ({
+      ...entry,
+      color: palette[Math.max(0, names.indexOf(entry.season)) % palette.length],
+    }));
   });
 
   ngOnInit(): void {

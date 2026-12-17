@@ -2,6 +2,7 @@ import type { ElementRef } from '@angular/core';
 import type { ChartStore } from '../shared/chart.utils';
 import { destroyChart, upsertChart } from '../shared/chart.utils';
 import { chartBase, cssVar, lineDataset } from '../shared/chart-theme';
+import type { DailyTemperature } from '../models';
 import { SEASON_ALIGN_YEAR, alignedTimestamp, toEur } from './analytics';
 import type { DashboardStore } from './dashboard.store';
 
@@ -16,6 +17,17 @@ export type OutdoorMeasure = 'min' | 'max' | 'avg';
 export interface OutdoorView {
   range: OutdoorRange;
   measure: OutdoorMeasure;
+}
+
+export interface OutdoorExtreme {
+  value: number;
+  date: string;
+}
+
+export interface OutdoorSeasonExtremes {
+  season: string;
+  min: OutdoorExtreme | null;
+  max: OutdoorExtreme | null;
 }
 
 export interface CompareChartRefs {
@@ -400,6 +412,58 @@ function renderOutdoorComparison(
         },
       },
     },
+  });
+}
+
+/**
+ * Coldest and warmest daily reading per season for the selected range, with
+ * the date each extreme occurred. Seasons without data are omitted.
+ */
+export function outdoorSeasonExtremes(
+  daily: readonly DailyTemperature[],
+  seasonNames: readonly string[],
+  range: OutdoorRange,
+  locale: string,
+): OutdoorSeasonExtremes[] {
+  const allowed = new Set(seasonNames);
+  const bySeason = new Map<string, OutdoorSeasonExtremes>();
+  const dateFormat: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+  };
+  const formatDate = (timestamp: number) =>
+    new Date(timestamp).toLocaleDateString(locale, dateFormat);
+
+  daily.forEach((row) => {
+    const season = seasonOfDate(row.date);
+    if (!season || !allowed.has(season)) return;
+    if (range === 'season') {
+      const month = monthOfDate(row.date);
+      if (month == null || (month > 4 && month < 10)) return;
+    }
+    const min = row.min;
+    const max = row.max;
+    const hasMin = min != null && Number.isFinite(min);
+    const hasMax = max != null && Number.isFinite(max);
+    if (!hasMin && !hasMax) return;
+
+    let entry = bySeason.get(season);
+    if (!entry) {
+      entry = { season, min: null, max: null };
+      bySeason.set(season, entry);
+    }
+    const date = formatDate(row.timestamp);
+    if (hasMin && (entry.min == null || min < entry.min.value)) {
+      entry.min = { value: min, date };
+    }
+    if (hasMax && (entry.max == null || max > entry.max.value)) {
+      entry.max = { value: max, date };
+    }
+  });
+
+  return seasonNames.flatMap((name) => {
+    const entry = bySeason.get(name);
+    return entry ? [entry] : [];
   });
 }
 
