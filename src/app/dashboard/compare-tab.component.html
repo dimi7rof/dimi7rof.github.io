@@ -1,11 +1,11 @@
 ﻿<section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare">
   @if (store.overviewMessage()) {
-    <div class="error" role="alert">
-      <span>{{ store.overviewMessage() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryOverview()">
-        {{ store.t('retry') }}
-      </button>
-    </div>
+  <div class="error" role="alert">
+    <span>{{ store.overviewMessage() }}</span>
+    <button type="button" class="link-btn" (click)="store.retryOverview()">
+      {{ store.t('retry') }}
+    </button>
+  </div>
   }
   <div class="section-head">
     <div>
@@ -21,26 +21,18 @@
       </div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.monthlyAverage()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('monthlyAverage')"
-          />
+        <app-chart-visibility-button [isHidden]="hide.monthlyAverage()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyAverage')" />
       </div>
     </div>
     @if (store.overviewLoading()) {
-      <app-skeleton [class.hidden]="hide.monthlyAverage()" [count]="1" [height]="270" />
+    <app-skeleton [class.hidden]="hide.monthlyAverage()" [count]="1" [height]="270" />
     } @else {
-      <div class="chart-wrap" [class.hidden]="hide.monthlyAverage()">
-        <canvas
-          #monthlyAverageChart
-          role="img"
-          [attr.aria-label]="store.t('monthlyAvgConsumption')"
-          aria-describedby="compare-summary"
-        ></canvas>
-      </div>
-      <p id="compare-summary" class="sr-only" [class.hidden]="hide.monthlyAverage()">{{ overviewSummary() }}</p>
+    <div class="chart-wrap" [class.hidden]="hide.monthlyAverage()">
+      <canvas #monthlyAverageChart role="img" [attr.aria-label]="store.t('monthlyAvgConsumption')"
+        aria-describedby="compare-summary"></canvas>
+    </div>
+    <p id="compare-summary" class="sr-only" [class.hidden]="hide.monthlyAverage()">{{ overviewSummary() }}</p>
     }
   </article>
 
@@ -55,42 +47,28 @@
       <div class="card-title">{{ store.t('normalizedComparison') }}</div>
       <div class="card-side">
         <span class="pill">{{ store.t('normalized') }}</span>
-        <app-chart-actions
-          (export)="exportChart('normalizedCompare', $event)"
-        />
-          <app-chart-visibility-button
-            [isHidden]="hide.normalizedCompare()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('normalizedCompare')"
-          />
+        <app-chart-actions (export)="exportChart('normalizedCompare', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.normalizedCompare()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('normalizedCompare')" />
       </div>
     </div>
     @if (store.normalizedLoading()) {
-      <app-skeleton [class.hidden]="hide.normalizedCompare()" [count]="1" [height]="270" />
+    <app-skeleton [class.hidden]="hide.normalizedCompare()" [count]="1" [height]="270" />
     } @else if (store.normalizedError()) {
-      <div class="error" role="alert" [class.hidden]="hide.normalizedCompare()">
-        <span>{{ store.normalizedError() }}</span>
-        <button
-          type="button"
-          class="link-btn"
-          (click)="store.retryNormalized()"
-        >
-          {{ store.t('retry') }}
-        </button>
-      </div>
+    <div class="error" role="alert" [class.hidden]="hide.normalizedCompare()">
+      <span>{{ store.normalizedError() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
     } @else {
-      <div class="chart-wrap" [class.hidden]="hide.normalizedCompare()">
-        <canvas
-          #normalizedCompareChart
-          role="img"
-          [attr.aria-label]="store.t('normalizedComparison')"
-          aria-describedby="normalized-compare-summary"
-        ></canvas>
-      </div>
-      <p id="normalized-compare-summary" class="sr-only" [class.hidden]="hide.normalizedCompare()">
-        {{ normalizedSummary() }}
-      </p>
+    <div class="chart-wrap" [class.hidden]="hide.normalizedCompare()">
+      <canvas #normalizedCompareChart role="img" [attr.aria-label]="store.t('normalizedComparison')"
+        aria-describedby="normalized-compare-summary"></canvas>
+    </div>
+    <p id="normalized-compare-summary" class="sr-only" [class.hidden]="hide.normalizedCompare()">
+      {{ normalizedSummary() }}
+    </p>
     }
   </article>
 
@@ -101,45 +79,22 @@
     </div>
   </div>
   <div class="chart-toolbar">
-    <div
-      class="period-range lang-switch"
-      role="group"
-      [attr.aria-label]="store.t('outdoorComparison')"
-    >
-      <button
-        type="button"
-        class="period-range-btn"
-        [class.active]="outdoorRange() === 'season'"
-        [attr.aria-pressed]="outdoorRange() === 'season'"
-        (click)="setOutdoorRange('season')"
-      >
+    <div class="period-range lang-switch" role="group" [attr.aria-label]="store.t('outdoorComparison')">
+      <button type="button" class="period-range-btn" [class.active]="outdoorRange() === 'season'"
+        [attr.aria-pressed]="outdoorRange() === 'season'" (click)="setOutdoorRange('season')">
         {{ store.t('outdoorRangeSeason') }}
       </button>
-      <button
-        type="button"
-        class="period-range-btn"
-        [class.active]="outdoorRange() === 'full'"
-        [attr.aria-pressed]="outdoorRange() === 'full'"
-        (click)="setOutdoorRange('full')"
-      >
+      <button type="button" class="period-range-btn" [class.active]="outdoorRange() === 'full'"
+        [attr.aria-pressed]="outdoorRange() === 'full'" (click)="setOutdoorRange('full')">
         {{ store.t('outdoorRangeFull') }}
       </button>
     </div>
-    <div
-      class="period-range lang-switch"
-      role="group"
-      [attr.aria-label]="store.t('outdoorMeasure')"
-    >
+    <div class="period-range lang-switch" role="group" [attr.aria-label]="store.t('outdoorMeasure')">
       @for (m of outdoorMeasures; track m.value) {
-        <button
-          type="button"
-          class="period-range-btn"
-          [class.active]="outdoorMeasure() === m.value"
-          [attr.aria-pressed]="outdoorMeasure() === m.value"
-          (click)="setOutdoorMeasure(m.value)"
-        >
-          {{ store.t(m.label) }}
-        </button>
+      <button type="button" class="period-range-btn" [class.active]="outdoorMeasure() === m.value"
+        [attr.aria-pressed]="outdoorMeasure() === m.value" (click)="setOutdoorMeasure(m.value)">
+        {{ store.t(m.label) }}
+      </button>
       }
     </div>
   </div>
@@ -148,65 +103,53 @@
       <div class="card-title">{{ store.t('outdoorComparison') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.outdoorCompare()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('outdoorCompare')"
-          />
+        <app-chart-visibility-button [isHidden]="hide.outdoorCompare()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('outdoorCompare')" />
       </div>
     </div>
     @if (store.dailyTemperaturesLoading() || store.normalizedLoading()) {
-      <app-skeleton [class.hidden]="hide.outdoorCompare()" [count]="1" [height]="270" />
+    <app-skeleton [class.hidden]="hide.outdoorCompare()" [count]="1" [height]="270" />
     } @else if (store.dailyTemperaturesError()) {
-      <div class="error" role="alert" [class.hidden]="hide.outdoorCompare()">
-        <span>{{ store.dailyTemperaturesError() }}</span>
-        <button
-          type="button"
-          class="link-btn"
-          (click)="store.retryDailyTemperatures()"
-        >
-          {{ store.t('retry') }}
-        </button>
-      </div>
+    <div class="error" role="alert" [class.hidden]="hide.outdoorCompare()">
+      <span>{{ store.dailyTemperaturesError() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryDailyTemperatures()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
     } @else {
-      @if (outdoorExtremes().length) {
-        <div class="outdoor-pills" [class.hidden]="hide.outdoorCompare()">
-          @for (entry of outdoorExtremes(); track entry.season) {
-            <span class="pill outdoor-pill">
-              <span class="outdoor-pill-season">
-                <span class="outdoor-pill-dot" [style.background]="entry.color"></span>
-                {{ entry.season }}
-              </span>
-              @if (entry.min) {
-                <span class="outdoor-pill-value">
-                  {{ store.t('outdoorMeasureMin') }}
-                  {{ store.fmt(entry.min.value, 1, '°C') }}
-                  <small>{{ entry.min.date }}</small>
-                </span>
-              }
-              @if (entry.max) {
-                <span class="outdoor-pill-value">
-                  {{ store.t('outdoorMeasureMax') }}
-                  {{ store.fmt(entry.max.value, 1, '°C') }}
-                  <small>{{ entry.max.date }}</small>
-                </span>
-              }
-            </span>
-          }
-        </div>
+    @if (outdoorExtremes().length) {
+    <div class="outdoor-pills" [class.hidden]="hide.outdoorCompare()">
+      @for (entry of outdoorExtremes(); track entry.season) {
+      <span class="pill outdoor-pill">
+        <span class="outdoor-pill-season">
+          <span class="outdoor-pill-dot" [style.background]="entry.color"></span>
+          {{ entry.season }}
+        </span>
+        @if (entry.min) {
+        <span class="outdoor-pill-value">
+          {{ store.t('outdoorMeasureMin') }}
+          {{ store.fmt(entry.min.value, 1, '°C') }}
+          <small>{{ entry.min.date }}</small>
+        </span>
+        }
+        @if (entry.max) {
+        <span class="outdoor-pill-value">
+          {{ store.t('outdoorMeasureMax') }}
+          {{ store.fmt(entry.max.value, 1, '°C') }}
+          <small>{{ entry.max.date }}</small>
+        </span>
+        }
+      </span>
       }
-      <div class="chart-wrap" [class.hidden]="hide.outdoorCompare()">
-        <canvas
-          #outdoorCompareChart
-          role="img"
-          [attr.aria-label]="store.t('outdoorComparison')"
-          aria-describedby="outdoor-compare-summary"
-        ></canvas>
-      </div>
-      <p id="outdoor-compare-summary" class="sr-only" [class.hidden]="hide.outdoorCompare()">
-        {{ outdoorSummary() }}
-      </p>
+    </div>
+    }
+    <div class="chart-wrap" [class.hidden]="hide.outdoorCompare()">
+      <canvas #outdoorCompareChart role="img" [attr.aria-label]="store.t('outdoorComparison')"
+        aria-describedby="outdoor-compare-summary"></canvas>
+    </div>
+    <p id="outdoor-compare-summary" class="sr-only" [class.hidden]="hide.outdoorCompare()">
+      {{ outdoorSummary() }}
+    </p>
     }
   </article>
 
@@ -221,25 +164,17 @@
       <div class="card-title">{{ store.t('recordedPelletQuantities') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.monthlyTotal()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('monthlyTotal')"
-          />
+        <app-chart-visibility-button [isHidden]="hide.monthlyTotal()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyTotal')" />
       </div>
     </div>
     @if (store.overviewLoading()) {
-      <app-skeleton [class.hidden]="hide.monthlyTotal()" [count]="1" [height]="270" />
+    <app-skeleton [class.hidden]="hide.monthlyTotal()" [count]="1" [height]="270" />
     } @else {
-      <div class="chart-wrap" [class.hidden]="hide.monthlyTotal()">
-        <canvas
-          #monthlyTotalChart
-          role="img"
-          [attr.aria-label]="store.t('recordedPelletQuantities')"
-          aria-describedby="compare-summary"
-        ></canvas>
-      </div>
+    <div class="chart-wrap" [class.hidden]="hide.monthlyTotal()">
+      <canvas #monthlyTotalChart role="img" [attr.aria-label]="store.t('recordedPelletQuantities')"
+        aria-describedby="compare-summary"></canvas>
+    </div>
     }
   </article>
 
@@ -254,25 +189,17 @@
       <div class="card-title">{{ store.t('monthlyCost') }}</div>
       <div class="card-side">
         <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.monthlyCost()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('monthlyCost')"
-          />
+        <app-chart-visibility-button [isHidden]="hide.monthlyCost()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyCost')" />
       </div>
     </div>
     @if (store.overviewLoading()) {
-      <app-skeleton [class.hidden]="hide.monthlyCost()" [count]="1" [height]="270" />
+    <app-skeleton [class.hidden]="hide.monthlyCost()" [count]="1" [height]="270" />
     } @else {
-      <div class="chart-wrap" [class.hidden]="hide.monthlyCost()">
-        <canvas
-          #monthlyCostChart
-          role="img"
-          [attr.aria-label]="store.t('monthlyCost')"
-          aria-describedby="compare-summary"
-        ></canvas>
-      </div>
+    <div class="chart-wrap" [class.hidden]="hide.monthlyCost()">
+      <canvas #monthlyCostChart role="img" [attr.aria-label]="store.t('monthlyCost')"
+        aria-describedby="compare-summary"></canvas>
+    </div>
     }
   </article>
 
@@ -287,13 +214,16 @@
       <table>
         <caption class="sr-only">
           {{
-            store.t('seasonSummary')
+          store.t('seasonSummary')
           }}
         </caption>
         <thead>
           <tr>
             <th scope="col">{{ store.t('thSeason') }}</th>
             <th scope="col">{{ store.t('thPeriod') }}</th>
+            <th scope="col" class="numeric">
+              {{ store.t('thKgPerDegreeDay') }} · {{ store.baseTemp() }}°C
+            </th>
             <th scope="col" class="numeric">{{ store.t('thRecordedKg') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalBags') }}</th>
             <th scope="col" class="numeric">{{ store.t('thAvgKgDay') }}</th>
@@ -302,234 +232,155 @@
               {{ store.t('thPricePerBag') }}
             </th>
             <th scope="col" class="numeric">{{ store.t('thCostPerDay') }}</th>
-            <th scope="col" class="numeric">
-              {{ store.t('thKgPerDegreeDay') }} · {{ store.baseTemp() }}°C
-            </th>
-            <th scope="col" class="numeric">
-              {{ store.t('thNormalisedKgDay') }}
-            </th>
             <th scope="col" class="numeric">{{ store.t('thOutdoorAvg') }}</th>
             <th scope="col" class="numeric">{{ store.t('thIndoor') }}</th>
           </tr>
         </thead>
         <tbody>
           @for (row of summaryRows(); track row.name) {
-            <tr>
-              <td>{{ row.name }}</td>
-              <td>
-                @if (row.start && row.end) {
-                  {{ row.start }} – {{ row.end }}
-                  @let daysDelta = row.deltas.days;
-                  <small class="table-sub">
-                    {{ store.fmt(row.days, 0) }} {{ store.t('days') }}
-                    @if (daysDelta != null) {
-                      · {{ daysDelta > 0 ? '▲' : '▼' }}
-                      {{ store.fmt(deltaMagnitude(daysDelta), 1) }}%
-                    }
-                  </small>
-                } @else {
-                  —
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>
+              @if (row.start && row.end) {
+              {{ row.start }} – {{ row.end }}
+              @let daysDelta = row.deltas.days;
+              <small class="table-sub">
+                {{ store.fmt(row.days, 0) }} {{ store.t('days') }}
+                @if (daysDelta != null) {
+                · {{ daysDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(daysDelta), 1) }}%
                 }
-              </td>
-              <td class="numeric">
-                @let totalKgDelta = row.deltas.totalKg;
-                {{ store.fmt(row.totalKg, 0) }} kg
-                @if (totalKgDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="deltaTone('totalKg', totalKgDelta) === 'good'"
-                    [class.bad]="deltaTone('totalKg', totalKgDelta) === 'bad'"
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ totalKgDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(totalKgDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let totalBagsDelta = row.deltas.totalBags;
-                {{ store.fmt(row.totalBags, 0) }}
-                @if (totalBagsDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
-                      deltaTone('totalBags', totalBagsDelta) === 'good'
-                    "
-                    [class.bad]="
-                      deltaTone('totalBags', totalBagsDelta) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ totalBagsDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(totalBagsDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let avgDelta = row.deltas.averageKgPerDay;
-                {{ store.fmt(row.averageKgPerDay, 1) }}
-                {{ store.t('kgPerDay') }}
-                @if (avgDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
-                      deltaTone('averageKgPerDay', avgDelta) === 'good'
-                    "
-                    [class.bad]="
-                      deltaTone('averageKgPerDay', avgDelta) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ avgDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(avgDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let totalCostDelta = row.deltas.totalCostEur;
-                {{ store.fmt(row.totalCostEur, 0) }} €
-                @if (totalCostDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
-                      deltaTone('totalCostEur', totalCostDelta) === 'good'
-                    "
-                    [class.bad]="
-                      deltaTone('totalCostEur', totalCostDelta) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ totalCostDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(totalCostDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let priceDelta = row.deltas.pricePerBagEur;
-                {{ store.fmt(row.pricePerBagEur, 2) }} €
-                @if (priceDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
-                      deltaTone('pricePerBagEur', priceDelta) === 'good'
-                    "
-                    [class.bad]="
-                      deltaTone('pricePerBagEur', priceDelta) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ priceDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(priceDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let costPerDayDelta = row.deltas.costPerDayEur;
-                {{ store.fmt(row.costPerDayEur, 2) }} €
-                @if (costPerDayDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
-                      deltaTone('costPerDayEur', costPerDayDelta) === 'good'
-                    "
-                    [class.bad]="
-                      deltaTone('costPerDayEur', costPerDayDelta) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ costPerDayDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(costPerDayDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let efficiency = row.deltas.kgPerDegreeDay;
-                {{ store.fmt(row.kgPerDegreeDay, 2) }}
-                @if (efficiency != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
+              </small>
+              } @else {
+              —
+              }
+            </td>
+            <td class="numeric">
+              @let efficiency = row.deltas.kgPerDegreeDay;
+              {{ store.fmt(row.kgPerDegreeDay, 2) }}
+              @if (efficiency != null) {
+              <small class="table-sub" [class.good]="
                       deltaTone('kgPerDegreeDay', efficiency) === 'good'
-                    "
-                    [class.bad]="
+                    " [class.bad]="
                       deltaTone('kgPerDegreeDay', efficiency) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ efficiency > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(efficiency), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let normalisedDelta = row.deltas.normalisedKgPerDay;
-                {{ store.fmt(row.normalisedKgPerDay, 1) }}
-                @if (normalisedDelta != null) {
-                  <small
-                    class="table-sub"
-                    [class.good]="
-                      deltaTone('normalisedKgPerDay', normalisedDelta) ===
-                      'good'
-                    "
-                    [class.bad]="
-                      deltaTone('normalisedKgPerDay', normalisedDelta) === 'bad'
-                    "
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ normalisedDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(normalisedDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @let outdoorDelta = row.deltas.outdoorAvg;
-                {{ store.fmt(row.outdoorAvg, 1) }} °C
-                @if (outdoorDelta != null) {
-                  <small
-                    class="table-sub"
-                    [title]="store.t('vsPreviousSeason')"
-                  >
-                    {{ outdoorDelta > 0 ? '▲' : '▼' }}
-                    {{ store.fmt(deltaMagnitude(outdoorDelta), 1) }}%
-                  </small>
-                }
-              </td>
-              <td class="numeric">
-                @if (row.indoorAvg === null) {
-                  —
-                } @else {
-                  @let indoorDelta = row.deltas.indoorAvg;
-                  {{ store.fmt(row.indoorAvg, 1) }} °C
-                  @if (row.comfortOk !== null) {
-                    <span
-                      class="summary-delta"
-                      [class.good]="row.comfortOk"
-                      [class.bad]="!row.comfortOk"
-                      [title]="
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ efficiency > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(efficiency), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              {{ store.fmt(row.totalKg, 0) }} kg
+            </td>
+            <td class="numeric">
+              @let totalBagsDelta = row.deltas.totalBags;
+              {{ store.fmt(row.totalBags, 0) }}
+              @if (totalBagsDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('totalBags', totalBagsDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('totalBags', totalBagsDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ totalBagsDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(totalBagsDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let avgDelta = row.deltas.averageKgPerDay;
+              {{ store.fmt(row.averageKgPerDay, 1) }}
+              {{ store.t('kgPerDay') }}
+              @if (avgDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('averageKgPerDay', avgDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('averageKgPerDay', avgDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ avgDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(avgDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let totalCostDelta = row.deltas.totalCostEur;
+              {{ store.fmt(row.totalCostEur, 0) }} €
+              @if (totalCostDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('totalCostEur', totalCostDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('totalCostEur', totalCostDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ totalCostDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(totalCostDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let priceDelta = row.deltas.pricePerBagEur;
+              {{ store.fmt(row.pricePerBagEur, 2) }} €
+              @if (priceDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('pricePerBagEur', priceDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('pricePerBagEur', priceDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ priceDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(priceDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let costPerDayDelta = row.deltas.costPerDayEur;
+              {{ store.fmt(row.costPerDayEur, 2) }} €
+              @if (costPerDayDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('costPerDayEur', costPerDayDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('costPerDayEur', costPerDayDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ costPerDayDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(costPerDayDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let outdoorDelta = row.deltas.outdoorAvg;
+              {{ store.fmt(row.outdoorAvg, 1) }} °C
+              @if (outdoorDelta != null) {
+              <small class="table-sub" [title]="store.t('vsPreviousSeason')">
+                {{ outdoorDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(outdoorDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @if (row.indoorAvg === null) {
+              —
+              } @else {
+              @let indoorDelta = row.deltas.indoorAvg;
+              {{ store.fmt(row.indoorAvg, 1) }} °C
+              @if (row.comfortOk !== null) {
+              <span class="summary-delta" [class.good]="row.comfortOk" [class.bad]="!row.comfortOk" [title]="
                         store.t(
                           row.comfortOk ? 'comfortWithin' : 'comfortOutside'
                         )
-                      "
-                    >
-                      {{ row.comfortOk ? '✓' : '!' }}
-                    </span>
-                  }
-                  @if (indoorDelta != null) {
-                    <small
-                      class="table-sub"
-                      [title]="store.t('vsPreviousSeason')"
-                    >
-                      {{ indoorDelta > 0 ? '▲' : '▼' }}
-                      {{ store.fmt(deltaMagnitude(indoorDelta), 1) }}%
-                    </small>
-                  }
-                }
-              </td>
-            </tr>
+                      ">
+                {{ row.comfortOk ? '✓' : '!' }}
+              </span>
+              }
+              @if (indoorDelta != null) {
+              <small class="table-sub" [title]="store.t('vsPreviousSeason')">
+                {{ indoorDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(indoorDelta), 1) }}%
+              </small>
+              }
+              }
+            </td>
+          </tr>
           } @empty {
-            <tr>
-              <td colspan="12" class="empty">{{ store.t('noSeasonData') }}</td>
-            </tr>
+          <tr>
+            <td colspan="12" class="empty">{{ store.t('noSeasonData') }}</td>
+          </tr>
           }
         </tbody>
       </table>
