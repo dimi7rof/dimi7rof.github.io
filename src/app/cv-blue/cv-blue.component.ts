@@ -25,6 +25,7 @@ interface EducationItem {
 
 interface SkillItem {
   name: string;
+  level: number;
   logo: string;
 }
 
@@ -51,7 +52,9 @@ export class CVBlueComponent implements OnInit {
   readonly profile = cvData.profile;
   readonly experience: ExperienceItem[] = cvData.experience;
   readonly education: EducationItem[] = cvData.education;
-  readonly skills: SkillItem[] = cvData.skills;
+  readonly skills: SkillItem[] = [...cvData.skills].sort(
+    (a, b) => b.level - a.level,
+  );
   readonly projects: ProjectItem[] = cvData.projects;
 
   readonly currentRole = this.experience.find((job) => job.current);

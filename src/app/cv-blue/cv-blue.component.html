@@ -185,7 +185,11 @@
         <div class="card-content">
           <ul class="skills-grid">
             @for (skill of skills; track skill.name) {
-              <li class="skill-item">
+              <li
+                class="skill-item"
+                [style.--skill-level]="skill.level + '%'"
+                [title]="skill.name + ': ' + skill.level + '%'"
+              >
                 <img
                   class="skill-logo"
                   [src]="skill.logo"
