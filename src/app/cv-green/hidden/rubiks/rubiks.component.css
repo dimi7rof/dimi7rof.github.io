@@ -265,7 +265,7 @@ kbd {
   background: var(--surface-2);
 }
 
-.step__figure svg {
+.step__figure canvas {
   display: block;
   width: 112px;
   height: 112px;

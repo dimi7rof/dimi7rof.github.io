@@ -1,22 +1,21 @@
-/** Sticker colors for the step diagrams; 'x' is an unsolved / unknown sticker. */
+/**
+ * Pure 3×3 cube model: sticker state, face turns, and the 3D sticker geometry
+ * shared by the step renderer. No DOM, no Angular, no timers.
+ */
+
+/** Sticker colors for the diagrams; 'x' is an unsolved / unknown sticker. */
 export type StickerKey = 'w' | 'y' | 'g' | 'b' | 'r' | 'o' | 'x';
 
-/** The three visible faces of a cube shown in an isometric step diagram. */
-export interface CubeView {
-  top: StickerKey[];
-  front: StickerKey[];
-  right: StickerKey[];
-}
+/** Cube faces relative to the current hold. */
+export type FaceKey = 'U' | 'D' | 'F' | 'B' | 'L' | 'R';
 
-/** One SVG polygon for a single sticker. */
-export interface CubeSticker {
-  points: string;
-  fill: string;
-}
+/** Six faces, each nine stickers row-major as seen from outside the cube. */
+export type CubeFaces = Record<FaceKey, StickerKey[]>;
 
-type Point = [number, number];
+export const FACE_KEYS: readonly FaceKey[] = ['U', 'D', 'F', 'B', 'L', 'R'];
 
-const FILLS: Record<StickerKey, string> = {
+/** Sticker fills, matching the net's CSS palette. */
+export const FILLS: Record<StickerKey, string> = {
   w: '#f2f5fa',
   y: '#ffd23f',
   g: '#2fbf71',
@@ -26,100 +25,216 @@ const FILLS: Record<StickerKey, string> = {
   x: '#22364a',
 };
 
-/** Corner points in order: top-left, top-right, bottom-right, bottom-left. */
-const TOP_FACE: [Point, Point, Point, Point] = [
-  [60, 10],
-  [110, 37],
-  [60, 64],
-  [10, 37],
-];
-const FRONT_FACE: [Point, Point, Point, Point] = [
-  [10, 37],
-  [60, 64],
-  [60, 114],
-  [10, 87],
-];
-const RIGHT_FACE: [Point, Point, Point, Point] = [
-  [60, 64],
-  [110, 37],
-  [110, 87],
-  [60, 114],
-];
+export type Vec3 = [number, number, number];
 
-/** Fraction each sticker is shrunk toward its center to leave dark seams. */
-const STICKER_SHRINK = 0.12;
-
-/** Bilinear point on a quad for parameters u, v in [0, 1]. */
-function quadPoint(
-  corners: [Point, Point, Point, Point],
-  u: number,
-  v: number,
-): Point {
-  const [tl, tr, br, bl] = corners;
-  const x =
-    (1 - u) * (1 - v) * tl[0] +
-    u * (1 - v) * tr[0] +
-    u * v * br[0] +
-    (1 - u) * v * bl[0];
-  const y =
-    (1 - u) * (1 - v) * tl[1] +
-    u * (1 - v) * tr[1] +
-    u * v * br[1] +
-    (1 - u) * v * bl[1];
-  return [x, y];
-}
-
-/** Builds the quadrilateral for one sticker cell (row, col) of a face. */
-function stickerPoints(
-  corners: [Point, Point, Point, Point],
-  row: number,
-  col: number,
-): string {
-  const u0 = col / 3;
-  const u1 = (col + 1) / 3;
-  const v0 = row / 3;
-  const v1 = (row + 1) / 3;
-  const quad = [
-    quadPoint(corners, u0, v0),
-    quadPoint(corners, u1, v0),
-    quadPoint(corners, u1, v1),
-    quadPoint(corners, u0, v1),
-  ];
-  const cx = quad.reduce((sum, p) => sum + p[0], 0) / 4;
-  const cy = quad.reduce((sum, p) => sum + p[1], 0) / 4;
-  return quad
-    .map(([x, y]) => {
-      const sx = cx + (x - cx) * (1 - STICKER_SHRINK);
-      const sy = cy + (y - cy) * (1 - STICKER_SHRINK);
-      return `${sx.toFixed(2)},${sy.toFixed(2)}`;
-    })
-    .join(' ');
+/** A quarter-turn or half-turn on one face. */
+export interface ParsedMove {
+  /** 0 = x, 1 = y, 2 = z. */
+  axis: 0 | 1 | 2;
+  /** +1 for the positive half of the axis, -1 for the negative half. */
+  layer: 1 | -1;
+  /** Signed rotation in radians. */
+  angle: number;
 }
 
 /**
- * Turns a three-face cube view into SVG sticker polygons for the step
- * diagrams. Each face has 9 colors, row-major from top-left.
+ * Clockwise turn of each face as seen from outside it. With x right, y up and
+ * z front, clockwise is a negative right-hand rotation about the face's axis.
  */
-export function buildCubeStickers(view: CubeView): CubeSticker[] {
-  const faces: {
-    corners: [Point, Point, Point, Point];
-    colors: StickerKey[];
-  }[] = [
-    { corners: TOP_FACE, colors: view.top },
-    { corners: FRONT_FACE, colors: view.front },
-    { corners: RIGHT_FACE, colors: view.right },
-  ];
+const MOVE_SPECS: Record<
+  FaceKey,
+  { axis: 0 | 1 | 2; layer: 1 | -1; sign: 1 | -1 }
+> = {
+  U: { axis: 1, layer: 1, sign: -1 },
+  D: { axis: 1, layer: -1, sign: 1 },
+  R: { axis: 0, layer: 1, sign: -1 },
+  L: { axis: 0, layer: -1, sign: 1 },
+  F: { axis: 2, layer: 1, sign: -1 },
+  B: { axis: 2, layer: -1, sign: 1 },
+};
 
-  const stickers: CubeSticker[] = [];
-  for (const { corners, colors } of faces) {
+/** Parses a move token such as "R", "R'" or "R2". */
+export function parseMove(token: string): ParsedMove {
+  const face = token[0] as FaceKey;
+  const spec = MOVE_SPECS[face];
+  if (!spec) throw new Error(`Unknown cube move: ${token}`);
+  const suffix = token.slice(1);
+  const turns = suffix === '2' ? 2 : 1;
+  const direction = suffix === "'" ? -1 : 1;
+  return {
+    axis: spec.axis,
+    layer: spec.layer,
+    angle: spec.sign * direction * turns * (Math.PI / 2),
+  };
+}
+
+export function parseMoves(tokens: readonly string[]): ParsedMove[] {
+  return tokens.map(parseMove);
+}
+
+export function invertMove(move: ParsedMove): ParsedMove {
+  return { ...move, angle: -move.angle };
+}
+
+/** The moves that undo `moves`, in the order they must be applied. */
+export function invertMoves(moves: readonly ParsedMove[]): ParsedMove[] {
+  return moves.slice().reverse().map(invertMove);
+}
+
+export function cloneFaces(faces: CubeFaces): CubeFaces {
+  return {
+    U: [...faces.U],
+    D: [...faces.D],
+    F: [...faces.F],
+    B: [...faces.B],
+    L: [...faces.L],
+    R: [...faces.R],
+  };
+}
+
+/** Rotates a vector by `angle` radians around the x, y or z axis. */
+export function rotateVec(
+  [x, y, z]: Vec3,
+  axis: 0 | 1 | 2,
+  angle: number,
+): Vec3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  if (axis === 0) return [x, y * c - z * s, y * s + z * c];
+  if (axis === 1) return [x * c + z * s, y, -x * s + z * c];
+  return [x * c - y * s, x * s + y * c, z];
+}
+
+/** Unit normal and the two in-face axes of each face. */
+const FACE_GEOMETRY: Record<
+  FaceKey,
+  {
+    normal: Vec3;
+    center: (row: number, col: number) => Vec3;
+    u: Vec3;
+    v: Vec3;
+  }
+> = {
+  U: {
+    normal: [0, 1, 0],
+    center: (row, col) => [col - 1, 1.5, row - 1],
+    u: [1, 0, 0],
+    v: [0, 0, 1],
+  },
+  D: {
+    normal: [0, -1, 0],
+    center: (row, col) => [col - 1, -1.5, 1 - row],
+    u: [1, 0, 0],
+    v: [0, 0, -1],
+  },
+  F: {
+    normal: [0, 0, 1],
+    center: (row, col) => [col - 1, 1 - row, 1.5],
+    u: [1, 0, 0],
+    v: [0, -1, 0],
+  },
+  B: {
+    normal: [0, 0, -1],
+    center: (row, col) => [1 - col, 1 - row, -1.5],
+    u: [-1, 0, 0],
+    v: [0, -1, 0],
+  },
+  R: {
+    normal: [1, 0, 0],
+    center: (row, col) => [1.5, 1 - row, 1 - col],
+    u: [0, 0, -1],
+    v: [0, -1, 0],
+  },
+  L: {
+    normal: [-1, 0, 0],
+    center: (row, col) => [-1.5, 1 - row, col - 1],
+    u: [0, 0, 1],
+    v: [0, -1, 0],
+  },
+};
+
+/** Half-size of a sticker quad; leaves a seam between stickers. */
+const STICKER_HALF = 0.44;
+
+export interface StickerSlot {
+  face: FaceKey;
+  /** 0–8, row-major. */
+  index: number;
+  center: Vec3;
+  normal: Vec3;
+  /** Four corners, counter-clockwise as seen from outside. */
+  corners: Vec3[];
+}
+
+export const STICKER_SLOTS: readonly StickerSlot[] = buildSlots();
+
+function buildSlots(): StickerSlot[] {
+  const slots: StickerSlot[] = [];
+  for (const face of FACE_KEYS) {
+    const geometry = FACE_GEOMETRY[face];
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 3; col++) {
-        stickers.push({
-          points: stickerPoints(corners, row, col),
-          fill: FILLS[colors[row * 3 + col]],
+        const center = geometry.center(row, col);
+        const corners: Vec3[] = [];
+        for (const [u, v] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ] as const) {
+          corners.push([
+            center[0] + (geometry.u[0] * u + geometry.v[0] * v) * STICKER_HALF,
+            center[1] + (geometry.u[1] * u + geometry.v[1] * v) * STICKER_HALF,
+            center[2] + (geometry.u[2] * u + geometry.v[2] * v) * STICKER_HALF,
+          ]);
+        }
+        slots.push({
+          face,
+          index: row * 3 + col,
+          center,
+          normal: geometry.normal,
+          corners,
         });
       }
     }
   }
-  return stickers;
+  return slots;
+}
+
+function slotKey(center: Vec3, normal: Vec3): string {
+  return [...center, ...normal]
+    .map((value) => Math.round(value * 1000))
+    .join(',');
+}
+
+const SLOT_INDEX_BY_KEY = new Map<string, number>(
+  STICKER_SLOTS.map((slot, index) => [
+    slotKey(slot.center, slot.normal),
+    index,
+  ]),
+);
+
+/** Applies one parsed move, returning a new sticker state. */
+export function applyMove(faces: CubeFaces, move: ParsedMove): CubeFaces {
+  const next = cloneFaces(faces);
+  for (const slot of STICKER_SLOTS) {
+    if (slot.center[move.axis] * move.layer <= 0.5) continue;
+    const center = rotateVec(slot.center, move.axis, move.angle);
+    const normal = rotateVec(slot.normal, move.axis, move.angle);
+    const destination = SLOT_INDEX_BY_KEY.get(slotKey(center, normal));
+    if (destination === undefined) {
+      throw new Error('Cube geometry does not map a turned sticker to a slot');
+    }
+    const target = STICKER_SLOTS[destination];
+    next[target.face][target.index] = faces[slot.face][slot.index];
+  }
+  return next;
+}
+
+/** Applies moves in order, returning a new sticker state. */
+export function applyMoves(
+  faces: CubeFaces,
+  moves: readonly ParsedMove[],
+): CubeFaces {
+  return moves.reduce(applyMove, faces);
 }

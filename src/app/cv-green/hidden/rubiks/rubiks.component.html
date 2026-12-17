@@ -25,8 +25,9 @@
         Hold the cube consistently: <strong>white on top</strong> for steps 1–2,
         <strong>white on the bottom</strong> for step 3, then
         <strong>yellow on top</strong>
-        for the rest. Only ever turn the layer named by the letter. In the step
-        diagrams, grey stickers are not solved yet.
+        for the rest. Flipping the cube swaps red and orange, so the right side
+        is orange once yellow is up. Only ever turn the layer named by the
+        letter. In the step diagrams, grey stickers are not solved yet.
       </p>
     </div>
     <figure
@@ -120,20 +121,16 @@
           </div>
 
           <figure class="step__figure">
-            <svg
-              viewBox="0 0 120 120"
+            <canvas
+              #cubeCanvas
+              class="step__canvas"
+              width="112"
+              height="112"
               role="img"
               [attr.aria-label]="
                 'Cube after step ' + step.number + ': ' + step.goal
               "
-            >
-              @for (sticker of step.stickers; track $index) {
-                <polygon
-                  [attr.points]="sticker.points"
-                  [attr.fill]="sticker.fill"
-                />
-              }
-            </svg>
+            ></canvas>
             <figcaption>After step {{ step.number }}</figcaption>
           </figure>
         </div>
