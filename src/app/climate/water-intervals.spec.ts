@@ -71,22 +71,30 @@ describe('computeWaterIntervals', () => {
     expect(coolingsWith([40, 50, 49, 48, 47, 46, 45], 6)).toHaveLength(0);
   });
 
+  it('requires three consecutive falls before a cooling starts', () => {
+    // The sharp 50 -> 46 -> 40 drop reverses before a third consecutive fall,
+    // so it is not a cooling even though the total fall exceeds 8°. The later
+    // three-step fall is only 3°, below the minimum.
+    expect(coolings([50, 46, 40, 41, 40, 39, 38])).toEqual([]);
+  });
+
   it('ignores upward wiggles of up to one degree inside a cooling', () => {
-    // Two small recoveries (+0.7 and +0.8 above the trough) do not end the
-    // cooling; it keeps running down to 42 and reports that trough.
-    const [cooling] = coolings([40, 50, 48.5, 49.2, 46, 46.8, 44, 42]);
+    // Three consecutive falls start the cooling; two small recoveries (+0.7
+    // and +0.8 above the trough) do not end it. It keeps running down to 42
+    // and reports that trough.
+    const [cooling] = coolings([40, 50, 49, 48, 47, 47.7, 46, 46.8, 44, 42]);
     expect(cooling?.from.cold).toBe(50);
     expect(cooling?.to.cold).toBe(42);
     expect(cooling?.coldChange).toBe(-8);
   });
 
   it('ends a cooling when the water rises more than the tolerance', () => {
-    // 46 -> 47.5 is a 1.5° recovery, more than the 1° tolerance, so the fall
-    // is split and neither half reaches 8°. A 2° tolerance keeps it whole.
-    const colds = [40, 50, 47, 46, 47.5, 45, 44, 43, 42];
-    expect(coolings(colds)).toEqual([]);
+    // 46 -> 47.5 is a 1.5° recovery, more than a 1° tolerance, so the fall is
+    // split and neither half reaches 8°. A 2° tolerance keeps it whole.
+    const colds = [40, 52, 50, 47, 46, 47.5, 45, 44, 43, 42];
+    expect(coolingsWithTolerance(colds, 1)).toEqual([]);
     const [cooling] = coolingsWithTolerance(colds, 2);
-    expect(cooling?.from.cold).toBe(50);
+    expect(cooling?.from.cold).toBe(52);
     expect(cooling?.to.cold).toBe(42);
   });
 
@@ -115,12 +123,12 @@ describe('computeWaterIntervals', () => {
       'burning',
     ]);
     const [, cooling] = intervals;
-    // The run starts before the noisy 39–40° plateau: its sub-degree wiggles
-    // stay within tolerance, so the cooling lasts the whole final plunge.
-    expect(cooling?.from.cold).toBe(39.74);
+    // The noisy 39–40° plateau only falls once before rising again, so the
+    // cooling starts at the 39.99° peak where three consecutive falls begin.
+    expect(cooling?.from.cold).toBe(39.99);
     expect(cooling?.to.cold).toBe(25.49);
-    expect(cooling?.durationMs).toBe(23 * MINUTE);
-    expect(cooling?.coldChange).toBeCloseTo(-14.25, 10);
+    expect(cooling?.durationMs).toBe(12 * MINUTE);
+    expect(cooling?.coldChange).toBeCloseTo(-14.5, 10);
   });
 
   it('fills the time around a cooling with burning intervals', () => {
