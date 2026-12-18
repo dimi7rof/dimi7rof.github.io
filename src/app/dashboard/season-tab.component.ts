@@ -113,6 +113,7 @@ export class SeasonTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.ensureSeasons();
+    this.store.ensureDailyTemperatures();
   }
 
   /**

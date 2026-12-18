@@ -1,4 +1,4 @@
-import { Kpis, SeasonRecord } from '../models';
+import { DailyTemperature, Kpis, SeasonRecord } from '../models';
 
 export type Num = number | null | undefined;
 export type TrendStatus = 'improving' | 'stable' | 'degrading';
@@ -648,25 +648,133 @@ export interface BurnForecast {
 
 export interface BurnForecastContext {
   /**
-   * Current outdoor temperature from the climate sensor. Preferred over the
-   * newest row's outdoor value, so the projection follows live conditions.
+   * Current outdoor temperature from the climate sensor. Used for the uncovered
+   * part of the period (e.g. today before its daily row exists) and as the
+   * fallback when no daily temperatures are available.
    */
   outdoor?: number | null;
+  /**
+   * Daily outdoor readings (min/max/avg). When present they drive the
+   * projection by integrating the actual temperature over the period since the
+   * last refill, instead of applying the latest reading to the whole period.
+   */
+  daily?: readonly DailyTemperature[];
 }
 
 function emptyBurnForecast(): BurnForecast {
   return { expectedBags: null, basis: null, indoor: null, outdoor: null };
 }
 
+function dailyTemperatureOf(row: DailyTemperature): number | null {
+  if (isFiniteNumber(row.avg)) return row.avg;
+  if (isFiniteNumber(row.min) && isFiniteNumber(row.max)) {
+    return (row.min + row.max) / 2;
+  }
+  return null;
+}
+
+/** Local-midnight timestamp of a `yyyy-MM-dd` date or of the day containing `ts`. */
+function localDayStart(value: number | string): number | null {
+  if (typeof value === 'string') {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    return new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+    ).getTime();
+  }
+  const date = new Date(value);
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+}
+
+/** Next local midnight; follows calendar days across DST changes. */
+function nextDayStart(dayStart: number): number {
+  const date = new Date(dayStart);
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + 1,
+  ).getTime();
+}
+
+interface PeriodTemperature {
+  /** Accumulated (indoor − outdoor) °C·days over the period. */
+  degreeDays: number;
+  /** Time-weighted mean outdoor temperature over the period. */
+  avgOutdoor: number;
+  /** Overlap days backed by a recorded daily temperature. */
+  coveredDays: number;
+}
+
 /**
- * Bags burned since the latest refill, projected from the newest row that has
- * both consumption and temperatures: its kg/day is rescaled from the row's own
- * indoor−outdoor difference to the current one.
+ * Integrates the outdoor temperature over `[start, end]` using daily readings,
+ * weighting each calendar day by its overlap with the window. Days missing from
+ * the daily data (typically today) fall back to `fallbackOutdoor`. Returns null
+ * when no day in the window has a recorded temperature.
+ */
+function periodTemperature(
+  daily: readonly DailyTemperature[] | undefined,
+  start: number,
+  end: number,
+  indoor: number,
+  fallbackOutdoor: number,
+): PeriodTemperature | null {
+  if (!daily?.length || end <= start) return null;
+
+  const temps = new Map<number, number>();
+  daily.forEach((row) => {
+    const day = localDayStart(row.date);
+    const value = dailyTemperatureOf(row);
+    if (day == null || value == null) return;
+    temps.set(day, value);
+  });
+  if (!temps.size) return null;
+
+  let degreeDays = 0;
+  let outdoorSum = 0;
+  let days = 0;
+  let coveredDays = 0;
+
+  let day = localDayStart(start);
+  if (day == null) return null;
+  for (; day < end; day = nextDayStart(day)) {
+    const overlapStart = Math.max(start, day);
+    const overlapEnd = Math.min(end, nextDayStart(day));
+    const overlapDays = (overlapEnd - overlapStart) / DAY_MS;
+    if (overlapDays <= 0) continue;
+
+    const recorded = temps.get(day);
+    const outdoor = recorded ?? fallbackOutdoor;
+    outdoorSum += outdoor * overlapDays;
+    degreeDays += Math.max(0, indoor - outdoor) * overlapDays;
+    days += overlapDays;
+    if (recorded != null) coveredDays += overlapDays;
+  }
+
+  if (days <= 0 || coveredDays <= 0) return null;
+  return { degreeDays, avgOutdoor: outdoorSum / days, coveredDays };
+}
+
+/**
+ * Bags burned since the latest refill. Takes the newest row that has both
+ * consumption and temperatures and rescales its kg/day from the row's own
+ * indoor−outdoor difference to the heat demand of the period: degree-days
+ * integrated from daily outdoor readings since the refill, with the current
+ * outdoor temperature filling uncovered time. Without daily readings, projects
+ * that rate onto the current outdoor temperature instead.
  */
 function temperatureBurnForecast(
   records: readonly SeasonRecord[],
   elapsedDays: number,
+  refillTimestamp: number,
+  now: number,
   liveOutdoor: number | null | undefined,
+  daily: readonly DailyTemperature[] | undefined,
 ): BurnForecast | null {
   for (let index = records.length - 1; index >= 0; index--) {
     const record = records[index];
@@ -685,10 +793,33 @@ function temperatureBurnForecast(
     )
       continue;
 
-    const outdoor = isFiniteNumber(liveOutdoor) ? liveOutdoor : measuredOutdoor;
+    const currentOutdoor = isFiniteNumber(liveOutdoor)
+      ? liveOutdoor
+      : measuredOutdoor;
     const measuredDelta = indoor - measuredOutdoor;
-    const currentDelta = indoor - outdoor;
-    if (measuredDelta < MIN_DEGREE_DELTA || currentDelta < MIN_DEGREE_DELTA) {
+    if (measuredDelta < MIN_DEGREE_DELTA) {
+      return null;
+    }
+
+    const period = periodTemperature(
+      daily,
+      refillTimestamp,
+      now,
+      indoor,
+      currentOutdoor,
+    );
+    if (period) {
+      const kgPerDegreeDay = kgPerDay / measuredDelta;
+      return {
+        expectedBags: (kgPerDegreeDay * period.degreeDays) / KG_PER_BAG,
+        basis: 'temperature',
+        indoor,
+        outdoor: period.avgOutdoor,
+      };
+    }
+
+    const currentDelta = indoor - currentOutdoor;
+    if (currentDelta < MIN_DEGREE_DELTA) {
       return null;
     }
 
@@ -697,7 +828,7 @@ function temperatureBurnForecast(
       expectedBags: (currentKgPerDay / KG_PER_BAG) * elapsedDays,
       basis: 'temperature',
       indoor,
-      outdoor,
+      outdoor: currentOutdoor,
     };
   }
   return null;
@@ -705,9 +836,11 @@ function temperatureBurnForecast(
 
 /**
  * Bags burned since the latest refill up to `now`. Prefers the newest row with
- * consumption and indoor/outdoor temperatures, rescaled to the current outdoor
- * temperature; falls back to the average burn rate of the last 3 refills
- * (bags per day between consecutive refills, where a refill has bags > 0).
+ * consumption and indoor/outdoor temperatures, rescaled to the degree-days
+ * accumulated since the refill from daily outdoor temperatures (or to the
+ * current outdoor temperature when no daily data exists); falls back to the
+ * average burn rate of the last 3 refills (bags per day between consecutive
+ * refills, where a refill has bags > 0).
  */
 export function expectedBurnForecast(
   records: readonly SeasonRecord[],
@@ -721,7 +854,10 @@ export function expectedBurnForecast(
   const temperature = temperatureBurnForecast(
     records,
     elapsedDays,
+    info.latest.timestamp,
+    now,
     context.outdoor,
+    context.daily,
   );
   if (temperature) return temperature;
 

@@ -179,7 +179,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     expectedBurned: 'Очаквано изгоряло',
     expectedBurnedFoot: 'базирано на последните {n}',
     expectedBurnedTempFoot:
-      'последна консумация · {in}°C вътре / {out}°C навън',
+      'средно за периода · {in}°C вътре / {out}°C навън',
     unitDay: 'д',
     unitHour: 'ч',
     monthlyCost: 'Разходи по месеци',
@@ -554,7 +554,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     refillAvgGap: 'avg {n} h between refills',
     expectedBurned: 'Expected burned',
     expectedBurnedFoot: 'based on the last {n} refills',
-    expectedBurnedTempFoot: 'latest rate · {in}°C in / {out}°C out',
+    expectedBurnedTempFoot: 'period avg · {in}°C in / {out}°C out',
     unitDay: 'd',
     unitHour: 'h',
     monthlyCost: 'Cost per month',

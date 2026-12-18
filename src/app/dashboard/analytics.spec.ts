@@ -764,6 +764,110 @@ describe('expected burn forecast', () => {
     expect(result.expectedBags).toBeCloseTo((60 / KG_PER_BAG) * 2);
   });
 
+  it('integrates daily outdoor temperatures over the period since the last refill', () => {
+    const start = new Date(2026, 0, 1).getTime();
+    const now = new Date(2026, 0, 4).getTime();
+    const records = [
+      record({
+        timestamp: start,
+        bags: 10,
+        kgPerDay: 60,
+        espAvg: 2,
+        f1Max: 22,
+        f2Max: 22,
+      }),
+    ];
+    const daily = [
+      { date: '2026-01-01', timestamp: start, min: 8, max: 12, avg: 10 },
+      { date: '2026-01-02', timestamp: start + DAY_MS, min: 0, max: 0, avg: 0 },
+      {
+        date: '2026-01-03',
+        timestamp: start + 2 * DAY_MS,
+        min: -14,
+        max: -6,
+        avg: -10,
+      },
+    ];
+    // 3 kg per °C·day (60 kg/day at ΔT 20 °C) × 66 degree-days / 15.
+    const result = expectedBurnForecast(records, now, {
+      outdoor: -3,
+      daily,
+    });
+    expect(result.basis).toBe('temperature');
+    expect(result.indoor).toBe(22);
+    expect(result.outdoor).toBeCloseTo(0);
+    expect(result.expectedBags).toBeCloseTo((3 * 66) / KG_PER_BAG);
+  });
+
+  it('weights partial days and fills uncovered time with the live outdoor temperature', () => {
+    const start = new Date(2026, 0, 1).getTime();
+    const now = new Date(2026, 0, 3, 12).getTime(); // 2.5 days since refill
+    const records = [
+      record({
+        timestamp: start,
+        bags: 10,
+        kgPerDay: 60,
+        espAvg: 2,
+        f1Max: 22,
+        f2Max: 22,
+      }),
+    ];
+    const daily = [
+      { date: '2026-01-01', timestamp: start, min: null, max: null, avg: 10 },
+      {
+        date: '2026-01-02',
+        timestamp: start + DAY_MS,
+        min: null,
+        max: null,
+        avg: 0,
+      },
+      // 2026-01-03 is missing: its half day falls back to the live -2 °C.
+    ];
+    // (22−10) + (22−0) + (22−(−2)) × 0.5 = 46 degree-days × 3 kg / 15.
+    const result = expectedBurnForecast(records, now, {
+      outdoor: -2,
+      daily,
+    });
+    expect(result.basis).toBe('temperature');
+    expect(result.outdoor).toBeCloseTo((10 + 0 + -2 * 0.5) / 2.5);
+    expect(result.expectedBags).toBeCloseTo((3 * 46) / KG_PER_BAG);
+  });
+
+  it('falls back to the single-point rescaling without daily temperatures', () => {
+    const start = new Date(2026, 0, 1).getTime();
+    const records = [
+      record({
+        timestamp: start,
+        bags: 10,
+        kgPerDay: 60,
+        espAvg: 2,
+        f1Max: 22,
+        f2Max: 22,
+      }),
+    ];
+    const now = start + 2 * DAY_MS;
+    const expected = (75 / KG_PER_BAG) * 2;
+    expect(
+      expectedBurnForecast(records, now, { outdoor: -3, daily: [] })
+        .expectedBags,
+    ).toBeCloseTo(expected);
+    expect(
+      expectedBurnForecast(records, now, {
+        outdoor: -3,
+        // A day outside the refill period does not count as coverage.
+        daily: [
+          {
+            date: '2025-12-31',
+            timestamp: start - DAY_MS,
+            min: null,
+            max: null,
+            avg: 0,
+          },
+        ],
+      }).expectedBags,
+    ).toBeCloseTo(expected);
+  });
+
   it('falls back to the refill rate when temperatures are missing', () => {
     const start = Date.UTC(2026, 0, 1);
     const records = [

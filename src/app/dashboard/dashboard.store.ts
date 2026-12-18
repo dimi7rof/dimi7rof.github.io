@@ -218,11 +218,14 @@ export class DashboardStore {
 
   /**
    * Bags burned since the last refill: latest consumption rescaled to the
-   * current outdoor temperature, falling back to the last 3 refills' rate.
+   * degree-days accumulated since the refill (daily outdoor temperatures, or
+   * the current outdoor temperature as fallback); falls back to the last 3
+   * refills' rate.
    */
   readonly burnForecast = computed(() =>
     expectedBurnForecast(this.records(), this.now(), {
       outdoor: this.currentOutdoorTemp(),
+      daily: this.dailyTemperatures(),
     }),
   );
 
