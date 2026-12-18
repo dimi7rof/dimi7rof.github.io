@@ -150,13 +150,27 @@ export function renderSeasonCharts(
     },
     options: {
       ...base,
+      plugins: {
+        ...base.plugins,
+        tooltip: {
+          ...base.plugins.tooltip,
+          callbacks: {
+            label: (context: any) =>
+              context.parsed.y == null
+                ? ''
+                : context.datasetIndex === 0
+                  ? `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} °C`
+                  : `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} ${t('bagsPerDay')}`,
+          },
+        },
+      },
       scales: {
         ...base.scales,
         y: {
           ...base.scales.y,
           min: tempMin,
           max: tempMax,
-          title: axisTitle(t('temperature')),
+          title: axisTitle(`${t('temperature')} (°C)`),
         },
         y1: {
           ...base.scales.y,
@@ -195,12 +209,26 @@ export function renderSeasonCharts(
     },
     options: {
       ...base,
+      plugins: {
+        ...base.plugins,
+        tooltip: {
+          ...base.plugins.tooltip,
+          callbacks: {
+            label: (context: any) =>
+              context.parsed.y == null
+                ? ''
+                : context.datasetIndex === 0
+                  ? `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} °C`
+                  : `${context.dataset.label}: ${store.fmt(context.parsed.y, 2)}`,
+          },
+        },
+      },
       scales: {
         ...base.scales,
         y: {
           ...base.scales.y,
           beginAtZero: false,
-          title: axisTitle(t('work')),
+          title: axisTitle(`${t('work')} (°C)`),
         },
         y1: {
           ...base.scales.y,
@@ -345,9 +373,9 @@ function renderNormalizedChart(
               if (context.parsed.y == null) return '';
               const row = rows[context.dataIndex];
               if (context.datasetIndex === 0 && row) {
-                return `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} kg/${t('perDay')} · ${store.fmt(row.kgPerDegreeDay, 2)} kg/°C·${t('perDay')} · ${store.fmt(row.temp, 1)} °C`;
+                return `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} ${t('kgPerDay')} · ${store.fmt(row.kgPerDegreeDay, 2)} ${t('kgPerDegreeDay')} · ${store.fmt(row.temp, 1)} °C`;
               }
-              return `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} kg/${t('perDay')}`;
+              return `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} ${t('kgPerDay')}`;
             },
             afterBody: (items: any[]) => {
               const record = records[items[0].dataIndex];
@@ -365,7 +393,7 @@ function renderNormalizedChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(`kg/${t('perDay')}`),
+          title: axisTitle(t('kgPerDay')),
         },
       },
     },
@@ -457,7 +485,7 @@ function renderTempScatterChart(
           ticks: {
             color: cssVar('--muted'),
             font: { size: 9 },
-            callback: (value: any) => `${value}°`,
+            callback: (value: any) => `${value}°C`,
           },
           border: { color: cssVar('--border') },
         },
@@ -520,7 +548,7 @@ function renderCumulativeChart(
             afterLabel: (context: any) => {
               const point = points[context.dataIndex];
               if (!point) return '';
-              return `${store.fmt(point.x, 1)} ${t('degreeDays')} · ${store.fmt(point.kg, 1)} kg/${t('perDay')}`;
+              return `${store.fmt(point.x, 1)} ${t('degreeDayUnit')} · ${store.fmt(point.kg, 1)} kg/${t('perDay')}`;
             },
           },
         },
@@ -528,7 +556,7 @@ function renderCumulativeChart(
       scales: {
         x: {
           type: 'linear',
-          title: axisTitle(t('degreeDays')),
+          title: axisTitle(`${t('degreeDays')} (${t('degreeDayUnit')})`),
           grid: { display: false },
           ticks: { color: cssVar('--muted'), font: { size: 9 } },
           border: { color: cssVar('--border') },
@@ -597,7 +625,7 @@ function renderRollingChart(
             afterLabel: (context: any) => {
               const point = points[context.dataIndex];
               if (!point) return '';
-              return `${store.fmt(point.kg, 1)} kg ÷ ${store.fmt(point.degreeDays, 1)} ${t('degreeDays')} · ${point.days} ${t('days')}`;
+              return `${store.fmt(point.kg, 1)} kg ÷ ${store.fmt(point.degreeDays, 1)} ${t('degreeDayUnit')} · ${point.days} ${t('days')}`;
             },
           },
         },

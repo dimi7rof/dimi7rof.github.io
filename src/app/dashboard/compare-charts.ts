@@ -141,7 +141,29 @@ export function renderCompareCharts(
             spanGaps: false,
           })),
         },
-        options: base,
+        options: {
+          ...base,
+          plugins: {
+            ...base.plugins,
+            tooltip: {
+              ...base.plugins.tooltip,
+              callbacks: {
+                label: (context: any) =>
+                  context.parsed.y == null
+                    ? ''
+                    : `${context.dataset.label}: ${store.fmt(context.parsed.y, 1)} kg/${store.t('perDay')}`,
+              },
+            },
+          },
+          scales: {
+            ...base.scales,
+            y: {
+              ...base.scales.y,
+              min: 0,
+              title: axisTitle(`kg/${store.t('perDay')}`),
+            },
+          },
+        },
       });
     } else {
       destroyChart(charts, 'monthlyAverage');
@@ -162,7 +184,29 @@ export function renderCompareCharts(
             maxBarThickness: 22,
           })),
         },
-        options: base,
+        options: {
+          ...base,
+          plugins: {
+            ...base.plugins,
+            tooltip: {
+              ...base.plugins.tooltip,
+              callbacks: {
+                label: (context: any) =>
+                  context.parsed.y == null
+                    ? ''
+                    : `${context.dataset.label}: ${store.fmt(context.parsed.y, 0)} kg`,
+              },
+            },
+          },
+          scales: {
+            ...base.scales,
+            y: {
+              ...base.scales.y,
+              min: 0,
+              title: axisTitle('kg'),
+            },
+          },
+        },
       });
     } else {
       destroyChart(charts, 'monthlyTotal');
@@ -616,7 +660,7 @@ function renderDegreeDaysComparison(
         ...base.scales,
         y: {
           ...base.scales.y,
-          title: axisTitle(store.t('degreeDays')),
+          title: axisTitle(`${store.t('degreeDays')} (${unit})`),
         },
       },
     },

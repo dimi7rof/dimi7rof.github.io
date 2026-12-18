@@ -78,10 +78,10 @@ describe('computeWaterIntervals', () => {
     expect(coolings([50, 46, 40, 41, 40, 39, 38])).toEqual([]);
   });
 
-  it('ignores upward wiggles of up to one degree inside a cooling', () => {
+  it('ignores upward wiggles within the default two-degree tolerance inside a cooling', () => {
     // Three consecutive falls start the cooling; two small recoveries (+0.7
-    // and +0.8 above the trough) do not end it. It keeps running down to 42
-    // and reports that trough.
+    // and +0.8 above the trough) stay within the 2° tolerance and do not end
+    // it. It keeps running down to 42 and reports that trough.
     const [cooling] = coolings([40, 50, 49, 48, 47, 47.7, 46, 46.8, 44, 42]);
     expect(cooling?.from.cold).toBe(50);
     expect(cooling?.to.cold).toBe(42);
@@ -89,8 +89,8 @@ describe('computeWaterIntervals', () => {
   });
 
   it('ends a cooling when the water rises more than the tolerance', () => {
-    // 46 -> 47.5 is a 1.5° recovery, more than a 1° tolerance, so the fall is
-    // split and neither half reaches 8°. A 2° tolerance keeps it whole.
+    // 46 -> 47.5 is a 1.5° recovery, more than the explicit 1° tolerance, so
+    // the fall is split and neither half reaches 8°. A 2° tolerance keeps it whole.
     const colds = [40, 52, 50, 47, 46, 47.5, 45, 44, 43, 42];
     expect(coolingsWithTolerance(colds, 1)).toEqual([]);
     const [cooling] = coolingsWithTolerance(colds, 2);

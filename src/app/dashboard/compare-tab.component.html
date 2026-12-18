@@ -450,6 +450,7 @@
             <th scope="col" class="numeric">{{ store.t('thRecordedKg') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalBags') }}</th>
             <th scope="col" class="numeric">{{ store.t('thAvgKgDay') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thNormalisedKgDay') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalCost') }}</th>
             <th scope="col" class="numeric">
               {{ store.t('thPricePerBag') }}
@@ -521,6 +522,21 @@
                     " [title]="store.t('vsPreviousSeason')">
                 {{ avgDelta > 0 ? '▲' : '▼' }}
                 {{ store.fmt(deltaMagnitude(avgDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let normDelta = row.deltas.normalisedKgPerDay;
+              {{ store.fmt(row.normalisedKgPerDay, 1) }}
+              {{ store.t('kgPerDay') }}
+              @if (normDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('normalisedKgPerDay', normDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('normalisedKgPerDay', normDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ normDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(normDelta), 1) }}%
               </small>
               }
             </td>
