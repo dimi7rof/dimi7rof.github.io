@@ -7,34 +7,6 @@
     </button>
   </div>
   }
-  <div class="section-head">
-    <div>
-      <h2>{{ store.t('seasonComparison') }}</h2>
-      <p>{{ store.t('seasonComparisonDesc') }}</p>
-    </div>
-  </div>
-  <article class="card chart-card">
-    <div class="card-head">
-      <div>
-        <div class="card-title">{{ store.t('monthlyAvgConsumption') }}</div>
-        <div class="card-subtitle">{{ store.t('monthlyAvgDesc') }}</div>
-      </div>
-      <div class="card-side">
-        <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
-        <app-chart-visibility-button [isHidden]="hide.monthlyAverage()" [showLabel]="store.t('showChart')"
-          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyAverage')" />
-      </div>
-    </div>
-    @if (store.overviewLoading()) {
-    <app-skeleton [class.hidden]="hide.monthlyAverage()" [count]="1" [height]="270" />
-    } @else {
-    <div class="chart-wrap" [class.hidden]="hide.monthlyAverage()">
-      <canvas #monthlyAverageChart role="img" [attr.aria-label]="store.t('monthlyAvgConsumption')"
-        aria-describedby="compare-summary"></canvas>
-    </div>
-    <p id="compare-summary" class="sr-only" [class.hidden]="hide.monthlyAverage()">{{ overviewSummary() }}</p>
-    }
-  </article>
 
   <div class="section-head">
     <div>
@@ -273,6 +245,34 @@
     </div>
     }
   </article>
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('seasonComparison') }}</h2>
+      <p>{{ store.t('seasonComparisonDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">{{ store.t('monthlyAvgConsumption') }}</div>
+        <div class="card-subtitle">{{ store.t('monthlyAvgDesc') }}</div>
+      </div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.monthlyAverage()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyAverage')" />
+      </div>
+    </div>
+    @if (store.overviewLoading()) {
+    <app-skeleton [class.hidden]="hide.monthlyAverage()" [count]="1" [height]="270" />
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.monthlyAverage()">
+      <canvas #monthlyAverageChart role="img" [attr.aria-label]="store.t('monthlyAvgConsumption')"
+        aria-describedby="compare-summary"></canvas>
+    </div>
+    <p id="compare-summary" class="sr-only" [class.hidden]="hide.monthlyAverage()">{{ overviewSummary() }}</p>
+    }
+  </article>
 
   <div class="section-head">
     <div>
@@ -450,6 +450,7 @@
             <th scope="col" class="numeric">{{ store.t('thRecordedKg') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalBags') }}</th>
             <th scope="col" class="numeric">{{ store.t('thAvgKgDay') }}</th>
+            <th scope="col" class="numeric">{{ store.t('thNormalisedKgDay') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalCost') }}</th>
             <th scope="col" class="numeric">
               {{ store.t('thPricePerBag') }}
@@ -521,6 +522,21 @@
                     " [title]="store.t('vsPreviousSeason')">
                 {{ avgDelta > 0 ? '▲' : '▼' }}
                 {{ store.fmt(deltaMagnitude(avgDelta), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let normDelta = row.deltas.normalisedKgPerDay;
+              {{ store.fmt(row.normalisedKgPerDay, 1) }}
+              {{ store.t('kgPerDay') }}
+              @if (normDelta != null) {
+              <small class="table-sub" [class.good]="
+                      deltaTone('normalisedKgPerDay', normDelta) === 'good'
+                    " [class.bad]="
+                      deltaTone('normalisedKgPerDay', normDelta) === 'bad'
+                    " [title]="store.t('vsPreviousSeason')">
+                {{ normDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(normDelta), 1) }}%
               </small>
               }
             </td>

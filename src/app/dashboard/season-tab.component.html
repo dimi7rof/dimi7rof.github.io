@@ -295,7 +295,7 @@
         <div class="card-side">
           @if (store.tempFit(); as fit) {
           <span class="pill">{{ store.fmt(fit.slope * store.KG_PER_BAG, 3) }}
-            {{ store.t('kgPerDegree') }}</span>
+            {{ store.t('kgPerDegreeDay') }}</span>
           @if (fit.r2 !== null) {
           <span class="pill">R² {{ store.fmt(fit.r2, 2) }}</span>
           }
@@ -704,7 +704,10 @@
             <th scope="col" class="numeric">
               {{ store.t('thKgPerDegreeDay') }}
             </th>
-            <th scope="col" class="numeric">{{ store.t('thCostPerDay') }}</th>
+            <th scope="col" class="numeric">
+              {{ store.t('thCostPerDay') }}
+              @if (store.currency()) { ({{ store.currency() }}) }
+            </th>
             <th scope="col" class="numeric">{{ store.t('thIndoor') }}</th>
             <th scope="col">{{ store.t('thConfidence') }}</th>
           </tr>
