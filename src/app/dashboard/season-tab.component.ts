@@ -23,7 +23,7 @@ import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
 import { HistoryTabComponent } from './history-tab.component';
 import { renderSeasonCharts } from './season-charts';
-import { Confidence, Num, kgPerDegree } from './analytics';
+import { Confidence, Num } from './analytics';
 
 const SEASON_CHART_KEYS = [
   'consumption',
@@ -170,15 +170,6 @@ export class SeasonTabComponent implements OnInit {
         : trend?.status === 'degrading'
           ? 'accent-red'
           : 'accent-blue';
-    const refills = this.store
-      .records()
-      .filter((record) => (record.bags ?? 0) > 0);
-    const refillGaps = refills
-      .slice(1)
-      .filter(
-        (record, index) => record.timestamp > refills[index].timestamp,
-      ).length;
-    const refillGapCount = Math.min(3, refillGaps);
 
     return [
       {
@@ -226,7 +217,7 @@ export class SeasonTabComponent implements OnInit {
         value: this.store.fmt(k.averageCostPerDay, 2, ` ${perDay}`),
         foot: `${t('latest')}: ${this.store.fmt(k.latestCostPerDay, 2, ` ${perDay}`)}`,
         accent: 'accent-blue',
-        icon: k.currency === 'BGN' ? 'лв' : '€',
+        icon: '€',
       },
       {
         label: t('pelletStock'),
@@ -256,7 +247,7 @@ export class SeasonTabComponent implements OnInit {
               ? t('expectedBurnedTempFoot')
                   .replace('{in}', this.store.fmt(forecast.indoor, 1))
                   .replace('{out}', this.store.fmt(forecast.outdoor, 1))
-              : t('expectedBurnedFoot').replace('{n}', String(refillGapCount)),
+              : t('expectedBurnedFoot').replace('{n}', '3'),
         accent: 'accent-orange',
         icon: '⌛',
       },
@@ -334,28 +325,19 @@ export class SeasonTabComponent implements OnInit {
   readonly perDegreeSummary = computed(() =>
     this.seriesSummary(
       'costPerDegree',
-      this.store
-        .records()
-        .map((record) => kgPerDegree(record, this.store.workOf(record))),
+      this.store.records().map((record) => record.kgPerDay),
       1,
       this.store.t('perDegree'),
     ),
   );
-  readonly normalizedSummary = computed(() => {
-    const base = this.store.baseTemp();
-    const reference = this.store.refTemp();
-    return this.seriesSummary(
+  readonly normalizedSummary = computed(() =>
+    this.seriesSummary(
       'normConsumption',
-      this.store
-        .records()
-        .map(
-          (record) =>
-            this.store.normalise(record, base, reference)?.normalized ?? null,
-        ),
+      this.store.records().map((record) => record.kgPerDay),
       1,
       this.store.t('kgPerDay'),
-    );
-  });
+    ),
+  );
   readonly scatterSummary = computed(() =>
     this.seriesSummary(
       'tempScatter',

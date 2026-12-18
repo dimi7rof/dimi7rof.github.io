@@ -26,7 +26,6 @@ import {
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { ChartActionsComponent } from '../shared/chart-actions.component';
 import { formatNumber } from '../shared/format';
-import { axisTitle } from '../shared/chart-theme';
 import {
   readStoredBoolean,
   readStoredNumber,
@@ -315,8 +314,8 @@ export class ClimateComponent implements OnInit, OnDestroy {
         unit: sensor.unit,
         pos,
         latestText: latest === null ? null : format(latest),
-        minText: min === null ? '-' : `${format(min)} ${sensor.unit}`,
-        maxText: max === null ? '-' : `${format(max)} ${sensor.unit}`,
+        minText: format(min),
+        maxText: format(max),
       };
     });
   });
@@ -610,7 +609,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
     }
 
     const span = this.hours();
-    const degrees = (value: any) => `${value}°C`;
+    const degrees = (value: any) => `${value}°`;
 
     // Hot / cold water
     let options = this.base(span);
@@ -618,7 +617,6 @@ export class ClimateComponent implements OnInit, OnDestroy {
       ...options.scales.y,
       ...this.padded(points, ['hot', 'cold']),
       ticks: { ...options.scales.y.ticks, callback: degrees },
-      title: axisTitle('°C'),
     };
     const waterDatasets = [
       this.series(points, 'hot', true),
@@ -630,7 +628,6 @@ export class ClimateComponent implements OnInit, OnDestroy {
     // Floors
     options = this.base(span);
     options.scales.y.ticks.callback = degrees;
-    options.scales.y.title = axisTitle('°C');
     const floorDatasets = [
       this.series(points, 'floor0', false, 'y', true),
       this.series(points, 'floor1', false, 'y', true),
@@ -645,7 +642,6 @@ export class ClimateComponent implements OnInit, OnDestroy {
       ...options.scales.y,
       ...this.padded(points, ['out']),
       ticks: { ...options.scales.y.ticks, callback: degrees },
-      title: axisTitle('°C'),
     };
     const outsideDatasets = [this.series(points, 'out', true, 'y', true)];
     outsideDatasets.forEach((dataset) => (dataset.hidden = hidden.outside));
@@ -656,23 +652,13 @@ export class ClimateComponent implements OnInit, OnDestroy {
     options.scales.y = {
       ...options.scales.y,
       ...this.padded(points, ['humidity']),
-      ticks: {
-        ...options.scales.y.ticks,
-        color: colorOf('humidity'),
-        callback: (value: any) => `${value}%`,
-      },
-      title: axisTitle(this.t('humidityLeft')),
+      ticks: { ...options.scales.y.ticks, color: colorOf('humidity') },
     };
     options.scales.y1 = {
       position: 'right',
       grid: { drawOnChartArea: false },
       border: { display: false },
-      ticks: {
-        color: colorOf('pressure'),
-        font: { size: 10 },
-        callback: (value: any) => `${value} hPa`,
-      },
-      title: axisTitle(this.t('pressureRight')),
+      ticks: { color: colorOf('pressure'), font: { size: 10 } },
     };
     const atmosphereDatasets = [
       this.series(points, 'humidity', true, 'y', true),

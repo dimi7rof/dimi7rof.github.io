@@ -353,20 +353,7 @@ export class CompareTabComponent implements OnInit {
       this.store.dailyTemperatures(),
       this.compareSeasonNames(),
       this.store.baseTemp(),
-    ).flatMap((row) => {
-      const months = row.months.filter(
-        (value): value is number =>
-          value != null && Number.isFinite(value),
-      );
-      return months.length
-        ? [
-            {
-              season: row.season,
-              total: months.reduce((sum, value) => sum + value, 0),
-            },
-          ]
-        : [];
-    });
+    ).filter((row) => row.total != null);
     if (!rows.length) return this.store.t('noChartData');
     return `${this.store.t('degreeDaysTitle')}: ${rows
       .map(
@@ -407,7 +394,7 @@ export class CompareTabComponent implements OnInit {
     return `${this.store.t('temperatureCompareTitle')}: ${series
       .map((entry) =>
         entry.fit
-          ? `${entry.name} ${this.store.fmt(entry.fit.slope, 2)} ${this.store.t('kgPerDegree')}`
+          ? `${entry.name} ${this.store.fmt(entry.fit.slope, 2)} kg/°C`
           : `${entry.name} ${entry.points.length} ${this.store.t('readings')}`,
       )
       .join('; ')}`;

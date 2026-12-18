@@ -24,7 +24,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     tempTelemetryDesc: 'Измервания от метеостанцията и ESP32 за избрания сезон',
     degreeDaySectionTitle: 'Ефективност',
     degreeDaySectionDesc:
-      'Наклонът и плъзгащият се разход показват кг/°C/ден при избраната базова температура.',
+      'Наклонът и плъзгащият се разход показват кг на градусо-ден при избраната базова температура.',
     temperatureVsConsumption: 'Разход спрямо температура',
     temperatureVsConsumptionDesc:
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
@@ -33,23 +33,23 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Всяка точка е един ден; пунктирът е линейната зависимост между външната температура и разхода.',
     outsideTemperature: 'Външна температура',
     trendLine: 'Тренд',
-    kgPerDegree: 'кг/°C/ден',
+    kgPerDegree: 'кг/°C',
     noScatterData:
       'Няма дни с едновременно отчетени външна температура и разход.',
     cumulativeTitle: 'Натрупани градусо-дни спрямо натрупани кг',
     cumulativeDesc:
-      'Наклонът показва реалния разход кг/°C/ден; промяна в наклона издава промяна в ефективността.',
+      'Наклонът показва реалния разход кг на градусо-ден; промяна в наклона издава промяна в ефективността.',
     cumulativeKg: 'Натрупани кг',
     degreeDays: 'Градусо-дни',
     kgPerDegreeDay: 'кг/°C/ден',
     noCumulativeData:
       'Няма достатъчно дни с едновременно отчетени температура и разход.',
     chartSummary:
-      '{label}: {n} точки · средно {avg} {unit} · мин {min} {unit} · макс {max} {unit}',
+      '{label}: {n} точки · средно {avg} {unit} · мин {min} · макс {max}',
     noChartData: 'Няма данни за тази графика.',
-    rollingTitle: 'Плъзгащ се разход кг/°C/ден',
+    rollingTitle: 'Плъзгащ се разход кг/градусо-ден',
     rollingDesc:
-      'Разходът кг/°C/ден, изчислен за избрания период; показва как се променя ефективността през сезона.',
+      'Разходът кг/градусо-ден, изчислен за избрания период; показва как се променя ефективността през сезона.',
     rollingPeriod: 'Период',
     rollingWindow: 'Последни {n} дни',
     noRollingData:
@@ -78,13 +78,12 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Сбор на отчетените килограми за месеца; не е непрекъснат дневен сбор',
     seasonSummary: 'Обобщение по сезони',
     seasonSummaryDesc:
-      'Честно сравнение между сезоните: кг/°C/ден, нормализиран разход и разходи в евро.',
+      'Честно сравнение между сезоните: кг/градусо-ден, нормализиран разход и разходи в евро.',
     thSeason: 'Сезон',
     thPeriod: 'Период',
     thRecordedKg: 'Отчетени кг',
     thTotalBags: 'Общо чували',
     thAvgKgDay: 'Средно кг/ден',
-    thNormalisedKgDay: 'Норм. кг/ден',
     thTotalCost: 'Обща цена',
     thPricePerBag: 'Цена/чувал',
     thOutdoorAvg: 'Външна ср.',
@@ -94,9 +93,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     thDate: 'Дата',
     thBags: 'Чували',
     thHours: 'Часове',
-    thWebAvg: 'Web ср. °C',
-    thEspAvg: 'ESP ср. °C',
-    thWaterMax: 'Вода макс. °C',
+    thWebAvg: 'Web ср.',
+    thEspAvg: 'ESP ср.',
+    thWaterMax: 'Вода макс.',
     thWeather: 'Време',
     thBurner: 'Горелка',
     thInfo: 'Информация',
@@ -178,7 +177,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     refillOverdue: 'просрочено с {n}',
     refillAvgGap: 'средно {n} ч.',
     expectedBurned: 'Очаквано изгоряло',
-    expectedBurnedFoot: 'базирано на последните {n} интервала между зареждания',
+    expectedBurnedFoot: 'базирано на последните {n}',
     expectedBurnedTempFoot:
       'средно за периода · {in}°C вътре / {out}°C навън',
     unitDay: 'д',
@@ -194,7 +193,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Средна температура',
     waterIntervalsTitle: 'Интервали на горене и охлаждане',
     waterIntervalsDesc:
-      'Определят се по студената вода: охлаждане започва след 3 последователни спада и е непрекъснато понижение от поне избраната минимална стойност (колебания до 2° нагоре над дъното се пренебрегват); всичко останало = горене.',
+      'Определят се по студената вода: непрекъснато понижение от поне избраната минимална стойност = охлаждане (колебания до 1° нагоре се пренебрегват), всичко останало = горене.',
     coldChangeMin: 'Мин. спад',
     coldChangeMinHint:
       'Минималното понижение на студената вода, при което интервалът се смята за охлаждане.',
@@ -206,7 +205,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     burning: 'горене',
     cooling: 'охлаждане',
     noIntervalsFound:
-      'Няма непрекъснато понижение на студената вода от поне избраната минимална стойност след 3 последователни спада.',
+      'Няма непрекъснато понижение на студената вода от поне избраната минимална стойност.',
     thType: 'Тип',
     thStart: 'Начало',
     thEnd: 'Край',
@@ -234,7 +233,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedNoData: 'Няма сезонни данни за нормализиране.',
     outdoorComparison: 'Външна температура по сезони',
     outdoorComparisonDesc:
-      'Средна, минимална или максимална дневна външна температура от всички дни в общите дневни температури, върху обща ос август–юли; „Сезон“ показва само октомври–април, min–max се показва при задържане върху средната',
+      'Средна, минимална или максимална дневна външна температура от всички дни в таблицата с температури, върху обща ос август–юли; „Сезон“ показва само октомври–април, min–max се показва при задържане',
     outdoorRangeSeason: 'Сезон',
     outdoorRangeFull: 'Пълен',
     outdoorMeasure: 'Стойност на температурата',
@@ -250,9 +249,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     degreeDayUnit: '°C·д',
     efficiencyMonthTitle: 'Месечна ефективност',
     efficiencyMonthDesc:
-      'Отчетени кг (или разход в EUR) на °C·д за всеки месец; по-ниска стойност = по-добра ефективност',
+      'Отчетени кг (или разход в EUR) на градусо-ден за всеки месец; по-ниска стойност = по-добра ефективност',
     efficiencyMeasure: 'Мярка на ефективността',
-    efficiencyCostOption: 'EUR/°C·д',
+    efficiencyCostOption: 'EUR/градусо-ден',
     efficiencyCostUnit: 'EUR/°C·д',
     temperatureCompareTitle: 'Разход спрямо външна температура по сезони',
     temperatureCompareDesc:
@@ -270,10 +269,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     notEnoughRefills: 'Няма достатъчно зареждания за прогноза',
     workTelemetryDesc:
       'Дневна цена в EUR и работа: (F1 средна + F2 средна)/2 − средна външна web температура (°C) по дни',
-    costPerDegree: 'Разход на пелети за градус отопление',
+    costPerDegree: 'Разход за градус отопление',
     costPerDegreeDesc:
-      'кг/°C/ден · дневен разход ÷ работа (средна вътрешна − външна температура)',
-    perDegree: 'кг/°C/ден',
+      'кг на 1 °C · дневен разход ÷ работа (средна вътрешна − външна температура)',
+    perDegree: 'кг/1°C/ден',
     normConsumption: 'Нормализиран по температура разход',
     normConsumptionDesc:
       'кг/ден, приведени към една и съща външна температура, за да се сравняват честно настройките на горелката',
@@ -284,10 +283,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     shortInterval: 'Кратък интервал (< 24 ч), по-малко надежден',
     settingsEfficiencyTitle: 'Настройки',
     settingsEfficiencyDesc:
-      'Дни, групирани по външна температура; кг/°C/ден е нормализиран при избраната базова температура. По-ниско е по-добре.',
+      'Дни, групирани по външна температура; кг/градусо-ден е нормализиран при избраната базова температура. По-ниско е по-добре.',
     thSettings: 'Настройки',
     thDays: 'Дни',
-    thKgPerDegreeDay: 'кг/°C/ден',
+    thKgPerDegreeDay: 'кг/градусо-ден',
     thCostPerDay: 'Цена/ден',
     thIndoor: 'Вътрешна',
     thConfidence: 'Надеждност',
@@ -297,7 +296,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     recommended: 'Препоръчана',
     recommendedSettingTitle: 'Препоръчана настройка',
     recommendedSettingDesc:
-      'Най-добрата настройка за текущата външна температура по най-нисък кг/°C/ден, с предпочитание към комфортна вътрешна температура.',
+      'Най-добрата настройка за текущата външна температура по най-нисък кг/градусо-ден при комфортна вътрешна температура.',
     currentOutdoor: 'Текуща външна',
     noRecommendation:
       'Няма достатъчно данни за препоръка при тази температура.',
@@ -309,7 +308,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Няма дни с едновременно записани настройки и външна температура.',
     efficiencyTrendTitle: 'Промяна на ефективността през сезона',
     efficiencyTrendDesc:
-      'Начало и край на сезона по кг/°C/ден, нормализирани при избраната базова температура.',
+      'Начало и край на сезона по кг/градусо-ден, нормализирани при избраната базова температура.',
     earlySeason: 'Начало на сезона',
     lateSeason: 'Край на сезона',
     efficiencyImproving: 'Подобряване',
@@ -326,7 +325,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     comfortMax: 'Комфорт макс.',
     efficiencyByBucketTitle: 'Ефективност по външна температура',
     efficiencyByBucketDesc:
-      'Претеглен кг/°C/ден по външни диапазони; по-ниско е по-добре. Зелено = в комфорт, оранжево = извън комфорт, светлосиньо = няма данни за вътрешна температура.',
+      'Претеглен кг/градусо-ден по външни диапазони; по-ниско е по-добре. Зелено = в комфорт, оранжево = извън комфорт.',
     noBucketData:
       'Няма достатъчно дни с температура и разход за тези диапазони.',
     avgConsumptionByTempTitle: 'Среден разход по външна температура',
@@ -350,7 +349,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Разход във времето, плъзгащи се средни, температура спрямо разход и цена на ден.',
     aboutF5Title: 'Анализ на ефективността',
     aboutF5Desc:
-      'Разход за °C·ден, сравнение между сезони и ефект от настройките на горелката.',
+      'Разход за градусо-ден, сравнение между сезони и ефект от настройките на горелката.',
     aboutF6Title: 'Сравнение и история',
     aboutF6Desc:
       'Сезонни тенденции една до друга и подробна таблица с минали показания.',
@@ -373,24 +372,24 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     rawKgDay: 'Actual kg/day',
     shortInterval: 'Short interval (< 24 h), less reliable',
     workTelemetryDesc:
-      'Daily cost in EUR and work per day: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',
-    costPerDegree: 'Pellet consumption per degree',
+      'Daily cost in EUR and work per day for the selected season: (F1 average + F2 average)/2 − average outdoor web temperature (°C)',
+    costPerDegree: 'Heating consumption per degree',
     costPerDegreeDesc:
-      'kg/°C/day · daily consumption ÷ work (average indoor − outdoor temperature)',
-    perDegree: 'kg/°C/day',
+      'kg per 1 °C · daily consumption ÷ work (average indoor − outdoor temperature)',
+    perDegree: 'kg/1°C/day',
     refresh: 'Refresh',
     scrollTop: 'Back to top',
     eyebrow: 'Home energy / telemetry',
     appTitle: 'Heating Monitor',
     connected: 'Spreadsheet connected',
-    tabSeason: 'Current season',
+    tabSeason: 'Dashboard',
     tabCompare: 'Comparison',
     tabHistory: 'History',
     seasonLabel: 'Season',
     languageLabel: 'Language',
     seasonGlance: 'Season at a glance',
     performanceTrends: 'Performance',
-    consumptionCost24: 'Pellet consumption and cost per 24 hours',
+    consumptionCost24: 'Consumption and operating cost per 24 hours',
     consumption: 'Consumption',
     pelletConsumption: 'Pellet consumption',
     pelletInventory: 'Pellet inventory',
@@ -401,7 +400,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Weather station and ESP32 measurements from the selected season',
     degreeDaySectionTitle: 'Efficiency',
     degreeDaySectionDesc:
-      'The cumulative slope and rolling ratio show kg/°C/day at the selected base temperature.',
+      'The cumulative slope and rolling ratio show kg per degree-day at the selected base temperature.',
     temperatureVsConsumption: 'Temperature vs. pellet consumption',
     temperatureVsConsumptionDesc:
       'Average temperatures and recorded pellet quantities by day for the selected season',
@@ -410,23 +409,23 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Each point is one day; the dashed line is the linear relationship between outside temperature and consumption.',
     outsideTemperature: 'Outside temperature',
     trendLine: 'Trend',
-    kgPerDegree: 'kg/°C/day',
+    kgPerDegree: 'kg/°C',
     noScatterData:
       'No days have both outside temperature and consumption recorded.',
     cumulativeTitle: 'Cumulative degree-days vs. cumulative kg',
     cumulativeDesc:
-      'The slope is the real kg/°C/day; a change in slope reveals a change in efficiency.',
+      'The slope is the real kg per degree-day; a change in slope reveals a change in efficiency.',
     cumulativeKg: 'Cumulative kg',
     degreeDays: 'Degree-days',
     kgPerDegreeDay: 'kg/°C/day',
     noCumulativeData:
       'Not enough days with both temperature and consumption recorded.',
     chartSummary:
-      '{label}: {n} points · average {avg} {unit} · min {min} {unit} · max {max} {unit}',
+      '{label}: {n} points · average {avg} {unit} · min {min} · max {max}',
     noChartData: 'No data for this chart.',
-    rollingTitle: 'Rolling consumption kg/°C/day',
+    rollingTitle: 'Rolling kg/degree-day',
     rollingDesc:
-      'Consumption kg/°C/day over the last 7, 14 or 30 days; shows how efficiency changes through the season.',
+      'Kg per degree-day over the last 7, 14 or 30 days; shows how efficiency changes through the season.',
     rollingPeriod: 'Period',
     rollingWindow: 'Last {n} days',
     noRollingData:
@@ -455,13 +454,12 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Sum of kg entries recorded in each month; not a continuous daily total',
     seasonSummary: 'Season summary',
     seasonSummaryDesc:
-      'Fair comparison across seasons: kg/°C/day, weather-normalised consumption and costs in EUR.',
+      'Fair comparison across seasons: kg per degree-day, weather-normalised consumption and costs in EUR.',
     thSeason: 'Season',
     thPeriod: 'Period',
     thRecordedKg: 'Recorded kg',
     thTotalBags: 'Total bags',
     thAvgKgDay: 'Average kg/day',
-    thNormalisedKgDay: 'Norm. kg/day',
     thTotalCost: 'Total cost',
     thPricePerBag: 'Price per bag',
     thOutdoorAvg: 'Outdoor avg',
@@ -471,9 +469,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     thDate: 'Date',
     thBags: 'Bags',
     thHours: 'Hours',
-    thWebAvg: 'Web avg °C',
-    thEspAvg: 'ESP avg °C',
-    thWaterMax: 'Water max °C',
+    thWebAvg: 'Web avg',
+    thEspAvg: 'ESP avg',
+    thWaterMax: 'Water max',
     thWeather: 'Weather',
     thBurner: 'Burner',
     thInfo: 'Info',
@@ -555,7 +553,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     refillOverdue: 'overdue by {n}',
     refillAvgGap: 'avg {n} h between refills',
     expectedBurned: 'Expected burned',
-    expectedBurnedFoot: 'based on the last {n} refill intervals',
+    expectedBurnedFoot: 'based on the last {n} refills',
     expectedBurnedTempFoot: 'period avg · {in}°C in / {out}°C out',
     unitDay: 'd',
     unitHour: 'h',
@@ -564,10 +562,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'EUR · value of the pellets recorded in each month. BGN seasons are converted at 1.95583; seasons without a cost column are not shown.',
     thPeak: '#',
     thInterval: 'Interval',
-    avgPeakTemp: 'Average temperature',
+    avgPeakTemp: 'Average peak',
     waterIntervalsTitle: 'Burning and cooling intervals',
     waterIntervalsDesc:
-      'Detected from cold water: cooling starts after 3 consecutive falls and is a continuous drop of at least the selected minimum (upward wobbles of up to 2° above the trough are ignored); everything else = burning.',
+      'Detected from cold water: a continuous drop of at least the selected minimum = cooling (upward wobbles of up to 1° are ignored), everything else = burning.',
     coldChangeMin: 'Min drop',
     coldChangeMinHint:
       'Minimum cold-water drop that counts as a cooling interval.',
@@ -579,7 +577,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     burning: 'Burning',
     cooling: 'Cooling',
     noIntervalsFound:
-      'No continuous cold-water drop of at least the selected minimum found after 3 consecutive falls.',
+      'No continuous cold-water drop of at least the selected minimum found.',
     thType: 'Type',
     thStart: 'Start',
     thEnd: 'End',
@@ -607,7 +605,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedNoData: 'No season data available for normalization.',
     outdoorComparison: 'Outdoor temperature by season',
     outdoorComparisonDesc:
-      'Average, minimum or maximum daily outdoor temperature from all days in the shared daily temperatures, on a shared August–July axis; “Season” shows October–April only, min–max appears when hovering the average',
+      'Average, minimum or maximum daily outdoor temperature from every row in the temperature tab, on a shared August–July axis; “Season” shows October–April only, hover for min–max',
     outdoorRangeSeason: 'Season',
     outdoorRangeFull: 'Full',
     outdoorMeasure: 'Temperature measure',
@@ -623,9 +621,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     degreeDayUnit: '°C·d',
     efficiencyMonthTitle: 'Monthly efficiency',
     efficiencyMonthDesc:
-      'Recorded kg (or cost in EUR) per °C·d each month; lower is better',
+      'Recorded kg (or cost in EUR) per heating degree-day each month; lower is better',
     efficiencyMeasure: 'Efficiency measure',
-    efficiencyCostOption: 'EUR/°C·d',
+    efficiencyCostOption: 'EUR/degree-day',
     efficiencyCostUnit: 'EUR/°C·d',
     temperatureCompareTitle: 'Consumption vs. outdoor temperature by season',
     temperatureCompareDesc:
@@ -646,10 +644,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     minuteShort: 'm',
     settingsEfficiencyTitle: 'Burner settings',
     settingsEfficiencyDesc:
-      'Days grouped by outdoor temperature; kg/°C/day is normalized at the selected base temperature. Lower is better.',
-    thSettings: 'Settings',
+      'Days grouped by outdoor temperature; kg/degree-day is normalized at the selected base temperature. Lower is better.',
+    thSettings: 'Settings (feed / pause / fan / target / correction / pump)',
     thDays: 'Days',
-    thKgPerDegreeDay: 'kg/°C/day',
+    thKgPerDegreeDay: 'kg/degree-day',
     thCostPerDay: 'Cost/day',
     thIndoor: 'Indoor',
     thConfidence: 'Confidence',
@@ -659,7 +657,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     recommended: 'Recommended',
     recommendedSettingTitle: 'Recommended setting',
     recommendedSettingDesc:
-      'Best setting for the current outdoor temperature by lowest kg/°C/day, with a preference for comfortable indoor temperature.',
+      'Best setting for the current outdoor temperature by lowest kg/degree-day while keeping indoor temperature comfortable.',
     currentOutdoor: 'Current outdoor',
     noRecommendation:
       'Not enough data for a recommendation at this temperature.',
@@ -671,7 +669,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'No days have both burner settings and outdoor temperature recorded.',
     efficiencyTrendTitle: 'Efficiency change over the season',
     efficiencyTrendDesc:
-      'Early vs. late season kg/°C/day, normalized at the selected base temperature.',
+      'Early vs. late season kg/degree-day, normalized at the selected base temperature.',
     earlySeason: 'Early season',
     lateSeason: 'Late season',
     efficiencyImproving: 'Improving',
@@ -688,7 +686,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     comfortMax: 'Comfort max',
     efficiencyByBucketTitle: 'Efficiency by outdoor temperature',
     efficiencyByBucketDesc:
-      'Weighted kg/°C/day per outdoor range; lower is better. Green = comfortable, orange = outside comfort, light blue = no indoor temperature data.',
+      'Weighted kg/degree-day per outdoor range; lower is better. Green = comfortable, orange = outside comfort.',
     noBucketData:
       'Not enough days with temperature and consumption in these ranges.',
     avgConsumptionByTempTitle: 'Average consumption by outdoor temperature',
@@ -712,13 +710,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Consumption over time, moving averages, temperature versus consumption and cost per day.',
     aboutF5Title: 'Efficiency analysis',
     aboutF5Desc:
-      'Consumption per °C·d, comparisons between seasons and the effect of burner settings.',
+      'Consumption per degree-day, comparisons between seasons and the effect of burner settings.',
     aboutF6Title: 'Season comparison and history',
     aboutF6Desc:
       'Side-by-side season trends and a detailed table of past readings.',
     aboutF7Title: 'Multi-language UI',
     aboutF7Desc:
-      'Bulgarian and English, with CSV and PNG chart export.',
+      'Bulgarian and English, with CSV and PNG chart export and responsive layouts.',
     aboutHowTitle: 'How it works',
     aboutData:
       'The readings come from four ESP32 devices placed around the house. Google Sheets is used as both the database and the backend, and Google Apps Script exposes the history as JSON for the frontend.',
