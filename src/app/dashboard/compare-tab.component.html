@@ -38,6 +38,41 @@
 
   <div class="section-head">
     <div>
+      <h2>{{ store.t('cumulativeCompareTitle') }}</h2>
+      <p>{{ store.t('cumulativeCompareDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('cumulativeCompareTitle') }}</div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('cumulativeCompare', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.cumulativeCompare()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('cumulativeCompare')" />
+      </div>
+    </div>
+    @if (store.normalizedLoading()) {
+    <app-skeleton [class.hidden]="hide.cumulativeCompare()" [count]="1" [height]="270" />
+    } @else if (store.normalizedError()) {
+    <div class="error" role="alert" [class.hidden]="hide.cumulativeCompare()">
+      <span>{{ store.normalizedError() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.cumulativeCompare()">
+      <canvas #cumulativeCompareChart role="img" [attr.aria-label]="store.t('cumulativeCompareTitle')"
+        aria-describedby="cumulative-compare-summary"></canvas>
+    </div>
+    <p id="cumulative-compare-summary" class="sr-only" [class.hidden]="hide.cumulativeCompare()">
+      {{ cumulativeSummary() }}
+    </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
       <h2>{{ store.t('normalizedComparison') }}</h2>
       <p>{{ store.t('normalizedComparisonDesc') }}</p>
     </div>
@@ -155,6 +190,42 @@
 
   <div class="section-head">
     <div>
+      <h2>{{ store.t('degreeDaysTitle') }}</h2>
+      <p>{{ store.t('degreeDaysDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('degreeDaysTitle') }}</div>
+      <div class="card-side">
+        <span class="pill">{{ store.baseTemp() }}°C</span>
+        <app-chart-actions (export)="exportChart('degreeDaysCompare', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.degreeDaysCompare()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('degreeDaysCompare')" />
+      </div>
+    </div>
+    @if (store.dailyTemperaturesLoading()) {
+    <app-skeleton [class.hidden]="hide.degreeDaysCompare()" [count]="1" [height]="270" />
+    } @else if (store.dailyTemperaturesError()) {
+    <div class="error" role="alert" [class.hidden]="hide.degreeDaysCompare()">
+      <span>{{ store.dailyTemperaturesError() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryDailyTemperatures()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.degreeDaysCompare()">
+      <canvas #degreeDaysCompareChart role="img" [attr.aria-label]="store.t('degreeDaysTitle')"
+        aria-describedby="degree-days-summary"></canvas>
+    </div>
+    <p id="degree-days-summary" class="sr-only" [class.hidden]="hide.degreeDaysCompare()">
+      {{ degreeDaysSummary() }}
+    </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
       <h2>{{ store.t('recordedPelletQuantities') }}</h2>
       <p>{{ store.t('recordedPelletDesc') }}</p>
     </div>
@@ -200,6 +271,158 @@
       <canvas #monthlyCostChart role="img" [attr.aria-label]="store.t('monthlyCost')"
         aria-describedby="compare-summary"></canvas>
     </div>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('efficiencyMonthTitle') }}</h2>
+      <p>{{ store.t('efficiencyMonthDesc') }}</p>
+    </div>
+  </div>
+  <div class="chart-toolbar">
+    <div class="period-range lang-switch" role="group" [attr.aria-label]="store.t('efficiencyMeasure')">
+      @for (m of efficiencyMeasures; track m.value) {
+      <button type="button" class="period-range-btn" [class.active]="efficiencyMeasure() === m.value"
+        [attr.aria-pressed]="efficiencyMeasure() === m.value" (click)="setEfficiencyMeasure(m.value)">
+        {{ store.t(m.label) }}
+      </button>
+      }
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('efficiencyMonthTitle') }}</div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('monthlyEfficiency', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.monthlyEfficiency()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyEfficiency')" />
+      </div>
+    </div>
+    @if (store.overviewLoading() || store.dailyTemperaturesLoading()) {
+    <app-skeleton [class.hidden]="hide.monthlyEfficiency()" [count]="1" [height]="270" />
+    } @else if (store.overviewMessage() || store.dailyTemperaturesError()) {
+    <div class="error" role="alert" [class.hidden]="hide.monthlyEfficiency()">
+      <span>{{ store.overviewMessage() || store.dailyTemperaturesError() }}</span>
+      <button type="button" class="link-btn"
+        (click)="store.overviewMessage() ? store.retryOverview() : store.retryDailyTemperatures()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.monthlyEfficiency()">
+      <canvas #monthlyEfficiencyChart role="img" [attr.aria-label]="store.t('efficiencyMonthTitle')"
+        aria-describedby="monthly-efficiency-summary"></canvas>
+    </div>
+    <p id="monthly-efficiency-summary" class="sr-only" [class.hidden]="hide.monthlyEfficiency()">
+      {{ monthlyEfficiencySummary() }}
+    </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('temperatureCompareTitle') }}</h2>
+      <p>{{ store.t('temperatureCompareDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('temperatureCompareTitle') }}</div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('temperatureCompare', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.temperatureCompare()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('temperatureCompare')" />
+      </div>
+    </div>
+    @if (store.normalizedLoading()) {
+    <app-skeleton [class.hidden]="hide.temperatureCompare()" [count]="1" [height]="270" />
+    } @else if (store.normalizedError()) {
+    <div class="error" role="alert" [class.hidden]="hide.temperatureCompare()">
+      <span>{{ store.normalizedError() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.temperatureCompare()">
+      <canvas #temperatureCompareChart role="img" [attr.aria-label]="store.t('temperatureCompareTitle')"
+        aria-describedby="temperature-compare-summary"></canvas>
+    </div>
+    <p id="temperature-compare-summary" class="sr-only" [class.hidden]="hide.temperatureCompare()">
+      {{ temperatureCompareSummary() }}
+    </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('indoorCompareTitle') }}</h2>
+      <p>{{ store.t('indoorCompareDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('indoorCompareTitle') }}</div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('indoorCompare', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.indoorCompare()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('indoorCompare')" />
+      </div>
+    </div>
+    @if (store.normalizedLoading()) {
+    <app-skeleton [class.hidden]="hide.indoorCompare()" [count]="1" [height]="270" />
+    } @else if (store.normalizedError()) {
+    <div class="error" role="alert" [class.hidden]="hide.indoorCompare()">
+      <span>{{ store.normalizedError() }}</span>
+      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.indoorCompare()">
+      <canvas #indoorCompareChart role="img" [attr.aria-label]="store.t('indoorCompareTitle')"
+        aria-describedby="indoor-compare-summary"></canvas>
+    </div>
+    <p id="indoor-compare-summary" class="sr-only" [class.hidden]="hide.indoorCompare()">
+      {{ indoorSummary() }}
+    </p>
+    }
+  </article>
+
+  <div class="section-head">
+    <div>
+      <h2>{{ store.t('attributionTitle') }}</h2>
+      <p>{{ store.t('attributionDesc') }}</p>
+    </div>
+  </div>
+  <article class="card chart-card">
+    <div class="card-head">
+      <div class="card-title">{{ store.t('attributionTitle') }}</div>
+      <div class="card-side">
+        <app-chart-actions (export)="exportChart('weatherAttribution', $event)" />
+        <app-chart-visibility-button [isHidden]="hide.weatherAttribution()" [showLabel]="store.t('showChart')"
+          [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('weatherAttribution')" />
+      </div>
+    </div>
+    @if (store.overviewLoading() || store.dailyTemperaturesLoading()) {
+    <app-skeleton [class.hidden]="hide.weatherAttribution()" [count]="1" [height]="270" />
+    } @else if (store.overviewMessage() || store.dailyTemperaturesError()) {
+    <div class="error" role="alert" [class.hidden]="hide.weatherAttribution()">
+      <span>{{ store.overviewMessage() || store.dailyTemperaturesError() }}</span>
+      <button type="button" class="link-btn"
+        (click)="store.overviewMessage() ? store.retryOverview() : store.retryDailyTemperatures()">
+        {{ store.t('retry') }}
+      </button>
+    </div>
+    } @else {
+    <div class="chart-wrap" [class.hidden]="hide.weatherAttribution()">
+      <canvas #weatherAttributionChart role="img" [attr.aria-label]="store.t('attributionTitle')"
+        aria-describedby="weather-attribution-summary"></canvas>
+    </div>
+    <p id="weather-attribution-summary" class="sr-only" [class.hidden]="hide.weatherAttribution()">
+      {{ attributionSummary() }}
+    </p>
     }
   </article>
 

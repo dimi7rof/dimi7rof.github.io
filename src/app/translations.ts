@@ -240,6 +240,31 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     outdoorMeasureMin: 'Мин',
     outdoorMeasureMax: 'Макс',
     outdoorMeasureAvg: 'Средна',
+    cumulativeCompareTitle: 'Накопен разход по сезони',
+    cumulativeCompareDesc:
+      'Колко кг пелети са отчетени от началото на всеки сезон, нанесени на обща времева ос август–юли',
+    degreeDaysTitle: 'Месечни градусо-дни',
+    degreeDaysDesc:
+      'Сума на дневните градуси под базовата температура (база − средна външна) за октомври–април',
+    degreeDayUnit: '°C·д',
+    efficiencyMonthTitle: 'Месечна ефективност',
+    efficiencyMonthDesc:
+      'Отчетени кг (или разход в EUR) на градусо-ден за всеки месец; по-ниска стойност = по-добра ефективност',
+    efficiencyMeasure: 'Мярка на ефективността',
+    efficiencyCostOption: 'EUR/градусо-ден',
+    efficiencyCostUnit: 'EUR/°C·д',
+    temperatureCompareTitle: 'Разход спрямо външна температура по сезони',
+    temperatureCompareDesc:
+      'Дневен разход (кг/ден) спрямо външната температура с линия на тренда за всеки сезон; по-полегат наклон означава по-малко пелети за всеки градус',
+    indoorCompareTitle: 'Вътрешна температура по сезони',
+    indoorCompareDesc:
+      'Месечна средна вътрешна температура (средно от двата подови сензора) и комфортната зона 20,5–23,5°C',
+    attributionTitle: 'Разход: влияние на времето и ефективността',
+    attributionDesc:
+      'Промяната в общия разход спрямо предходния сезон, разделена на два ефекта: от времето (промяна в градусо-дните при средна ефективност) и от ефективността (промяна в ефективността при средни градусо-дни)',
+    weatherEffect: 'Влияние на времето',
+    efficiencyEffect: 'Влияние на ефективността',
+    netChange: 'Обща промяна',
     stockLevel: 'Ниво на склада',
     notEnoughRefills: 'Няма достатъчно зареждания за прогноза',
     workTelemetryDesc:
@@ -587,6 +612,31 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     outdoorMeasureMin: 'Min',
     outdoorMeasureMax: 'Max',
     outdoorMeasureAvg: 'Avg',
+    cumulativeCompareTitle: 'Cumulative consumption by season',
+    cumulativeCompareDesc:
+      'Running total of recorded kg within each season, overlaid on a shared August–July axis',
+    degreeDaysTitle: 'Monthly heating degree days',
+    degreeDaysDesc:
+      'Sum of daily (base − outdoor average) degrees on days below the selected base temperature, October–April',
+    degreeDayUnit: '°C·d',
+    efficiencyMonthTitle: 'Monthly efficiency',
+    efficiencyMonthDesc:
+      'Recorded kg (or cost in EUR) per heating degree-day each month; lower is better',
+    efficiencyMeasure: 'Efficiency measure',
+    efficiencyCostOption: 'EUR/degree-day',
+    efficiencyCostUnit: 'EUR/°C·d',
+    temperatureCompareTitle: 'Consumption vs. outdoor temperature by season',
+    temperatureCompareDesc:
+      'Daily kg/day against outdoor temperature with a fitted trend line per season; flatter slopes use less per degree',
+    indoorCompareTitle: 'Indoor temperature by season',
+    indoorCompareDesc:
+      'Monthly average indoor temperature (average of the two floor sensors) with the 20.5–23.5°C comfort band',
+    attributionTitle: 'Weather vs. efficiency change',
+    attributionDesc:
+      'Change in total consumption against the previous season split into the weather effect (degree-day change at average efficiency) and the efficiency effect (efficiency change at average degree-days)',
+    weatherEffect: 'Weather effect',
+    efficiencyEffect: 'Efficiency effect',
+    netChange: 'Net change',
     stockLevel: 'Stock level',
     notEnoughRefills: 'Not enough refills for a forecast yet',
     dayShort: 'd',

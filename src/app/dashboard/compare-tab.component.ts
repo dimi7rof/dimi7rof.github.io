@@ -24,10 +24,17 @@ import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
 import { seasonEfficiency, toEur } from './analytics';
 import {
+  EfficiencyMeasure,
   OutdoorMeasure,
   OutdoorRange,
+  consumptionByTemperature,
+  cumulativeBySeason,
+  monthlyEfficiency,
+  monthlyIndoorBySeason,
   outdoorSeasonExtremes,
   renderCompareCharts,
+  seasonalDegreeDays,
+  weatherEfficiencyAttribution,
 } from './compare-charts';
 
 /** Numeric summary columns that carry a change against the older season. */
@@ -106,6 +113,12 @@ const COMPARE_CHART_KEYS = [
   'monthlyCost',
   'normalizedCompare',
   'outdoorCompare',
+  'cumulativeCompare',
+  'degreeDaysCompare',
+  'monthlyEfficiency',
+  'temperatureCompare',
+  'indoorCompare',
+  'weatherAttribution',
 ] as const;
 
 type CompareChartKey = (typeof COMPARE_CHART_KEYS)[number];
@@ -145,6 +158,23 @@ export class CompareTabComponent implements OnInit {
   readonly outdoorCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
     'outdoorCompareChart',
   );
+  readonly cumulativeCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'cumulativeCompareChart',
+  );
+  readonly degreeDaysCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'degreeDaysCompareChart',
+  );
+  readonly monthlyEfficiencyChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'monthlyEfficiencyChart',
+  );
+  readonly temperatureCompareChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'temperatureCompareChart',
+  );
+  readonly indoorCompareChart =
+    viewChild<ElementRef<HTMLCanvasElement>>('indoorCompareChart');
+  readonly weatherAttributionChart = viewChild<ElementRef<HTMLCanvasElement>>(
+    'weatherAttributionChart',
+  );
 
   /** Outdoor chart range; the heating season (Oct–Apr) is the default view. */
   readonly outdoorRange = signal<OutdoorRange>('season');
@@ -166,6 +196,18 @@ export class CompareTabComponent implements OnInit {
     this.outdoorMeasure.set(measure);
   }
 
+  /** Whether the monthly efficiency chart plots kg or EUR per degree-day. */
+  readonly efficiencyMeasure = signal<EfficiencyMeasure>('kg');
+
+  readonly efficiencyMeasures: { value: EfficiencyMeasure; label: string }[] = [
+    { value: 'kg', label: 'thKgPerDegreeDay' },
+    { value: 'cost', label: 'efficiencyCostOption' },
+  ];
+
+  setEfficiencyMeasure(measure: EfficiencyMeasure): void {
+    this.efficiencyMeasure.set(measure);
+  }
+
   constructor() {
     afterRenderEffect(() => {
       // Track visibility so showing a chart redraws it after the layout settles.
@@ -179,8 +221,15 @@ export class CompareTabComponent implements OnInit {
           monthlyCost: this.monthlyCostChart(),
           normalizedCompare: this.normalizedCompareChart(),
           outdoorCompare: this.outdoorCompareChart(),
+          cumulativeCompare: this.cumulativeCompareChart(),
+          degreeDaysCompare: this.degreeDaysCompareChart(),
+          monthlyEfficiency: this.monthlyEfficiencyChart(),
+          temperatureCompare: this.temperatureCompareChart(),
+          indoorCompare: this.indoorCompareChart(),
+          weatherAttribution: this.weatherAttributionChart(),
         },
         { range: this.outdoorRange(), measure: this.outdoorMeasure() },
+        this.efficiencyMeasure(),
       );
     });
     this.destroyRef.onDestroy(() => destroyAllCharts(this.charts));
@@ -288,11 +337,102 @@ export class CompareTabComponent implements OnInit {
       .join(', ')}`;
   });
 
+  readonly cumulativeSummary = computed(() => {
+    const series = cumulativeBySeason(
+      this.store.normalizedSeasons(),
+      this.store.locale(),
+    );
+    if (!series.length) return this.store.t('noChartData');
+    return `${this.store.t('cumulativeCompareTitle')}: ${series
+      .map((entry) => `${entry.name} ${this.store.fmt(entry.totalKg, 0)} kg`)
+      .join('; ')}`;
+  });
+
+  readonly degreeDaysSummary = computed(() => {
+    const rows = seasonalDegreeDays(
+      this.store.dailyTemperatures(),
+      this.compareSeasonNames(),
+      this.store.baseTemp(),
+    ).filter((row) => row.total != null);
+    if (!rows.length) return this.store.t('noChartData');
+    return `${this.store.t('degreeDaysTitle')}: ${rows
+      .map(
+        (row) =>
+          `${row.season} ${this.store.fmt(row.total, 0)} ${this.store.t('degreeDayUnit')}`,
+      )
+      .join('; ')}`;
+  });
+
+  readonly monthlyEfficiencySummary = computed(() => {
+    const overview = this.store.overviewData();
+    if (!overview?.seasons.length) return this.store.t('noChartData');
+    const degreeDays = seasonalDegreeDays(
+      this.store.dailyTemperatures(),
+      overview.seasons.map((season) => season.name),
+      this.store.baseTemp(),
+    );
+    const measure = this.efficiencyMeasure();
+    const series = monthlyEfficiency(overview.seasons, degreeDays, measure);
+    const unit =
+      measure === 'kg'
+        ? this.store.t('thKgPerDegreeDay')
+        : this.store.t('efficiencyCostUnit');
+    const parts = series.flatMap((entry) => {
+      const average = this.mean(entry.values);
+      return average == null
+        ? []
+        : [`${entry.season} ${this.store.fmt(average, 2)} ${unit}`];
+    });
+    return parts.length
+      ? `${this.store.t('efficiencyMonthTitle')}: ${parts.join('; ')}`
+      : this.store.t('noChartData');
+  });
+
+  readonly temperatureCompareSummary = computed(() => {
+    const series = consumptionByTemperature(this.store.normalizedSeasons());
+    if (!series.length) return this.store.t('noChartData');
+    return `${this.store.t('temperatureCompareTitle')}: ${series
+      .map((entry) =>
+        entry.fit
+          ? `${entry.name} ${this.store.fmt(entry.fit.slope, 2)} kg/°C`
+          : `${entry.name} ${entry.points.length} ${this.store.t('readings')}`,
+      )
+      .join('; ')}`;
+  });
+
+  readonly indoorSummary = computed(() => {
+    const series = monthlyIndoorBySeason(this.store.normalizedSeasons());
+    const parts = series.flatMap((entry) => {
+      const average = this.mean(entry.values);
+      return average == null
+        ? []
+        : [`${entry.name} ${this.store.fmt(average, 1)} °C`];
+    });
+    return parts.length
+      ? `${this.store.t('indoorCompareTitle')}: ${parts.join('; ')}`
+      : this.store.t('noChartData');
+  });
+
+  readonly attributionSummary = computed(() => {
+    const overview = this.store.overviewData();
+    if (!overview?.seasons.length) return this.store.t('noChartData');
+    const degreeDays = seasonalDegreeDays(
+      this.store.dailyTemperatures(),
+      overview.seasons.map((season) => season.name),
+      this.store.baseTemp(),
+    );
+    const rows = weatherEfficiencyAttribution(overview.seasons, degreeDays);
+    if (!rows.length) return this.store.t('noChartData');
+    return `${this.store.t('attributionTitle')}: ${rows
+      .map(
+        (row) =>
+          `${row.season} ${this.store.t('weatherEffect')} ${this.store.signed(row.weatherKg, 0, ' kg')}, ${this.store.t('efficiencyEffect')} ${this.store.signed(row.efficiencyKg, 0, ' kg')}`,
+      )
+      .join('; ')}`;
+  });
+
   readonly outdoorExtremes = computed(() => {
-    const seasons = this.store.seasons();
-    const names = seasons.length
-      ? seasons.map((season) => season.name)
-      : this.store.normalizedSeasons().map((season) => season.name);
+    const names = this.compareSeasonNames();
     const palette = this.store.palette;
     return outdoorSeasonExtremes(
       this.store.dailyTemperatures(),
@@ -304,6 +444,22 @@ export class CompareTabComponent implements OnInit {
       color: palette[Math.max(0, names.indexOf(entry.season)) % palette.length],
     }));
   });
+
+  /** Newest-first season names shared by the comparison charts. */
+  private compareSeasonNames(): string[] {
+    const seasons = this.store.seasons();
+    return seasons.length
+      ? seasons.map((season) => season.name)
+      : this.store.normalizedSeasons().map((season) => season.name);
+  }
+
+  private mean(values: (number | null)[]): number | null {
+    const valid = values.filter(
+      (value): value is number => value != null && Number.isFinite(value),
+    );
+    if (!valid.length) return null;
+    return valid.reduce((sum, value) => sum + value, 0) / valid.length;
+  }
 
   ngOnInit(): void {
     this.store.ensureOverview();
