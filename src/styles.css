@@ -1286,7 +1286,7 @@ tbody tr:hover {
   }
 
   .kpi {
-    padding: 13px;
+    padding: 14px;
   }
 
   .kpi-value {
@@ -1453,7 +1453,7 @@ tbody tr:hover {
   margin-bottom: 12px;
 }
 .clim-tile {
-  padding: 14px 14px 12px;
+  padding: 10px 10px 10px;
   transition:
     border-color 180ms ease,
     transform 180ms ease,
