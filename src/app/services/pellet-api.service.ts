@@ -1,12 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, shareReplay, throwError } from 'rxjs';
+import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
 import {
   ClimateResponse,
+  DailyTemperature,
   DailyTemperaturesResponse,
   OverviewData,
   SeasonData,
 } from '../models';
+import { parseDailyTemperatureCsv } from '../dashboard/daily-temperatures';
 import {
   API_KEY,
   PELLETS_URL,
@@ -69,5 +71,12 @@ export class PelletApiService {
       .set('temperatures', '1');
     if (API_KEY) params = params.set('key', API_KEY);
     return this.http.get<DailyTemperaturesResponse>(PELLETS_URL, { params });
+  }
+
+  /** Bundled Open-Meteo daily temperatures used for dates the API lacks. */
+  localTemperatures(): Observable<DailyTemperature[]> {
+    return this.http
+      .get('assets/weather/bratsigovo-daily.csv', { responseType: 'text' })
+      .pipe(map((csv) => parseDailyTemperatureCsv(csv)));
   }
 }

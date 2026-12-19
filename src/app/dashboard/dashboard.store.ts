@@ -17,6 +17,7 @@ import {
 } from '../models';
 import { PelletApiService } from '../services/pellet-api.service';
 import { I18nService } from '../services/i18n.service';
+import { mergeDailyTemperatures } from './daily-temperatures';
 import { formatNumber, formatSigned, localeOf } from '../shared/format';
 import {
   Confidence,
@@ -539,21 +540,41 @@ export class DashboardStore {
     this.dailyTemperaturesLoading.set(true);
     this.dailyTemperaturesError.set('');
     this.temperaturesSub?.unsubscribe();
-    this.temperaturesSub = this.api
-      .temperatures()
-      .pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.dailyTemperaturesLoading.set(false);
-          if (!data || data.error || !Array.isArray(data.temperatures)) {
-            return this.fail(
-              data?.error || this.t('serverNoData'),
-              'temperatures',
-            );
+    // The API is authoritative; the bundled CSV fills dates it lacks (older
+    // seasons or unavailable sheet rows) and also covers a total API failure.
+    const api$ = this.api.temperatures().pipe(
+      timeout(30_000),
+      map((data) => ({ data })),
+      catchError((error) => of({ error })),
+    );
+    const local$ = this.api.localTemperatures().pipe(
+      catchError(() => of([] as DailyTemperature[])),
+    );
+    this.temperaturesSub = forkJoin({ api: api$, local: local$ })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ api, local }) => {
+        this.dailyTemperaturesLoading.set(false);
+        const data = 'data' in api ? api.data : null;
+        const requestError = 'error' in api ? api.error : null;
+        if (
+          requestError ||
+          !data ||
+          data.error ||
+          !Array.isArray(data.temperatures)
+        ) {
+          if (local.length) {
+            this.dailyTemperatures.set(local);
+            this.dailyTemperaturesError.set('');
+            return;
           }
-          this.dailyTemperatures.set(data.temperatures);
-        },
-        error: (error) => this.fail(error, 'temperatures'),
+          return this.fail(
+            requestError ?? data?.error ?? this.t('serverNoData'),
+            'temperatures',
+          );
+        }
+        this.dailyTemperatures.set(
+          mergeDailyTemperatures(data.temperatures, local),
+        );
       });
   }
 
