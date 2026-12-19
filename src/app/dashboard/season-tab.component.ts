@@ -309,13 +309,17 @@ export class SeasonTabComponent implements OnInit {
       value === null || value === undefined || value === ''
         ? '—'
         : `${value}${unit}`;
+    const pump =
+      latest?.waterPump != null && String(latest.waterPump).trim() !== ''
+        ? latest.waterPump
+        : latest?.cleaner;
     return [
       { label: t('feed'), value: show(latest?.feed, 's') },
       { label: t('pause'), value: show(latest?.pause, 's') },
       { label: t('fan'), value: show(latest?.fan, '%') },
       { label: t('targetTemp'), value: show(latest?.targetTemp, '°C') },
       { label: t('correction'), value: show(latest?.correction, '') },
-      { label: t('cleaner'), value: show(latest?.cleaner, '') },
+      { label: t('cleaner'), value: show(pump, '') },
     ];
   });
 

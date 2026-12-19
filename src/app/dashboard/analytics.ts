@@ -173,6 +173,14 @@ export function intervalDays(record: SeasonRecord): number {
   return hours != null && Number.isFinite(hours) && hours > 0 ? hours / 24 : 1;
 }
 
+/** Water pump value, falling back to the legacy `cleaner` column. */
+export function waterPumpOf(record: SeasonRecord): string | number | null {
+  if (record.waterPump != null && String(record.waterPump).trim() !== '') {
+    return record.waterPump;
+  }
+  return record.cleaner;
+}
+
 export function hasSettings(record: SeasonRecord): boolean {
   return [
     record.feed,
@@ -180,7 +188,7 @@ export function hasSettings(record: SeasonRecord): boolean {
     record.fan,
     record.targetTemp,
     record.correction,
-    record.cleaner,
+    waterPumpOf(record),
   ].some((value) => value != null && String(value).trim() !== '');
 }
 
@@ -191,7 +199,7 @@ export function settingsKeyOf(record: SeasonRecord): string {
     record.fan,
     record.targetTemp,
     record.correction,
-    record.cleaner,
+    waterPumpOf(record),
   ]
     .map((value) => (value == null ? '' : String(value)))
     .join('|');
@@ -202,7 +210,7 @@ export function settingsLabel(record: SeasonRecord): string {
     value == null || value === '' ? '—' : String(value);
   return `${part(record.feed)} / ${part(record.pause)} · ${part(record.fan)} · ${part(
     record.targetTemp,
-  )}°C · ${part(record.correction)} · ${part(record.cleaner)}`;
+  )}°C · ${part(record.correction)} · ${part(waterPumpOf(record))}`;
 }
 
 export function bucketOf(temperature: number): OutdoorBucket {

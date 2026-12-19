@@ -30,6 +30,8 @@ export interface SeasonRecord {
   targetTemp: N;
   correction: N;
   cleaner: string;
+  /** Water-pump setting in newer `PelletLog` rows; older rows only have `cleaner`. */
+  waterPump?: N;
   info: string;
   stockBags: N;
   stockKg: N;
