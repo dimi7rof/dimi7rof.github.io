@@ -457,6 +457,9 @@
             <th scope="col" class="numeric">
               {{ store.t('thKgPerDegreeDay') }} · {{ store.baseTemp() }}°C
             </th>
+            <th scope="col" class="numeric">
+              {{ store.t('thDegreeDays') }} · {{ store.baseTemp() }}°C
+            </th>
             <th scope="col" class="numeric">{{ store.t('thRecordedKg') }}</th>
             <th scope="col" class="numeric">{{ store.t('thTotalBags') }}</th>
             <th scope="col" class="numeric">{{ store.t('thAvgKgDay') }}</th>
@@ -500,6 +503,16 @@
                     " [title]="store.t('vsPreviousSeason')">
                 {{ efficiency > 0 ? '▲' : '▼' }}
                 {{ store.fmt(deltaMagnitude(efficiency), 1) }}%
+              </small>
+              }
+            </td>
+            <td class="numeric">
+              @let degreeDaysDelta = row.deltas.degreeDays;
+              {{ store.fmt(row.degreeDays, 0) }} {{ store.t('degreeDayUnit') }}
+              @if (degreeDaysDelta != null) {
+              <small class="table-sub" [title]="store.t('vsPreviousSeason')">
+                {{ degreeDaysDelta > 0 ? '▲' : '▼' }}
+                {{ store.fmt(deltaMagnitude(degreeDaysDelta), 1) }}%
               </small>
               }
             </td>
@@ -628,7 +641,7 @@
           </tr>
           } @empty {
           <tr>
-            <td colspan="12" class="empty">{{ store.t('noSeasonData') }}</td>
+            <td colspan="13" class="empty">{{ store.t('noSeasonData') }}</td>
           </tr>
           }
         </tbody>

@@ -47,6 +47,7 @@ type SummaryMetric =
   | 'pricePerBagEur'
   | 'costPerDayEur'
   | 'kgPerDegreeDay'
+  | 'degreeDays'
   | 'normalisedKgPerDay'
   | 'outdoorAvg'
   | 'indoorAvg';
@@ -60,6 +61,7 @@ const SUMMARY_METRICS: readonly SummaryMetric[] = [
   'pricePerBagEur',
   'costPerDayEur',
   'kgPerDegreeDay',
+  'degreeDays',
   'normalisedKgPerDay',
   'outdoorAvg',
   'indoorAvg',
@@ -90,6 +92,7 @@ interface SeasonSummaryRow {
   pricePerBagEur: number | null;
   costPerDayEur: number | null;
   kgPerDegreeDay: number | null;
+  degreeDays: number | null;
   normalisedKgPerDay: number | null;
   outdoorAvg: number | null;
   indoorAvg: number | null;
@@ -259,6 +262,13 @@ export class CompareTabComponent implements OnInit {
     const names = this.store.seasons().length
       ? this.store.seasons().map((season) => season.name)
       : this.store.normalizedSeasons().map((season) => season.name);
+    const degreeDaysByName = new Map(
+      seasonalDegreeDays(
+        this.store.dailyTemperatures(),
+        names,
+        base,
+      ).map((row) => [row.season, row.total]),
+    );
 
     const rows = names.map((name): SeasonSummaryRow => {
       const meta = overview.get(name);
@@ -286,6 +296,7 @@ export class CompareTabComponent implements OnInit {
         pricePerBagEur: toEur(meta?.pricePerBag ?? null, currency),
         costPerDayEur: toEur(stats?.costPerDay ?? null, currency),
         kgPerDegreeDay: stats?.kgPerDegreeDay ?? null,
+        degreeDays: degreeDaysByName.get(name) ?? stats?.degreeDays ?? null,
         normalisedKgPerDay: stats?.normalisedKgPerDay ?? null,
         outdoorAvg: stats?.outdoorAvg ?? null,
         indoorAvg: stats?.indoorAvg ?? null,
