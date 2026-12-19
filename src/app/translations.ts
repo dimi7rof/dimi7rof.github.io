@@ -25,6 +25,15 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     degreeDaySectionTitle: 'Ефективност',
     degreeDaySectionDesc:
       'Наклонът и плъзгащият се разход показват кг/°C/ден при избраната базова температура.',
+    degreeDayPillsHint:
+      'КПИ и натрупаната графика = средно за целия сезон при базовата °C. Плъзгащият се = само последните N дни. Регресията = наклон на разхода спрямо външната температура.',
+    cumulativePillHint:
+      'Същото като сезонната ефективност: общо кг ÷ общо градусо-дни при базова {base}°C.',
+    rollingPillHint:
+      'Само последните {n} дни при базова {base}°C; не е за целия сезон.',
+    tempFitPillHint:
+      'Наклон на линейната зависимост разход спрямо външна температура (по-ниска външна → повече разход); не е сезонно съотношение.',
+    regressionLabel: 'регресия',
     temperatureVsConsumption: 'Разход спрямо температура',
     temperatureVsConsumptionDesc:
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
@@ -401,6 +410,15 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     degreeDaySectionTitle: 'Efficiency',
     degreeDaySectionDesc:
       'The cumulative slope and rolling ratio show kg/°C/day at the selected base temperature.',
+    degreeDayPillsHint:
+      'KPI and cumulative chart = season average at the selected base °C. Rolling = last N days only. Regression = slope of consumption vs outside temperature.',
+    cumulativePillHint:
+      'Same as season efficiency: total kg ÷ total degree-days at base {base}°C.',
+    rollingPillHint:
+      'Last {n} days only at base {base}°C; not the whole season.',
+    tempFitPillHint:
+      'Slope of the linear consumption-vs-outside-temperature fit (colder outside → more consumption); not a season ratio.',
+    regressionLabel: 'regression',
     temperatureVsConsumption: 'Temperature vs. pellet consumption',
     temperatureVsConsumptionDesc:
       'Average temperatures and recorded pellet quantities by day for the selected season',

@@ -160,6 +160,13 @@ export function workOf(record: SeasonRecord): number | null {
   return f1 == null || f2 == null || out == null ? null : (f1 + f2) / 2 - out;
 }
 
+/** Kg recorded for a row, falling back to kg/day × interval length. */
+function rowKg(record: SeasonRecord, days: number): number | null {
+  if (isFiniteNumber(record.kg)) return record.kg;
+  if (isFiniteNumber(record.kgPerDay)) return record.kgPerDay * days;
+  return null;
+}
+
 /** Interval length in days; short or missing intervals count as one day. */
 export function intervalDays(record: SeasonRecord): number {
   const hours = record.hours;
@@ -266,7 +273,9 @@ export function tempFit(records: readonly SeasonRecord[]): LinearFit | null {
 
 /**
  * Cumulative heating degree-days against cumulative kg for the season.
- * Each record is one day, so a day contributes max(0, base − outdoor).
+ * Uses the same rules as seasonEfficiency so the final slope equals the
+ * season KPI: intervals are weighted by their recorded length and rows
+ * within MIN_DEGREE_DELTA of the base temperature are skipped.
  */
 export function cumulative(
   records: readonly SeasonRecord[],
@@ -278,10 +287,13 @@ export function cumulative(
 
   records.forEach((record) => {
     const temperature = outdoorOf(record);
-    const dayKg = record.kg;
-    if (temperature == null || dayKg == null) return;
-    if (!Number.isFinite(temperature) || !Number.isFinite(dayKg)) return;
-    degreeDays += Math.max(0, base - temperature);
+    if (temperature == null || !Number.isFinite(temperature)) return;
+    const delta = base - temperature;
+    if (delta < MIN_DEGREE_DELTA) return;
+    const days = intervalDays(record);
+    const dayKg = rowKg(record, days);
+    if (dayKg == null || !Number.isFinite(dayKg)) return;
+    degreeDays += delta * days;
     kg += dayKg;
     points.push({ x: degreeDays, y: kg, kg: dayKg, record });
   });
@@ -1065,11 +1077,7 @@ export function seasonEfficiency(
   records.forEach((record) => {
     const days = intervalDays(record);
     totalDays += days;
-    const recordKg = isFiniteNumber(record.kg)
-      ? record.kg
-      : isFiniteNumber(record.kgPerDay)
-        ? record.kgPerDay * days
-        : null;
+    const recordKg = rowKg(record, days);
     const temperature = outdoorOf(record);
     if (temperature != null && Number.isFinite(temperature)) {
       outdoorWeighted += temperature * days;

@@ -290,6 +290,18 @@ export class SeasonTabComponent implements OnInit {
     ];
   });
 
+  readonly cumulativePillHint = computed(() =>
+    this.store
+      .t('cumulativePillHint')
+      .replace('{base}', String(this.store.baseTemp())),
+  );
+  readonly rollingPillHint = computed(() =>
+    this.store
+      .t('rollingPillHint')
+      .replace('{n}', String(this.store.rollingDays()))
+      .replace('{base}', String(this.store.baseTemp())),
+  );
+
   readonly settings = computed(() => {
     const latest = this.store.latest();
     const t = (key: string) => this.store.t(key);

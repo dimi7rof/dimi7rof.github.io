@@ -211,9 +211,28 @@ describe('cumulative and rolling efficiency', () => {
     expect(points.map((point) => [point.x, point.y])).toEqual([
       [8, 10],
       [21, 30],
-      [21, 35],
     ]);
-    expect(cumulativeSlope(points)).toBeCloseTo(35 / 21);
+    expect(cumulativeSlope(points)).toBeCloseTo(30 / 21);
+  });
+
+  it('weights intervals like the season efficiency summary', () => {
+    const rows = [
+      day(0, { espAvg: 10, kg: 20, hours: 24 }),
+      day(1, { espAvg: 4, kg: 60, hours: 48 }),
+      day(2, { espAvg: 17, kg: 10, hours: 24 }),
+      day(3, { espAvg: 8, kg: null, kgPerDay: 15, hours: 24 }),
+    ];
+
+    const points = cumulative(rows, BASE);
+    const summary = seasonEfficiency(rows, BASE, 5);
+
+    expect(points.map((point) => [point.x, point.y])).toEqual([
+      [8, 20],
+      [36, 80],
+      [46, 95],
+    ]);
+    expect(summary.kgPerDegreeDay).toBeCloseTo(95 / 46);
+    expect(cumulativeSlope(points)).toBeCloseTo(summary.kgPerDegreeDay!);
   });
 
   it('returns no cumulative slope without usable points', () => {

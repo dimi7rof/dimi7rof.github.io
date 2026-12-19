@@ -296,8 +296,10 @@
         <div class="card-side">
           <span class="pill">{{ store.t('bagsPerDay') }}</span>
           @if (store.tempFit(); as fit) {
-          <span class="pill">{{ store.fmt(fit.slope * store.KG_PER_BAG, 3) }}
-            {{ store.t('kgPerDegreeDay') }}</span>
+          <span class="pill" [title]="store.t('tempFitPillHint')">
+            {{ store.fmt(-fit.slope * store.KG_PER_BAG, 3) }}
+            {{ store.t('kgPerDegreeDay') }} · {{ store.t('regressionLabel') }}
+          </span>
           @if (fit.r2 !== null) {
           <span class="pill">R² {{ store.fmt(fit.r2, 2) }}</span>
           }
@@ -360,6 +362,7 @@
     <div>
       <h2>{{ store.t('degreeDaySectionTitle') }}</h2>
       <p>{{ store.t('degreeDaySectionDesc') }}</p>
+      <p class="legend-note">{{ store.t('degreeDayPillsHint') }}</p>
     </div>
     <div class="section-controls">
       <span>{{ store.t('baseTemp') }}</span>
@@ -425,7 +428,7 @@
         <div class="card-side">
           <span class="pill">kg</span>
           @if (store.cumulativeSlope() !== null) {
-          <span class="pill">{{ store.fmt(store.cumulativeSlope(), 2) }}
+          <span class="pill" [title]="cumulativePillHint()">{{ store.fmt(store.cumulativeSlope(), 2) }}
             {{ store.t('kgPerDegreeDay') }}</span>
           }
           <app-chart-actions (export)="exportChart('cumulative', $event)" />
@@ -459,7 +462,8 @@
         </div>
         <div class="card-side">
           @if (store.rollingValue() !== null) {
-          <span class="pill">{{ store.fmt(store.rollingValue(), 2) }}
+          <span class="pill" [title]="rollingPillHint()">{{ store.rollingDays() }}
+            {{ store.t('days') }} · {{ store.fmt(store.rollingValue(), 2) }}
             {{ store.t('kgPerDegreeDay') }}</span>
           }
           <app-chart-actions (export)="exportChart('rolling', $event)" />
