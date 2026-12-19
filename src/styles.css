@@ -701,6 +701,10 @@ select {
   position: relative;
 }
 
+.chart-wrap canvas {
+  max-width: 100%;
+}
+
 .chart-wrap.small {
   height: 230px;
 }

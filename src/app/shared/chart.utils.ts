@@ -5,6 +5,7 @@ export type ChartStore = Record<string, Chart | undefined>;
 export type ChartFormat = 'csv' | 'png';
 
 const zoomControllers = new WeakMap<Chart, AbortController>();
+const resizeObservers = new WeakMap<Chart, ResizeObserver>();
 
 let crosshairRegistered = false;
 
@@ -199,6 +200,21 @@ function attachZoom(chart: Chart): void {
 }
 
 /**
+ * Re-measure the chart whenever its container changes size. Chart.js can miss
+ * this on mobile (address bar, rotation, un-hiding a display:none wrapper),
+ * leaving the canvas stuck at a stale size.
+ */
+function observeContainer(chart: Chart): void {
+  const container = chart.canvas.parentElement;
+  if (!container || typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(() => {
+    if (container.clientWidth > 0 && container.clientHeight > 0) chart.resize();
+  });
+  observer.observe(container);
+  resizeObservers.set(chart, observer);
+}
+
+/**
  * Create a chart or update an existing one on the same canvas.
  * Reusing instances avoids the destroy/recreate flicker on every refresh.
  */
@@ -213,6 +229,8 @@ export function upsertChart(
   if (existing && existing.canvas === canvas) {
     existing.data = config.data;
     existing.options = config.options;
+    // Re-measure: the canvas may have been created or last sized while hidden.
+    existing.resize();
     existing.update('none');
     return existing;
   }
@@ -221,6 +239,7 @@ export function upsertChart(
   const chart = new Chart(canvas, config);
   store[key] = chart;
   attachZoom(chart);
+  observeContainer(chart);
   return chart;
 }
 
@@ -229,6 +248,8 @@ export function destroyChart(store: ChartStore, key: string): void {
   if (!chart) return;
   zoomControllers.get(chart)?.abort();
   zoomControllers.delete(chart);
+  resizeObservers.get(chart)?.disconnect();
+  resizeObservers.delete(chart);
   clearTooltipTimer(chart);
   lastTouchEnd.delete(chart);
   chart.destroy();
