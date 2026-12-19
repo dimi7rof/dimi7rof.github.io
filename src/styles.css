@@ -1117,6 +1117,8 @@ tbody tr:hover {
 
 .pill {
   display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 4px 8px;
   border: 1px solid rgba(54, 197, 216, 0.18);
   border-radius: 6px;
@@ -1124,6 +1126,14 @@ tbody tr:hover {
   color: #9fdde7;
   font-size: 9px;
   font-weight: 650;
+}
+
+/* Colour dot inside a unit pill, tying it to the series it measures. */
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
 }
 
 /* Per-season min/max temperature pills above the outdoor chart. */
@@ -1728,7 +1738,7 @@ tbody tr:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 6px;
 }
 
 .chart-actions {

@@ -191,13 +191,13 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     thPeak: '№',
     thInterval: 'Интервал',
     avgPeakTemp: 'Средна температура',
-    waterIntervalsTitle: 'Интервали на горене и охлаждане',
+    waterIntervalsTitle: 'Цикли на горене и охлаждане',
     waterIntervalsDesc:
       'Определят се по студената вода: охлаждане започва след 3 последователни спада и е непрекъснато понижение от поне избраната минимална стойност (колебания до 2° нагоре над дъното се пренебрегват); всичко останало = горене.',
     coldChangeMin: 'Мин. спад',
     coldChangeMinHint:
       'Минималното понижение на студената вода, при което интервалът се смята за охлаждане.',
-    intervals: 'интервала',
+    intervals: 'цикъла',
     hideIntervals: 'Скрий интервалите',
     showIntervals: 'Покажи интервалите',
     hideChart: 'Скрий графиката',
@@ -570,7 +570,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     coldChangeMin: 'Min drop',
     coldChangeMinHint:
       'Minimum cold-water drop that counts as a cooling interval.',
-    intervals: 'intervals',
+    intervals: 'cycles',
     hideIntervals: 'Hide intervals',
     showIntervals: 'Show intervals',
     hideChart: 'Hide chart',

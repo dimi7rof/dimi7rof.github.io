@@ -64,21 +64,21 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateWater') }}</div>
       <div class="card-side">
+        <span class="pill">°C</span>
         <app-chart-actions (export)="exportChart('water', $event)" />
         <button type="button" class="chart-btn icon-btn" (click)="toggleWater()"
           [title]="hideWater() ? t('showChart') : t('hideChart')"
-          [attr.aria-label]="hideWater() ? t('showChart') : t('hideChart')"
-          [attr.aria-pressed]="hideWater()">
+          [attr.aria-label]="hideWater() ? t('showChart') : t('hideChart')" [attr.aria-pressed]="hideWater()">
           @if (hideWater()) {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
             <path d="M4 4l16 16" />
           </svg>
           } @else {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
@@ -109,29 +109,29 @@
           <span>{{ t('coldChangeMin') }}</span>
           <div class="period-range" role="group" [attr.aria-label]="t('coldChangeMin')">
             @for (v of coldChangeOptions; track v) {
-              <button type="button" class="period-range-btn" [class.active]="coldChangeMin() === v"
-                [attr.aria-pressed]="coldChangeMin() === v" [title]="t('coldChangeMinHint')"
-                (click)="setColdChangeMin(v)">{{ v }}°C</button>
+            <button type="button" class="period-range-btn" [class.active]="coldChangeMin() === v"
+              [attr.aria-pressed]="coldChangeMin() === v" [title]="t('coldChangeMinHint')"
+              (click)="setColdChangeMin(v)">{{ v }}°C</button>
             }
           </div>
         </div>
         <div class="clim-peak-count">
-          {{ waterIntervals().length }} {{ t('intervals') }}
+          {{ waterIntervals().length / 2 }} {{ t('intervals') }}
         </div>
         <button type="button" class="chart-btn icon-btn" (click)="toggleWaterIntervals()"
           [title]="hideWaterIntervals() ? t('showIntervals') : t('hideIntervals')"
           [attr.aria-label]="hideWaterIntervals() ? t('showIntervals') : t('hideIntervals')"
           [attr.aria-pressed]="hideWaterIntervals()">
           @if (hideWaterIntervals()) {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
             <path d="M4 4l16 16" />
           </svg>
           } @else {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
@@ -191,21 +191,21 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateFloors') }}</div>
       <div class="card-side">
+        <span class="pill">°C</span>
         <app-chart-actions (export)="exportChart('floors', $event)" />
         <button type="button" class="chart-btn icon-btn" (click)="toggleFloors()"
           [title]="hideFloors() ? t('showChart') : t('hideChart')"
-          [attr.aria-label]="hideFloors() ? t('showChart') : t('hideChart')"
-          [attr.aria-pressed]="hideFloors()">
+          [attr.aria-label]="hideFloors() ? t('showChart') : t('hideChart')" [attr.aria-pressed]="hideFloors()">
           @if (hideFloors()) {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
             <path d="M4 4l16 16" />
           </svg>
           } @else {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
@@ -229,21 +229,21 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateOutside') }}</div>
       <div class="card-side">
+        <span class="pill">°C</span>
         <app-chart-actions (export)="exportChart('outside', $event)" />
         <button type="button" class="chart-btn icon-btn" (click)="toggleOutside()"
           [title]="hideOutside() ? t('showChart') : t('hideChart')"
-          [attr.aria-label]="hideOutside() ? t('showChart') : t('hideChart')"
-          [attr.aria-pressed]="hideOutside()">
+          [attr.aria-label]="hideOutside() ? t('showChart') : t('hideChart')" [attr.aria-pressed]="hideOutside()">
           @if (hideOutside()) {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
             <path d="M4 4l16 16" />
           </svg>
           } @else {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
@@ -262,21 +262,22 @@
     <div class="card-head">
       <div class="card-title">{{ t('climateAtm') }}</div>
       <div class="card-side">
+        <span class="pill"><i class="pill-dot" [style.background]="colors.humidity"></i>%</span>
+        <span class="pill"><i class="pill-dot" [style.background]="colors.pressure"></i>hPa</span>
         <app-chart-actions (export)="exportChart('atmosphere', $event)" />
         <button type="button" class="chart-btn icon-btn" (click)="toggleAtmosphere()"
           [title]="hideAtmosphere() ? t('showChart') : t('hideChart')"
-          [attr.aria-label]="hideAtmosphere() ? t('showChart') : t('hideChart')"
-          [attr.aria-pressed]="hideAtmosphere()">
+          [attr.aria-label]="hideAtmosphere() ? t('showChart') : t('hideChart')" [attr.aria-pressed]="hideAtmosphere()">
           @if (hideAtmosphere()) {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
             <path d="M4 4l16 16" />
           </svg>
           } @else {
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
