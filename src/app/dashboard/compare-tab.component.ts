@@ -489,9 +489,7 @@ export class CompareTabComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.store.ensureOverview();
-    this.store.ensureNormalizedComparison();
-    this.store.ensureDailyTemperatures();
+    this.store.ensureCompare();
   }
 
   toggleChart(key: CompareChartKey): void {

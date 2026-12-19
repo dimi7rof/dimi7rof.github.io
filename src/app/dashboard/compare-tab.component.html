@@ -2,7 +2,7 @@
   @if (store.overviewMessage()) {
   <div class="error" role="alert">
     <span>{{ store.overviewMessage() }}</span>
-    <button type="button" class="link-btn" (click)="store.retryOverview()">
+    <button type="button" class="link-btn" (click)="store.retryCompare()">
       {{ store.t('retry') }}
     </button>
   </div>
@@ -29,7 +29,7 @@
     } @else if (store.normalizedError()) {
     <div class="error" role="alert" [class.hidden]="hide.cumulativeCompare()">
       <span>{{ store.normalizedError() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+      <button type="button" class="link-btn" (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -66,7 +66,7 @@
     } @else if (store.normalizedError()) {
     <div class="error" role="alert" [class.hidden]="hide.normalizedCompare()">
       <span>{{ store.normalizedError() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+      <button type="button" class="link-btn" (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -122,7 +122,7 @@
     } @else if (store.dailyTemperaturesError()) {
     <div class="error" role="alert" [class.hidden]="hide.outdoorCompare()">
       <span>{{ store.dailyTemperaturesError() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryDailyTemperatures()">
+      <button type="button" class="link-btn" (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -185,7 +185,7 @@
     } @else if (store.dailyTemperaturesError()) {
     <div class="error" role="alert" [class.hidden]="hide.degreeDaysCompare()">
       <span>{{ store.dailyTemperaturesError() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryDailyTemperatures()">
+      <button type="button" class="link-btn" (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -312,7 +312,7 @@
     <div class="error" role="alert" [class.hidden]="hide.monthlyEfficiency()">
       <span>{{ store.overviewMessage() || store.dailyTemperaturesError() }}</span>
       <button type="button" class="link-btn"
-        (click)="store.overviewMessage() ? store.retryOverview() : store.retryDailyTemperatures()">
+        (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -348,7 +348,7 @@
     } @else if (store.normalizedError()) {
     <div class="error" role="alert" [class.hidden]="hide.temperatureCompare()">
       <span>{{ store.normalizedError() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+      <button type="button" class="link-btn" (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -384,7 +384,7 @@
     } @else if (store.normalizedError()) {
     <div class="error" role="alert" [class.hidden]="hide.indoorCompare()">
       <span>{{ store.normalizedError() }}</span>
-      <button type="button" class="link-btn" (click)="store.retryNormalized()">
+      <button type="button" class="link-btn" (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>
@@ -421,7 +421,7 @@
     <div class="error" role="alert" [class.hidden]="hide.weatherAttribution()">
       <span>{{ store.overviewMessage() || store.dailyTemperaturesError() }}</span>
       <button type="button" class="link-btn"
-        (click)="store.overviewMessage() ? store.retryOverview() : store.retryDailyTemperatures()">
+        (click)="store.retryCompare()">
         {{ store.t('retry') }}
       </button>
     </div>

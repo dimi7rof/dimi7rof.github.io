@@ -99,6 +99,14 @@ export interface DailyTemperaturesResponse {
   error: string | null;
 }
 
+/** One-request payload for the compare tab (resource=compare). */
+export interface CompareDataResponse {
+  overview: OverviewData;
+  seasons: { name: string; records: SeasonRecord[] }[];
+  temperatures: DailyTemperature[];
+  error: string | null;
+}
+
 /** One reading of the climate sensors. `t` = epoch milliseconds. */
 export interface ClimatePoint {
   t: number;

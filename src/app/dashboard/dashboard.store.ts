@@ -111,6 +111,7 @@ export class DashboardStore {
   private overviewSub?: Subscription;
   private normalizedSub?: Subscription;
   private temperaturesSub?: Subscription;
+  private compareSub?: Subscription;
 
   constructor() {
     const clock = setInterval(() => this.now.set(Date.now()), 30_000);
@@ -379,14 +380,25 @@ export class DashboardStore {
     this.loadDailyTemperatures();
   }
 
+  /** Compare tab: one bundled request instead of overview + N seasons + temps. */
+  ensureCompare(): void {
+    if (this.overviewLoading() || this.normalizedLoading()) return;
+    if (
+      this.overviewData() &&
+      this.normalizedSeasons().length &&
+      this.dailyTemperatures().length
+    ) {
+      return;
+    }
+    this.loadCompare();
+  }
+
   refresh(view: Exclude<DashboardView, 'climate'>): void {
     this.api.clearSeasonCache();
     if (view === 'compare') {
       this.normalizedRequested = false;
       this.temperaturesRequested = false;
-      this.loadOverview();
-      this.loadNormalizedComparison();
-      this.loadDailyTemperatures();
+      this.loadCompare();
       return;
     }
     if (this.selectedSeason()) this.loadSeason(this.selectedSeason());
@@ -413,6 +425,13 @@ export class DashboardStore {
   retryDailyTemperatures(): void {
     this.temperaturesRequested = false;
     this.loadDailyTemperatures();
+  }
+
+  retryCompare(): void {
+    this.api.clearSeasonCache();
+    this.normalizedRequested = false;
+    this.temperaturesRequested = false;
+    this.loadCompare();
   }
 
   onSeasonChange(event: Event): void {
@@ -531,6 +550,54 @@ export class DashboardStore {
           return;
         }
         this.normalizedSeasons.set(valid);
+      });
+  }
+
+  private loadCompare(): void {
+    this.overviewLoading.set(true);
+    this.normalizedLoading.set(true);
+    this.dailyTemperaturesLoading.set(true);
+    this.overviewError.set('');
+    this.normalizedError.set('');
+    this.dailyTemperaturesError.set('');
+    this.compareSub?.unsubscribe();
+
+    const api$ = this.api.compare().pipe(
+      timeout(30_000),
+      map((data) => ({ data })),
+      catchError((error) => of({ error })),
+    );
+    const local$ = this.api
+      .localTemperatures()
+      .pipe(catchError(() => of([] as DailyTemperature[])));
+
+    this.compareSub = forkJoin({ api: api$, local: local$ })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ api, local }) => {
+        this.overviewLoading.set(false);
+        this.normalizedLoading.set(false);
+        this.dailyTemperaturesLoading.set(false);
+        const data = 'data' in api ? api.data : null;
+        const requestError = 'error' in api ? api.error : null;
+        if (requestError || !data || data.error || !data.overview) {
+          const message =
+            requestError ?? data?.error ?? this.t('comparisonError');
+          this.fail(message, 'overview');
+          this.fail(message, 'normalized');
+          this.fail(message, 'temperatures');
+          return;
+        }
+        this.normalizedRequested = true;
+        this.temperaturesRequested = true;
+        this.overviewData.set(data.overview);
+        this.normalizedSeasons.set(
+          (data.seasons ?? []).filter((season) => season.records?.length > 0),
+        );
+        this.dailyTemperatures.set(
+          mergeDailyTemperatures(data.temperatures ?? [], local),
+        );
+        this.updatedAtTs.set(Date.now());
+        this.lastSuccessAt.set(Date.now());
       });
   }
 

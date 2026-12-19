@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
 import {
   ClimateResponse,
+  CompareDataResponse,
   DailyTemperature,
   DailyTemperaturesResponse,
   OverviewData,
@@ -57,6 +58,15 @@ export class PelletApiService {
   /** ?format=json&sheet=Overview */
   overview(): Observable<OverviewData> {
     return this.get<OverviewData>(PELLETS_URL, 'Overview');
+  }
+
+  /** ?format=json&resource=compare — overview + all seasons + daily temps in one request. */
+  compare(): Observable<CompareDataResponse> {
+    let params = new HttpParams()
+      .set('format', 'json')
+      .set('resource', 'compare');
+    if (API_KEY) params = params.set('key', API_KEY);
+    return this.http.get<CompareDataResponse>(PELLETS_URL, { params });
   }
 
   /** ?format=json&sheet=climate  (last 72 h of the `temps` tab) */
