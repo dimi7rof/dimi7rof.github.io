@@ -24,9 +24,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     tempTelemetryDesc: 'Измервания от метеостанцията и ESP32 за избрания сезон',
     degreeDaySectionTitle: 'Ефективност',
     degreeDaySectionDesc:
-      'Наклонът и плъзгащият се разход показват кг/°C/ден при избраната базова температура.',
+      'Наклонът и плъзгащият се разход показват кг/°C/ден при базова температура 15°C.',
     degreeDayPillsHint:
-      'КПИ и натрупаната графика = средно за целия сезон при базовата °C. Плъзгащият се = само последните N дни. Регресията = наклон на разхода спрямо външната температура.',
+      'КПИ и натрупаната графика = средно за целия сезон при базова 15°C. Плъзгащият се = само последните N дни. Регресията = наклон на разхода спрямо външната температура.',
     cumulativePillHint:
       'Същото като сезонната ефективност: общо кг ÷ общо градусо-дни при базова {base}°C.',
     rollingPillHint:
@@ -83,8 +83,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     monthlyAvgConsumption: 'Среден дневен разход по месеци',
     monthlyAvgDesc: 'кг/ден · средно от отчетените измервания за месеца',
     recordedPelletQuantities: 'Отчетени количества пелети',
-    recordedPelletDesc:
-      'Сбор на отчетените килограми за месеца; не е непрекъснат дневен сбор',
+    recordedPelletDesc: 'Сбор на отчетените килограми за месеца',
     seasonSummary: 'Обобщение по сезони',
     seasonSummaryDesc:
       'Честно сравнение между сезоните: кг/°C/ден, нормализиран разход и разходи в евро.',
@@ -193,7 +192,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     unitHour: 'ч',
     monthlyCost: 'Разходи по месеци',
     monthlyCostDesc:
-      'EUR · стойност на отчетените пелети за месеца. Сезоните в лева са превърнати по курс 1,95583; сезони без колона с цена не са показани.',
+      'EUR · стойност на отчетените пелети за месеца. Сезоните в лева са превърнати по курс 1,95583.',
     dayShort: 'д',
     hourShort: 'ч',
     minuteShort: 'мин',
@@ -242,7 +241,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedNoData: 'Няма сезонни данни за нормализиране.',
     outdoorComparison: 'Външна температура по сезони',
     outdoorComparisonDesc:
-      'Средна, минимална или максимална дневна външна температура от всички дни в общите дневни температури, върху обща ос август–юли; „Сезон“ показва само октомври–април, min–max се показва при задържане върху средната',
+      'Средна, минимална или максимална дневна външна температура от всички дни в общите дневни температури, върху обща ос септември-май; „Сезон“ показва само октомври–април, min–max се показва при задържане върху средната',
     outdoorRangeSeason: 'Сезон',
     outdoorRangeFull: 'Пълен',
     outdoorMeasure: 'Стойност на температурата',
@@ -251,7 +250,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     outdoorMeasureAvg: 'Средна',
     cumulativeCompareTitle: 'Разход по сезони',
     cumulativeCompareDesc:
-      'Колко кг пелети са отчетени от началото на всеки сезон, нанесени на обща времева ос август–юли',
+      'Колко кг пелети са отчетени от началото на всеки сезон, нанесени на обща времева ос септември-май',
     degreeDaysTitle: 'Месечни градусо-дни',
     degreeDaysDesc:
       'Сума на дневните градуси под базовата температура (база − средна външна) за октомври–април',
@@ -409,9 +408,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Weather station and ESP32 measurements from the selected season',
     degreeDaySectionTitle: 'Efficiency',
     degreeDaySectionDesc:
-      'The cumulative slope and rolling ratio show kg/°C/day at the selected base temperature.',
+      'The cumulative slope and rolling ratio show kg/°C/day at a base temperature of 15°C.',
     degreeDayPillsHint:
-      'KPI and cumulative chart = season average at the selected base °C. Rolling = last N days only. Regression = slope of consumption vs outside temperature.',
+      'KPI and cumulative chart = season average at base 15°C. Rolling = last N days only. Regression = slope of consumption vs outside temperature.',
     cumulativePillHint:
       'Same as season efficiency: total kg ÷ total degree-days at base {base}°C.',
     rollingPillHint:
@@ -468,8 +467,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     monthlyAvgConsumption: 'Average daily consumption by month',
     monthlyAvgDesc: 'kg/day · average of recorded observations in each month',
     recordedPelletQuantities: 'Recorded pellet quantities',
-    recordedPelletDesc:
-      'Sum of kg entries recorded in each month; not a continuous daily total',
+    recordedPelletDesc: 'Sum of kg entries recorded in each month',
     seasonSummary: 'Season summary',
     seasonSummaryDesc:
       'Fair comparison across seasons: kg/°C/day, weather-normalised consumption and costs in EUR.',
@@ -624,7 +622,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     normalizedNoData: 'No season data available for normalization.',
     outdoorComparison: 'Outdoor temperature by season',
     outdoorComparisonDesc:
-      'Average, minimum or maximum daily outdoor temperature from all days in the shared daily temperatures, on a shared August–July axis; “Season” shows October–April only, min–max appears when hovering the average',
+      'Average, minimum or maximum daily outdoor temperature from all days in the shared daily temperatures, on a shared September–May axis; “Season” shows October–April only, min–max appears when hovering the average',
     outdoorRangeSeason: 'Season',
     outdoorRangeFull: 'Full',
     outdoorMeasure: 'Temperature measure',
@@ -633,7 +631,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     outdoorMeasureAvg: 'Avg',
     cumulativeCompareTitle: 'Cumulative consumption by season',
     cumulativeCompareDesc:
-      'Running total of recorded kg within each season, overlaid on a shared August–July axis',
+      'Running total of recorded kg within each season, overlaid on a shared September–May axis',
     degreeDaysTitle: 'Monthly heating degree days',
     degreeDaysDesc:
       'Sum of daily (base − outdoor average) degrees on days below the selected base temperature, October–April',

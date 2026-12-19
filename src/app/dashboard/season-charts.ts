@@ -245,6 +245,24 @@ export function renderSeasonCharts(
   const perDegree = records.map((record, index) =>
     kgPerDegree(record, work[index]),
   );
+  // Season average is consumption-weighted by work (total kg/day ÷ total °C).
+  let seasonKg = 0;
+  let seasonWork = 0;
+  records.forEach((record, index) => {
+    const degrees = work[index];
+    if (
+      perDegree[index] == null ||
+      degrees == null ||
+      degrees <= 0 ||
+      record.kgPerDay == null
+    ) {
+      return;
+    }
+    seasonKg += record.kgPerDay;
+    seasonWork += degrees;
+  });
+  const seasonAvg = seasonWork > 0 ? seasonKg / seasonWork : null;
+  const perDegreeMoving = movingAverage(perDegree, 7);
 
   upsert('costPerDegree', refs.costPerDegree, {
     type: 'line',
@@ -252,20 +270,41 @@ export function renderSeasonCharts(
       labels,
       datasets: [
         lineDataset(t('perDegree'), perDegree, cssVar('--green'), true),
+        {
+          ...lineDataset(
+            t('seasonAverage'),
+            records.map(() => seasonAvg),
+            cssVar('--cyan'),
+          ),
+          borderDash: [2, 4],
+          pointRadius: 0,
+        },
+        {
+          ...lineDataset(
+            t('movingAverage7'),
+            perDegreeMoving,
+            cssVar('--purple'),
+          ),
+          borderDash: [6, 4],
+          pointRadius: 0,
+          fill: false,
+        },
       ],
     },
     options: {
       ...base,
       plugins: {
         ...base.plugins,
-        legend: { display: false },
         tooltip: {
           ...base.plugins.tooltip,
           callbacks: {
-            label: (context: any) =>
-              context.parsed.y == null
-                ? ''
-                : `${store.fmt(context.parsed.y, 2)} ${t('perDegree')} · ${store.fmt(records[context.dataIndex].kgPerDay, 1)} kg ÷ ${store.fmt(work[context.dataIndex], 1)} °C`,
+            label: (context: any) => {
+              if (context.parsed.y == null) return '';
+              if (context.datasetIndex !== 0) {
+                return `${context.dataset.label}: ${store.fmt(context.parsed.y, 2)} ${t('perDegree')}`;
+              }
+              return `${store.fmt(context.parsed.y, 2)} ${t('perDegree')} · ${store.fmt(records[context.dataIndex].kgPerDay, 1)} kg ÷ ${store.fmt(work[context.dataIndex], 1)} °C`;
+            },
           },
         },
       },
@@ -344,22 +383,11 @@ function renderNormalizedChart(
     borderDash: [2, 4],
     pointRadius: 0,
   };
-  const movingDataset = {
-    ...lineDataset(
-      t('movingAverage7'),
-      movingAverage(normalized, 7),
-      cssVar('--purple'),
-    ),
-    borderDash: [6, 4],
-    pointRadius: 0,
-    fill: false,
-  };
-
   upsertChart(charts, 'normalized', ref.nativeElement, {
     type: 'line',
     data: {
       labels,
-      datasets: [normalizedDataset, rawDataset, avgDataset, movingDataset],
+      datasets: [normalizedDataset, rawDataset, avgDataset],
     },
     options: {
       ...base,

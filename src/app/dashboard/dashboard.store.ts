@@ -18,7 +18,6 @@ import {
 import { PelletApiService } from '../services/pellet-api.service';
 import { I18nService } from '../services/i18n.service';
 import { formatNumber, formatSigned, localeOf } from '../shared/format';
-import { readStoredNumber, writeStoredNumber } from '../shared/storage';
 import {
   Confidence,
   KG_PER_BAG,
@@ -50,10 +49,8 @@ import {
 
 export type DashboardView = 'climate' | 'season' | 'compare';
 
-/** localStorage key for the season tab's selected base temperature (°C). */
-const BASE_TEMP_STORAGE_KEY = 'seasonBaseTemp';
-/** Default selected base temperature (°C). */
-const DEFAULT_BASE_TEMP = 18;
+/** Fixed base temperature (°C) for every degree-day calculation. */
+const BASE_TEMP = 15;
 
 /**
  * Owns the dashboard's data loading and derived analytics so the tab
@@ -98,12 +95,11 @@ export class DashboardStore {
   readonly updatedAtTs = signal(0);
   readonly lastSuccessAt = signal(0);
   readonly now = signal(Date.now());
-  readonly baseTemp = signal(DEFAULT_BASE_TEMP);
+  readonly baseTemp = signal(BASE_TEMP);
   readonly refTemp = signal(5);
   readonly rollingDays = signal(7);
   readonly liveOutdoor = signal<number | null>(null);
 
-  readonly baseTempOptions = [15, 16, 18, 20];
   readonly refTempOptions = [0, 5, 10];
   readonly rollingPeriods = [7, 14, 30];
 
@@ -118,14 +114,6 @@ export class DashboardStore {
   constructor() {
     const clock = setInterval(() => this.now.set(Date.now()), 30_000);
     this.destroyRef.onDestroy(() => clearInterval(clock));
-    // Restore the season tab's selected base temperature from localStorage.
-    const savedBaseTemp = readStoredNumber(BASE_TEMP_STORAGE_KEY);
-    if (
-      savedBaseTemp !== null &&
-      this.baseTempOptions.includes(savedBaseTemp)
-    ) {
-      this.baseTemp.set(savedBaseTemp);
-    }
   }
 
   // ---- derived data ----
@@ -359,12 +347,6 @@ export class DashboardStore {
 
   setLiveOutdoor(value: number | null): void {
     this.liveOutdoor.set(value);
-  }
-
-  setBaseTemp(temp: number): void {
-    this.baseTemp.set(temp);
-    // Persist the selected base temperature across sessions.
-    writeStoredNumber(BASE_TEMP_STORAGE_KEY, temp);
   }
 
   setRefTemp(temp: number): void {

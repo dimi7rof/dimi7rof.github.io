@@ -59,12 +59,8 @@
           <span class="pill">{{ store.t('consumption') }}</span>
           <span class="pill">{{ store.t('bagsPerDay') }}</span>
           <app-chart-actions (export)="exportChart('consumption', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.consumption()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('consumption')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.consumption()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('consumption')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -205,12 +201,8 @@
         <div class="card-side">
           <span class="pill">{{ store.t('work') }}</span>
           <app-chart-actions (export)="exportChart('workVsConsumption', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.workVsConsumption()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('workVsConsumption')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.workVsConsumption()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('workVsConsumption')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -234,12 +226,8 @@
         <div class="card-side">
           <span class="pill">{{ store.t('perDegree') }}</span>
           <app-chart-actions (export)="exportChart('costPerDegree', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.costPerDegree()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('costPerDegree')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.costPerDegree()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('costPerDegree')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -267,12 +255,8 @@
         <div class="card-side">
           <span class="pill">{{ store.t('temperature') }}</span>
           <app-chart-actions (export)="exportChart('tempVsConsumption', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.tempVsConsumption()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('tempVsConsumption')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.tempVsConsumption()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('tempVsConsumption')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -305,12 +289,8 @@
           }
           }
           <app-chart-actions (export)="exportChart('tempScatter', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.tempScatter()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('tempScatter')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.tempScatter()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('tempScatter')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -338,12 +318,8 @@
           <span class="pill">{{ store.t('comfortRange') }}</span>
           <span class="pill">°C</span>
           <app-chart-actions (export)="exportChart('comfort', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.comfort()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('comfort')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.comfort()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('comfort')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -361,19 +337,7 @@
   <div class="section-head" id="season-degree-days">
     <div>
       <h2>{{ store.t('degreeDaySectionTitle') }}</h2>
-      <p>{{ store.t('degreeDaySectionDesc') }}</p>
       <p class="legend-note">{{ store.t('degreeDayPillsHint') }}</p>
-    </div>
-    <div class="section-controls">
-      <span>{{ store.t('baseTemp') }}</span>
-      <div class="period-range" role="group" [attr.aria-label]="store.t('baseTemp')">
-        @for (v of store.baseTempOptions; track v) {
-        <button type="button" class="period-range-btn" [class.active]="store.baseTemp() === v"
-          [attr.aria-pressed]="store.baseTemp() === v" (click)="store.setBaseTemp(v)">
-          {{ v }}°C
-        </button>
-        }
-      </div>
     </div>
   </div>
   <div class="grid content-grid">
@@ -386,12 +350,8 @@
         <div class="card-side">
           <span class="pill">{{ store.t('kgPerDay') }}</span>
           <app-chart-actions (export)="exportChart('normalized', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.normalized()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('normalized')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.normalized()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('normalized')" />
         </div>
       </div>
       <div class="norm-controls">
@@ -432,12 +392,8 @@
             {{ store.t('kgPerDegreeDay') }}</span>
           }
           <app-chart-actions (export)="exportChart('cumulative', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.cumulative()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('cumulative')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.cumulative()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('cumulative')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -467,12 +423,8 @@
             {{ store.t('kgPerDegreeDay') }}</span>
           }
           <app-chart-actions (export)="exportChart('rolling', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.rolling()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('rolling')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.rolling()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('rolling')" />
         </div>
       </div>
       <div class="rolling-controls">
@@ -550,12 +502,8 @@
         <div class="card-side">
           <span class="pill">{{ store.t('kgPerDegreeDay') }}</span>
           <app-chart-actions (export)="exportChart('bucketEfficiency', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.bucketEfficiency()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('bucketEfficiency')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.bucketEfficiency()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('bucketEfficiency')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -582,12 +530,8 @@
         <div class="card-side">
           <span class="pill">{{ store.t('bagsPerDay') }}</span>
           <app-chart-actions (export)="exportChart('temperatureConsumption', $event)" />
-          <app-chart-visibility-button
-            [isHidden]="hide.temperatureConsumption()"
-            [showLabel]="store.t('showChart')"
-            [hideLabel]="store.t('hideChart')"
-            (toggled)="toggleChart('temperatureConsumption')"
-          />
+          <app-chart-visibility-button [isHidden]="hide.temperatureConsumption()" [showLabel]="store.t('showChart')"
+            [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('temperatureConsumption')" />
         </div>
       </div>
       @if (store.seasonLoading()) {
@@ -597,8 +541,8 @@
         <canvas #temperatureConsumptionChart role="img" [attr.aria-label]="store.t('avgConsumptionByTempTitle')"
           aria-describedby="temperature-consumption-summary"></canvas>
       </div>
-      <p id="temperature-consumption-summary" class="sr-only"
-        [class.hidden]="hide.temperatureConsumption()">{{ temperatureConsumptionSummary() }}</p>
+      <p id="temperature-consumption-summary" class="sr-only" [class.hidden]="hide.temperatureConsumption()">{{
+        temperatureConsumptionSummary() }}</p>
       } @else {
       <div class="empty" [class.hidden]="hide.temperatureConsumption()">{{ store.t('noScatterData') }}</div>
       }
