@@ -17,6 +17,7 @@ import {
   COMFORT_MAX,
   COMFORT_MIN,
   SHORT_INTERVAL_HOURS,
+  intervalDays,
   kgPerDegree,
   seasonNormalizedAverage,
 } from './analytics';
@@ -544,7 +545,7 @@ function renderCumulativeChart(
             afterLabel: (context: any) => {
               const point = points[context.dataIndex];
               if (!point) return '';
-              return `${store.fmt(point.x, 1)} ${t('degreeDayUnit')} · ${store.fmt(point.kg, 1)} kg/${t('perDay')}`;
+              return `${store.fmt(point.x, 1)} ${t('degreeDayUnit')} · ${store.fmt(point.kg / intervalDays(point.record), 1)} kg/${t('perDay')}`;
             },
           },
         },

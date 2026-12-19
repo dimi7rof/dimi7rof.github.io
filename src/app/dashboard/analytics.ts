@@ -273,9 +273,10 @@ export function tempFit(records: readonly SeasonRecord[]): LinearFit | null {
 
 /**
  * Cumulative heating degree-days against cumulative kg for the season.
- * Uses the same rules as seasonEfficiency so the final slope equals the
- * season KPI: intervals are weighted by their recorded length and rows
- * within MIN_DEGREE_DELTA of the base temperature are skipped.
+ * Every row with a temperature and consumption contributes its kg; degree-days
+ * clamp at zero above the base temperature and are weighted by the interval
+ * length. Uses the same totals as seasonEfficiency so the final slope equals
+ * the season KPI.
  */
 export function cumulative(
   records: readonly SeasonRecord[],
@@ -288,12 +289,10 @@ export function cumulative(
   records.forEach((record) => {
     const temperature = outdoorOf(record);
     if (temperature == null || !Number.isFinite(temperature)) return;
-    const delta = base - temperature;
-    if (delta < MIN_DEGREE_DELTA) return;
     const days = intervalDays(record);
     const dayKg = rowKg(record, days);
     if (dayKg == null || !Number.isFinite(dayKg)) return;
-    degreeDays += delta * days;
+    degreeDays += Math.max(0, base - temperature) * days;
     kg += dayKg;
     points.push({ x: degreeDays, y: kg, kg: dayKg, record });
   });
@@ -310,10 +309,12 @@ export function cumulativeSlope(
 }
 
 /**
- * Rolling kg per degree-day: for each day, divide the kg consumed in the
+ * Rolling kg per degree-day: for each record, divide the kg consumed in the
  * trailing N calendar days by the degree-days accumulated in the same window.
- * Days missing consumption or outdoor temperature do not contribute.
- * Records must be sorted ascending by timestamp.
+ * Each row covers the interval ending at its timestamp for `hours`; intervals
+ * are weighted by their length and clipped to the window, so long refill gaps
+ * don't count as one day. Rows missing consumption or outdoor temperature do
+ * not contribute. Records must be sorted ascending by timestamp.
  */
 export function rolling(
   records: readonly SeasonRecord[],
@@ -327,20 +328,34 @@ export function rolling(
     let kg = 0;
     let degreeDays = 0;
     let days = 0;
+    let usable = 0;
+    const windowEnd = record.timestamp;
+    const windowStart = windowEnd - periodMs;
 
     for (let i = index; i >= 0; i--) {
       const candidate = records[i];
-      if (record.timestamp - candidate.timestamp >= periodMs) break;
+      const durationDays = intervalDays(candidate);
+      const durationMs = durationDays * DAY_MS;
+      const end = candidate.timestamp;
+      if (end <= windowStart) break;
+      const start = end - durationMs;
+      const overlapMs =
+        Math.min(end, windowEnd) - Math.max(start, windowStart);
+      if (overlapMs <= 0) continue;
+
       const temperature = outdoorOf(candidate);
-      const dayKg = candidate.kg;
+      const dayKg = rowKg(candidate, durationDays);
       if (temperature == null || dayKg == null) continue;
       if (!Number.isFinite(temperature) || !Number.isFinite(dayKg)) continue;
-      kg += dayKg;
-      degreeDays += Math.max(0, base - temperature);
-      days += 1;
+
+      const fraction = overlapMs / durationMs;
+      kg += dayKg * fraction;
+      degreeDays += Math.max(0, base - temperature) * (overlapMs / DAY_MS);
+      days += overlapMs / DAY_MS;
+      usable += 1;
     }
 
-    if (days < 2 || degreeDays < MIN_ROLLING_DEGREE_DAYS) return;
+    if (usable < 2 || degreeDays < MIN_ROLLING_DEGREE_DAYS) return;
     points.push({
       x: record.timestamp,
       y: kg / degreeDays,
@@ -1054,6 +1069,9 @@ export interface SeasonEfficiencySummary {
 /**
  * Season-level burner efficiency summary. Ratios are aggregated across rows
  * (not averaged per row) so long intervals weigh more than short ones.
+ * Degree-days clamp at zero above the base temperature and every row with a
+ * temperature and consumption contributes its kg, matching the cumulative
+ * chart totals.
  */
 export function seasonEfficiency(
   records: readonly SeasonRecord[],
@@ -1084,14 +1102,15 @@ export function seasonEfficiency(
       outdoorDays += days;
     }
 
-    if (recordKg != null && temperature != null) {
-      const delta = base - temperature;
-      if (delta >= MIN_DEGREE_DELTA) {
-        degreeDays += delta * days;
-        kg += recordKg;
-        if (isFiniteNumber(record.costPerDay)) {
-          costForDegree += record.costPerDay * days;
-        }
+    if (
+      recordKg != null &&
+      temperature != null &&
+      Number.isFinite(temperature)
+    ) {
+      degreeDays += Math.max(0, base - temperature) * days;
+      kg += recordKg;
+      if (isFiniteNumber(record.costPerDay)) {
+        costForDegree += record.costPerDay * days;
       }
     }
 

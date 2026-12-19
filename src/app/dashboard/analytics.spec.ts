@@ -211,8 +211,9 @@ describe('cumulative and rolling efficiency', () => {
     expect(points.map((point) => [point.x, point.y])).toEqual([
       [8, 10],
       [21, 30],
+      [21, 35],
     ]);
-    expect(cumulativeSlope(points)).toBeCloseTo(30 / 21);
+    expect(cumulativeSlope(points)).toBeCloseTo(35 / 21);
   });
 
   it('weights intervals like the season efficiency summary', () => {
@@ -221,6 +222,7 @@ describe('cumulative and rolling efficiency', () => {
       day(1, { espAvg: 4, kg: 60, hours: 48 }),
       day(2, { espAvg: 17, kg: 10, hours: 24 }),
       day(3, { espAvg: 8, kg: null, kgPerDay: 15, hours: 24 }),
+      day(4, { espAvg: 19, kg: 5, hours: 24 }),
     ];
 
     const points = cumulative(rows, BASE);
@@ -229,9 +231,11 @@ describe('cumulative and rolling efficiency', () => {
     expect(points.map((point) => [point.x, point.y])).toEqual([
       [8, 20],
       [36, 80],
-      [46, 95],
+      [37, 90],
+      [47, 105],
+      [47, 110],
     ]);
-    expect(summary.kgPerDegreeDay).toBeCloseTo(95 / 46);
+    expect(summary.kgPerDegreeDay).toBeCloseTo(110 / 47);
     expect(cumulativeSlope(points)).toBeCloseTo(summary.kgPerDegreeDay!);
   });
 
@@ -283,6 +287,37 @@ describe('cumulative and rolling efficiency', () => {
       degreeDays: 16,
       days: 2,
     });
+  });
+
+  it('weights intervals by hours and clips them to the window', () => {
+    const weighted = rolling(
+      [
+        day(0, { espAvg: 10, kg: 20, hours: 24 }),
+        day(2, { espAvg: 6, kg: 60, hours: 48 }),
+      ],
+      BASE,
+      7,
+    );
+
+    expect(weighted).toHaveLength(1);
+    expect(weighted[0]).toMatchObject({ kg: 80, degreeDays: 32, days: 3 });
+    expect(weighted[0].y).toBeCloseTo(80 / 32);
+
+    // A 4-day interval ending on day 0 only overlaps a 2-day window by 1 day.
+    const clipped = rolling(
+      [
+        day(0, { espAvg: 10, kg: 80, hours: 96 }),
+        day(1, { espAvg: 10, kg: 20, hours: 24 }),
+      ],
+      BASE,
+      2,
+    );
+
+    expect(clipped).toHaveLength(1);
+    expect(clipped[0].kg).toBeCloseTo(40);
+    expect(clipped[0].degreeDays).toBeCloseTo(16);
+    expect(clipped[0].days).toBeCloseTo(2);
+    expect(clipped[0].y).toBeCloseTo(40 / 16);
   });
 });
 
@@ -1119,8 +1154,8 @@ describe('season efficiency summary', () => {
           f1Max: 22,
           f2Max: 22,
         }),
-        // Too close to the base temperature: excluded from the degree-day ratios
-        // but still counted in total cost, hours and the burn rate.
+        // Near the base temperature: still contributes kg and its (small)
+        // degree-days, while also counting in total cost, hours and burn rate.
         day(2, {
           espAvg: 17,
           kg: 10,
@@ -1135,10 +1170,10 @@ describe('season efficiency summary', () => {
       5,
     );
 
-    expect(summary.degreeDays).toBe(24);
-    expect(summary.kg).toBe(50);
-    expect(summary.kgPerDegreeDay).toBeCloseTo(50 / 24);
-    expect(summary.costPerDegreeDay).toBeCloseTo(10 / 24);
+    expect(summary.degreeDays).toBe(24.5);
+    expect(summary.kg).toBe(60);
+    expect(summary.kgPerDegreeDay).toBeCloseTo(60 / 24.5);
+    expect(summary.costPerDegreeDay).toBeCloseTo(11 / 24.5);
     expect(summary.kgPerHour).toBeCloseTo(60 / 60);
     expect(summary.kgPerDay).toBeCloseTo(24);
     expect(summary.normalisedKgPerDay).toBeCloseTo((50 / 24) * 13);
