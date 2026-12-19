@@ -995,6 +995,44 @@ function renderWeatherAttribution(
       ...base,
       plugins: {
         ...base.plugins,
+        legend: {
+          ...base.plugins.legend,
+          labels: {
+            ...base.plugins.legend.labels,
+            generateLabels: () => {
+              const fontColor = cssVar('--muted');
+              return [
+                {
+                  text: store.t('weatherEffect'),
+                  fillStyle: `${cssVar('--cyan')}bb`,
+                  strokeStyle: `${cssVar('--cyan')}bb`,
+                  pointStyle: 'circle',
+                  fontColor,
+                  hidden: false,
+                  datasetIndex: 0,
+                },
+                {
+                  text: store.t('efficiencyWorse'),
+                  fillStyle: `${cssVar('--red')}cc`,
+                  strokeStyle: `${cssVar('--red')}cc`,
+                  pointStyle: 'circle',
+                  fontColor,
+                  hidden: false,
+                  datasetIndex: 1,
+                },
+                {
+                  text: store.t('efficiencyBetter'),
+                  fillStyle: `${cssVar('--green')}cc`,
+                  strokeStyle: `${cssVar('--green')}cc`,
+                  pointStyle: 'circle',
+                  fontColor,
+                  hidden: false,
+                  datasetIndex: 1,
+                },
+              ];
+            },
+          },
+        },
         tooltip: {
           ...base.plugins.tooltip,
           callbacks: {
@@ -1019,9 +1057,14 @@ function renderWeatherAttribution(
       },
       scales: {
         ...base.scales,
+        x: {
+          ...base.scales.x,
+          stacked: true,
+        },
         y: {
           ...base.scales.y,
           beginAtZero: true,
+          stacked: true,
         },
       },
     },
@@ -1214,10 +1257,11 @@ export function monthlyIndoorBySeason(
 }
 
 /**
- * Split the consumption change vs the previous season into a weather effect
- * (degree-day change at average efficiency) and an efficiency effect
- * (efficiency change at average degree-days). The two effects sum to the
- * actual change. Overview seasons are expected newest-first.
+ * Split the consumption change vs the previous season into an efficiency
+ * effect (efficiency change over the smaller season's degree-days) and a
+ * weather effect (the remainder, so the two sum to the actual change).
+ * Weighting by min degree-days avoids extrapolating a short season's rate
+ * across a full one. Overview seasons are expected newest-first.
  */
 export function weatherEfficiencyAttribution(
   overviewSeasons: readonly OverviewSeason[],
@@ -1244,13 +1288,14 @@ export function weatherEfficiencyAttribution(
     }
     const currentEfficiency = currentKg / currentHdd;
     const previousEfficiency = previousKg / previousHdd;
-    const averageEfficiency = (currentEfficiency + previousEfficiency) / 2;
-    const averageHdd = (currentHdd + previousHdd) / 2;
+    const sharedHdd = Math.min(currentHdd, previousHdd);
+    const changeKg = currentKg - previousKg;
+    const efficiencyKg = (currentEfficiency - previousEfficiency) * sharedHdd;
     rows.push({
       season: current.name,
-      weatherKg: (currentHdd - previousHdd) * averageEfficiency,
-      efficiencyKg: (currentEfficiency - previousEfficiency) * averageHdd,
-      changeKg: currentKg - previousKg,
+      weatherKg: changeKg - efficiencyKg,
+      efficiencyKg,
+      changeKg,
       currentHdd,
       previousHdd,
     });

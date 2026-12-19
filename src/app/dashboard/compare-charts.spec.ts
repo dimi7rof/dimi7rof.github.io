@@ -320,10 +320,9 @@ describe('weatherEfficiencyAttribution', () => {
     const row = rows[0];
     expect(row.season).toBe('24-25');
     expect(row.changeKg).toBeCloseTo(-100);
-    expect(row.weatherKg).toBeCloseTo(50 * ((900 / 550 + 1000 / 500) / 2));
-    expect(row.efficiencyKg).toBeCloseTo(
-      (900 / 550 - 1000 / 500) * ((550 + 500) / 2),
-    );
+    const efficiencyKg = (900 / 550 - 1000 / 500) * 500;
+    expect(row.efficiencyKg).toBeCloseTo(efficiencyKg);
+    expect(row.weatherKg).toBeCloseTo(-100 - efficiencyKg);
     expect(row.weatherKg + row.efficiencyKg).toBeCloseTo(row.changeKg);
   });
 
