@@ -160,7 +160,6 @@ export function renderCompareCharts(
             y: {
               ...base.scales.y,
               min: 0,
-              title: axisTitle(`kg/${store.t('perDay')}`),
             },
           },
         },
@@ -203,7 +202,6 @@ export function renderCompareCharts(
             y: {
               ...base.scales.y,
               min: 0,
-              title: axisTitle('kg'),
             },
           },
         },
@@ -257,12 +255,6 @@ export function renderCompareCharts(
             ...base.scales,
             y: {
               ...base.scales.y,
-              title: {
-                display: true,
-                text: 'EUR',
-                color: cssVar('--muted'),
-                font: { size: 9 },
-              },
             },
           },
         },
@@ -364,12 +356,6 @@ function renderNormalizedComparison(
         y: {
           ...base.scales.y,
           min: 0,
-          title: {
-            display: true,
-            text: `kg/${store.t('perDay')}`,
-            color: cssVar('--muted'),
-            font: { size: 9 },
-          },
         },
       },
       plugins: {
@@ -507,12 +493,6 @@ function renderOutdoorComparison(
           // Outdoor readings go below zero, so a zero baseline would flatten
           // the winter curve.
           beginAtZero: false,
-          title: {
-            display: true,
-            text: '°C',
-            color: cssVar('--muted'),
-            font: { size: 9 },
-          },
         },
       },
       plugins: {
@@ -589,7 +569,6 @@ function renderCumulativeComparison(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle('kg'),
         },
       },
       plugins: {
@@ -660,7 +639,6 @@ function renderDegreeDaysComparison(
         ...base.scales,
         y: {
           ...base.scales.y,
-          title: axisTitle(`${store.t('degreeDays')} (${unit})`),
         },
       },
     },
@@ -732,7 +710,6 @@ function renderMonthlyEfficiency(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(unit),
         },
       },
     },
@@ -867,7 +844,6 @@ function renderTemperatureComparison(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(store.t('kgPerDay')),
           ticks: { ...base.scales.y.ticks },
         },
       },
@@ -957,7 +933,6 @@ function renderIndoorComparison(
         y: {
           ...base.scales.y,
           beginAtZero: false,
-          title: axisTitle('°C'),
         },
       },
     },
@@ -1047,7 +1022,6 @@ function renderWeatherAttribution(
         y: {
           ...base.scales.y,
           beginAtZero: true,
-          title: axisTitle('kg'),
         },
       },
     },

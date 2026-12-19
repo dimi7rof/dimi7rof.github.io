@@ -57,6 +57,7 @@
         </div>
         <div class="card-side">
           <span class="pill">{{ store.t('consumption') }}</span>
+          <span class="pill">{{ store.t('bagsPerDay') }}</span>
           <app-chart-actions (export)="exportChart('consumption', $event)" />
           <app-chart-visibility-button
             [isHidden]="hide.consumption()"
@@ -293,6 +294,7 @@
           <div class="card-subtitle">{{ store.t('tempScatterDesc') }}</div>
         </div>
         <div class="card-side">
+          <span class="pill">{{ store.t('bagsPerDay') }}</span>
           @if (store.tempFit(); as fit) {
           <span class="pill">{{ store.fmt(fit.slope * store.KG_PER_BAG, 3) }}
             {{ store.t('kgPerDegreeDay') }}</span>
@@ -332,6 +334,7 @@
         </div>
         <div class="card-side">
           <span class="pill">{{ store.t('comfortRange') }}</span>
+          <span class="pill">°C</span>
           <app-chart-actions (export)="exportChart('comfort', $event)" />
           <app-chart-visibility-button
             [isHidden]="hide.comfort()"
@@ -378,6 +381,7 @@
           <div class="card-subtitle">{{ store.t('normConsumptionDesc') }}</div>
         </div>
         <div class="card-side">
+          <span class="pill">{{ store.t('kgPerDay') }}</span>
           <app-chart-actions (export)="exportChart('normalized', $event)" />
           <app-chart-visibility-button
             [isHidden]="hide.normalized()"
@@ -419,6 +423,7 @@
           <div class="card-subtitle">{{ store.t('cumulativeDesc') }}</div>
         </div>
         <div class="card-side">
+          <span class="pill">kg</span>
           @if (store.cumulativeSlope() !== null) {
           <span class="pill">{{ store.fmt(store.cumulativeSlope(), 2) }}
             {{ store.t('kgPerDegreeDay') }}</span>

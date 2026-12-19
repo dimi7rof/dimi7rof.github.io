@@ -110,7 +110,6 @@ export function renderSeasonCharts(
           min: 0,
           max: axisMax,
           ticks: { ...base.scales.y.ticks, stepSize: step },
-          title: axisTitle(t('bagsPerDay')),
         },
       },
     },
@@ -274,7 +273,6 @@ export function renderSeasonCharts(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(t('perDegree')),
         },
       },
     },
@@ -393,7 +391,6 @@ function renderNormalizedChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(t('kgPerDay')),
         },
       },
     },
@@ -492,7 +489,6 @@ function renderTempScatterChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(t('bagsPerDay')),
           ticks: { ...base.scales.y.ticks },
         },
       },
@@ -564,7 +560,6 @@ function renderCumulativeChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle('kg'),
           ticks: { ...base.scales.y.ticks },
         },
       },
@@ -639,7 +634,6 @@ function renderRollingChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(t('kgPerDegreeDay')),
           ticks: { ...base.scales.y.ticks },
         },
       },
@@ -748,7 +742,6 @@ function renderComfortChart(
         y: {
           ...base.scales.y,
           beginAtZero: false,
-          title: axisTitle('°C'),
         },
       },
     },
@@ -832,7 +825,6 @@ function renderBucketEfficiencyChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(t('kgPerDegreeDay')),
           ticks: { ...base.scales.y.ticks },
         },
       },
@@ -904,7 +896,6 @@ function renderTemperatureConsumptionChart(
         y: {
           ...base.scales.y,
           min: 0,
-          title: axisTitle(t('bagsPerDay')),
           ticks: { ...base.scales.y.ticks },
         },
       },

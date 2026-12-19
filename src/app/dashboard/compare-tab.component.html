@@ -18,6 +18,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('cumulativeCompareTitle') }}</div>
       <div class="card-side">
+        <span class="pill">kg</span>
         <app-chart-actions (export)="exportChart('cumulativeCompare', $event)" />
         <app-chart-visibility-button [isHidden]="hide.cumulativeCompare()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('cumulativeCompare')" />
@@ -54,6 +55,7 @@
       <div class="card-title">{{ store.t('normalizedComparison') }}</div>
       <div class="card-side">
         <span class="pill">{{ store.t('normalized') }}</span>
+        <span class="pill">{{ store.t('kgPerDay') }}</span>
         <app-chart-actions (export)="exportChart('normalizedCompare', $event)" />
         <app-chart-visibility-button [isHidden]="hide.normalizedCompare()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('normalizedCompare')" />
@@ -109,6 +111,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('outdoorComparison') }}</div>
       <div class="card-side">
+        <span class="pill">°C</span>
         <app-chart-actions (export)="exportChart('outdoorCompare', $event)" />
         <app-chart-visibility-button [isHidden]="hide.outdoorCompare()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('outdoorCompare')" />
@@ -171,6 +174,7 @@
       <div class="card-title">{{ store.t('degreeDaysTitle') }}</div>
       <div class="card-side">
         <span class="pill">{{ store.baseTemp() }}°C</span>
+        <span class="pill">{{ store.t('degreeDayUnit') }}</span>
         <app-chart-actions (export)="exportChart('degreeDaysCompare', $event)" />
         <app-chart-visibility-button [isHidden]="hide.degreeDaysCompare()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('degreeDaysCompare')" />
@@ -206,6 +210,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('recordedPelletQuantities') }}</div>
       <div class="card-side">
+        <span class="pill">kg</span>
         <app-chart-actions (export)="exportChart('monthlyTotal', $event)" />
         <app-chart-visibility-button [isHidden]="hide.monthlyTotal()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyTotal')" />
@@ -231,6 +236,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('monthlyCost') }}</div>
       <div class="card-side">
+        <span class="pill">EUR</span>
         <app-chart-actions (export)="exportChart('monthlyCost', $event)" />
         <app-chart-visibility-button [isHidden]="hide.monthlyCost()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyCost')" />
@@ -247,17 +253,17 @@
   </article>
   <div class="section-head">
     <div>
-      <h2>{{ store.t('seasonComparison') }}</h2>
-      <p>{{ store.t('seasonComparisonDesc') }}</p>
+      <h2>{{ store.t('monthlyAvgConsumption') }}</h2>
+      <p>{{ store.t('monthlyAvgDesc') }}</p>
     </div>
   </div>
   <article class="card chart-card">
     <div class="card-head">
       <div>
         <div class="card-title">{{ store.t('monthlyAvgConsumption') }}</div>
-        <div class="card-subtitle">{{ store.t('monthlyAvgDesc') }}</div>
       </div>
       <div class="card-side">
+        <span class="pill">{{ store.t('kgPerDay') }}</span>
         <app-chart-actions (export)="exportChart('monthlyAverage', $event)" />
         <app-chart-visibility-button [isHidden]="hide.monthlyAverage()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyAverage')" />
@@ -294,6 +300,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('efficiencyMonthTitle') }}</div>
       <div class="card-side">
+        <span class="pill">{{ store.t(efficiencyMeasure() === 'kg' ? 'thKgPerDegreeDay' : 'efficiencyCostUnit') }}</span>
         <app-chart-actions (export)="exportChart('monthlyEfficiency', $event)" />
         <app-chart-visibility-button [isHidden]="hide.monthlyEfficiency()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('monthlyEfficiency')" />
@@ -330,6 +337,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('temperatureCompareTitle') }}</div>
       <div class="card-side">
+        <span class="pill">{{ store.t('kgPerDay') }}</span>
         <app-chart-actions (export)="exportChart('temperatureCompare', $event)" />
         <app-chart-visibility-button [isHidden]="hide.temperatureCompare()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('temperatureCompare')" />
@@ -365,6 +373,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('indoorCompareTitle') }}</div>
       <div class="card-side">
+        <span class="pill">°C</span>
         <app-chart-actions (export)="exportChart('indoorCompare', $event)" />
         <app-chart-visibility-button [isHidden]="hide.indoorCompare()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('indoorCompare')" />
@@ -400,6 +409,7 @@
     <div class="card-head">
       <div class="card-title">{{ store.t('attributionTitle') }}</div>
       <div class="card-side">
+        <span class="pill">kg</span>
         <app-chart-actions (export)="exportChart('weatherAttribution', $event)" />
         <app-chart-visibility-button [isHidden]="hide.weatherAttribution()" [showLabel]="store.t('showChart')"
           [hideLabel]="store.t('hideChart')" (toggled)="toggleChart('weatherAttribution')" />
