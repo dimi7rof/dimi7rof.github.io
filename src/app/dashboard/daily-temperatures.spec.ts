@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { DailyTemperature } from '../models';
+import type { DailyTemperature, SeasonRecord } from '../models';
 import {
   mergeDailyTemperatures,
   parseDailyTemperatureCsv,
+  withFallbackOutdoorTemperatures,
 } from './daily-temperatures';
 
 const row = (date: string, avg: number): DailyTemperature => ({
@@ -62,5 +63,67 @@ describe('mergeDailyTemperatures', () => {
     expect(
       mergeDailyTemperatures(api, fallback).map((entry) => entry.date),
     ).toEqual(['2024-01-01', '2024-01-02', '2024-01-03']);
+  });
+});
+
+describe('withFallbackOutdoorTemperatures', () => {
+  const seasonRecord = (
+    overrides: Partial<SeasonRecord> = {},
+  ): SeasonRecord => ({
+    rowNumber: 1,
+    timestamp: Date.UTC(2024, 0, 1),
+    date: '2024-01-01',
+    dateLabel: '1 Jan 2024',
+    bags: null,
+    kg: null,
+    hours: null,
+    bagsPerDay: null,
+    kgPerHour: null,
+    kgPerDay: null,
+    costPerDay: null,
+    webAvg: null,
+    weather: '',
+    espMin: null,
+    espMax: null,
+    espAvg: null,
+    waterMax: null,
+    f1Max: null,
+    f2Max: null,
+    feed: '',
+    pause: '',
+    fan: '',
+    targetTemp: null,
+    correction: null,
+    cleaner: '',
+    info: '',
+    stockBags: null,
+    stockKg: null,
+    ...overrides,
+  });
+
+  it('fills webAvg from daily mean when both web and ESP temps are missing', () => {
+    const enriched = withFallbackOutdoorTemperatures(
+      [seasonRecord(), seasonRecord({ date: '2024-01-02' })],
+      [row('2024-01-01', 5), row('2024-01-02', 7)],
+    );
+
+    expect(enriched.map((record) => record.webAvg)).toEqual([5, 7]);
+  });
+
+  it('keeps existing web/ESP readings and uses min/max midpoint when avg is null', () => {
+    const enriched = withFallbackOutdoorTemperatures(
+      [
+        seasonRecord({ webAvg: 12 }),
+        seasonRecord({ date: '2024-01-02', espAvg: 14 }),
+        seasonRecord({ date: '2024-01-03' }),
+      ],
+      [
+        row('2024-01-01', 5),
+        row('2024-01-02', 7),
+        { ...row('2024-01-03', 0), min: 2, max: 6, avg: null },
+      ],
+    );
+
+    expect(enriched.map((record) => record.webAvg)).toEqual([12, null, 4]);
   });
 });

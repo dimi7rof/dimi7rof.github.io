@@ -23,6 +23,7 @@ import { createChartVisibility } from '../shared/chart-visibility';
 import { SkeletonComponent } from '../shared/skeleton.component';
 import { DashboardStore } from './dashboard.store';
 import { seasonEfficiency, toEur } from './analytics';
+import { withFallbackOutdoorTemperatures } from './daily-temperatures';
 import {
   EfficiencyMeasure,
   OutdoorMeasure,
@@ -270,11 +271,13 @@ export class CompareTabComponent implements OnInit {
       ).map((row) => [row.season, row.total]),
     );
 
+    const daily = this.store.dailyTemperatures();
     const rows = names.map((name): SeasonSummaryRow => {
       const meta = overview.get(name);
       const records = recordsByName.get(name) ?? [];
-      const stats = records.length
-        ? seasonEfficiency(records, base, reference)
+      const weatherRecords = withFallbackOutdoorTemperatures(records, daily);
+      const stats = weatherRecords.length
+        ? seasonEfficiency(weatherRecords, base, reference)
         : null;
       const currency = meta?.currency ?? '';
       const totalKg = meta ? meta.totalKg : (stats?.kg ?? null);

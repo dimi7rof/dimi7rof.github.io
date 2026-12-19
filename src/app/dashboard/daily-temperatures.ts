@@ -1,4 +1,4 @@
-import type { DailyTemperature } from '../models';
+import type { DailyTemperature, SeasonRecord } from '../models';
 
 /** Parses the bundled Open-Meteo CSV (`date,min,max,avg`). */
 export function parseDailyTemperatureCsv(csv: string): DailyTemperature[] {
@@ -55,4 +55,38 @@ export function mergeDailyTemperatures(
   return [...byDate.values()].sort(
     (a, b) => a.timestamp - b.timestamp || a.date.localeCompare(b.date),
   );
+}
+
+function dailyMean(row: DailyTemperature): number | null {
+  if (row.avg != null && Number.isFinite(row.avg)) return row.avg;
+  if (
+    row.min != null &&
+    row.max != null &&
+    Number.isFinite(row.min) &&
+    Number.isFinite(row.max)
+  ) {
+    return (row.min + row.max) / 2;
+  }
+  return null;
+}
+
+/**
+ * Copies season rows, filling `webAvg` from daily temperatures only when the
+ * row has neither its own ESP nor web outdoor temperature.
+ */
+export function withFallbackOutdoorTemperatures(
+  records: readonly SeasonRecord[],
+  daily: readonly DailyTemperature[],
+): SeasonRecord[] {
+  const byDate = new Map<string, number>();
+  for (const row of daily) {
+    const mean = dailyMean(row);
+    if (row.date && mean != null) byDate.set(row.date, mean);
+  }
+
+  return records.map((record) => {
+    if (record.espAvg != null || record.webAvg != null) return record;
+    const fallback = byDate.get(record.date);
+    return fallback == null ? record : { ...record, webAvg: fallback };
+  });
 }
