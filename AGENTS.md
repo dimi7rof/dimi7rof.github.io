@@ -184,8 +184,10 @@ Rules that matter:
   `totalCost` but not in monthly bars.
 - `?format=json` resources: `resource=compare|manifest|overview|season`
   (+`season` name), `temperatures=1` (daily rows from `avg`), `sheet=Overview|YY-YY`,
-  and raw `sheet=esp|temp|temps|avg` (whitelist). `compare` is one PelletLog read.
+  and no raw sheet dumps (`sheet=esp|temp|temps|avg` is gone). `compare` is one PelletLog read.
 - `avg` tab daily temperatures are `date | min | max | avg`, de-duplicated by date.
+  `saveMinAndMaxTemperature()` archives the row-2 aggregate into the next `avg`
+  row and then deletes `temp` rows dated before the archived day.
 - An installable `onEdit` trigger (`syncEditedSeasonRow`) copies edits from legacy
   season tabs into `PelletLog`; it ignores edits to `PelletLog` itself.
 - `sendReminder()` still hardcodes the `26-27` tab — brittle at season rollover.
