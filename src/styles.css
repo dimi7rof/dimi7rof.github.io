@@ -1414,6 +1414,46 @@ tbody tr:hover {
   font-size: 11.5px;
   color: var(--muted);
 }
+.clim-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.clim-auto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(54, 197, 216, 0.45);
+  border-radius: 9px;
+  background: rgba(54, 197, 216, 0.12);
+  color: var(--cyan);
+  line-height: 0;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease;
+}
+.clim-auto:hover,
+.clim-auto:focus-visible {
+  border-color: var(--cyan);
+  background: rgba(54, 197, 216, 0.2);
+  color: #e6f9fc;
+}
+.clim-auto.off {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+.clim-auto.off:hover,
+.clim-auto.off:focus-visible {
+  border-color: rgba(54, 197, 216, 0.45);
+  background: rgba(54, 197, 216, 0.1);
+  color: var(--text);
+}
 .clim-dot {
   width: 8px;
   height: 8px;

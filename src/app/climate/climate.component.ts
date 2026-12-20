@@ -81,6 +81,10 @@ const HOURS_STORAGE_KEY = 'climateHours';
 const COLD_CHANGE_STORAGE_KEY = 'climateColdChangeMin';
 /** localStorage key for the water-intervals table visibility. */
 const WATER_INTERVALS_STORAGE_KEY = 'climateHideWaterIntervals';
+/** localStorage key for the auto-renew toggle. */
+const AUTO_RENEW_STORAGE_KEY = 'climateAutoRenew';
+/** How often auto-renew reloads the climate readings while enabled. */
+const AUTO_RENEW_INTERVAL_MS = 60_000;
 /** localStorage key for the water chart visibility. */
 const HIDE_WATER_STORAGE_KEY = 'climateHideWater';
 /** localStorage key for the floors chart visibility. */
@@ -162,6 +166,38 @@ export class ClimateComponent implements OnInit, OnDestroy {
   /** Whether the water chart is hidden. */
   readonly hideWater = signal(this.restoreHideWater());
 
+  /** Whether the readings reload automatically. */
+  readonly autoRenew = signal(this.restoreAutoRenew());
+
+  toggleAutoRenew() {
+    const enabled = !this.autoRenew();
+    this.autoRenew.set(enabled);
+    // Persist the auto-renew choice across sessions.
+    writeStoredBoolean(AUTO_RENEW_STORAGE_KEY, enabled);
+    this.syncAutoRenew();
+    // Renew right away so turning it on catches up on pending readings.
+    if (enabled) this.refresh();
+  }
+
+  /** Start or stop the auto-renew timer to match the toggle. */
+  private syncAutoRenew() {
+    if (this.autoRenewTimer) {
+      clearInterval(this.autoRenewTimer);
+      this.autoRenewTimer = undefined;
+    }
+    if (!this.autoRenew()) return;
+    this.autoRenewTimer = setInterval(() => {
+      // Nothing to renew while another dashboard tab is showing.
+      if (!this.isVisible()) return;
+      this.refresh();
+    }, AUTO_RENEW_INTERVAL_MS);
+  }
+
+  /** Restore the last auto-renew choice from localStorage; default off. */
+  private restoreAutoRenew(): boolean {
+    return readStoredBoolean(AUTO_RENEW_STORAGE_KEY, false);
+  }
+
   /** Whether the floors chart is hidden. */
   readonly hideFloors = signal(this.restoreHideFloors());
 
@@ -235,6 +271,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
   private now = signal(Date.now());
   private charts: ChartStore = {};
   private timers: ReturnType<typeof setInterval>[] = [];
+  private autoRenewTimer?: ReturnType<typeof setInterval>;
   private subscription?: Subscription;
   private requestId = 0;
 
@@ -328,10 +365,12 @@ export class ClimateComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.load();
     this.timers.push(setInterval(() => this.now.set(Date.now()), 30_000));
+    this.syncAutoRenew();
   }
 
   ngOnDestroy(): void {
     this.timers.forEach(clearInterval);
+    if (this.autoRenewTimer) clearInterval(this.autoRenewTimer);
     this.subscription?.unsubscribe();
     this.destroyCharts();
   }

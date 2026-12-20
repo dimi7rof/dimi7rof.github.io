@@ -170,6 +170,11 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     agoHour: 'преди {n} ч.',
     agoDay: 'преди {n} д.',
     newReadingsHint: 'Има нови измервания — обнови, за да ги заредиш.',
+    autoRenew: 'Автоматично обновяване',
+    autoRenewOnHint:
+      'Автоматичното обновяване е включено — натисни, за да го изключиш.',
+    autoRenewOffHint:
+      'Автоматичното обновяване е изключено — натисни, за да го включиш.',
     climateWater: 'Гореща и студена вода',
     climateFloors: 'Температура по етажи',
     climateOutside: 'Външна температура',
@@ -557,6 +562,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     agoHour: '{n} h ago',
     agoDay: '{n} d ago',
     newReadingsHint: 'New readings are available — refresh to load them.',
+    autoRenew: 'Auto renew',
+    autoRenewOnHint: 'Auto renew is on — click to turn it off.',
+    autoRenewOffHint: 'Auto renew is off — click to turn it on.',
     climateWater: 'Hot and cold water',
     climateFloors: 'Floor temperature',
     climateOutside: 'Outside temperature',
