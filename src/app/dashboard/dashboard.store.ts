@@ -17,7 +17,10 @@ import {
 } from '../models';
 import { PelletApiService } from '../services/pellet-api.service';
 import { I18nService } from '../services/i18n.service';
-import { mergeDailyTemperatures } from './daily-temperatures';
+import {
+  mergeDailyTemperatures,
+  withFallbackOutdoorTemperatures,
+} from './daily-temperatures';
 import { formatNumber, formatSigned, localeOf } from '../shared/format';
 import {
   Confidence,
@@ -119,8 +122,14 @@ export class DashboardStore {
   }
 
   // ---- derived data ----
-  readonly records = computed<SeasonRecord[]>(
-    () => this.seasonData()?.records ?? [],
+  // Rows with neither ESP nor web outdoor temperature get the bundled
+  // Open-Meteo daily mean as `webAvg`, so older seasons (e.g. 19-20) still
+  // feed the temperature charts and degree-day analytics.
+  readonly records = computed<SeasonRecord[]>(() =>
+    withFallbackOutdoorTemperatures(
+      this.seasonData()?.records ?? [],
+      this.dailyTemperatures(),
+    ),
   );
   readonly latest = computed(() => this.records().at(-1) ?? null);
   readonly kpis = computed<Partial<Kpis>>(() => this.seasonData()?.kpis ?? {});
