@@ -672,7 +672,29 @@ select {
 }
 
 .chart-card {
+  position: relative;
   padding: 17px 18px 13px;
+}
+
+/*
+ * While a chart loads, its skeleton replaces the whole card: title, pills and
+ * action buttons are hidden and the tall skeleton stretches over the card.
+ */
+.chart-card:has(> app-skeleton:not(.hidden)) > :not(app-skeleton) {
+  visibility: hidden;
+}
+
+.chart-card > app-skeleton:not(.hidden) {
+  /* Hold the loaded chart body height so the card doesn't collapse. */
+  height: 270px;
+}
+
+.chart-card > app-skeleton:not(.hidden) .skeleton-card {
+  position: absolute !important;
+  inset: -1px !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: var(--radius) !important;
 }
 
 .card-head {
