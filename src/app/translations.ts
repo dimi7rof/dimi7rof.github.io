@@ -207,10 +207,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Средна температура',
     waterIntervalsTitle: 'Цикли на горене и охлаждане',
     waterIntervalsDesc:
-      'Определят се по студената вода: охлаждане започва след 3 последователни спада и е непрекъснато понижение от поне избраната минимална стойност (колебания до 2° нагоре над дъното се пренебрегват); всичко останало = горене.',
-    coldChangeMin: 'Мин. спад',
-    coldChangeMinHint:
-      'Минималното понижение на студената вода, при което интервалът се смята за охлаждане.',
+      'Определят се по топлата вода: охлаждане е непрекъснато, строго падащо понижение от поне избраната минимална стойност (без колебания — всяко равно или покачващо се отчитане прекъсва спада); всичко останало = горене.',
+    hotChangeMin: 'Мин. спад',
+    hotChangeMinHint:
+      'Минималното понижение на топлата вода, при което интервалът се смята за охлаждане.',
     intervals: 'цикъла',
     hideIntervals: 'Скрий интервалите',
     showIntervals: 'Покажи интервалите',
@@ -219,7 +219,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     burning: 'горене',
     cooling: 'охлаждане',
     noIntervalsFound:
-      'Няма непрекъснато понижение на студената вода от поне избраната минимална стойност след 3 последователни спада.',
+      'Няма непрекъснато понижение на топлата вода от поне избраната минимална стойност.',
     thType: 'Тип',
     thStart: 'Начало',
     thEnd: 'Край',
@@ -594,10 +594,10 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     avgPeakTemp: 'Average temperature',
     waterIntervalsTitle: 'Burning and cooling intervals',
     waterIntervalsDesc:
-      'Detected from cold water: cooling starts after 3 consecutive falls and is a continuous drop of at least the selected minimum (upward wobbles of up to 2° above the trough are ignored); everything else = burning.',
-    coldChangeMin: 'Min drop',
-    coldChangeMinHint:
-      'Minimum cold-water drop that counts as a cooling interval.',
+      'Detected from hot water: a cooling is a continuous strictly falling run of at least the selected minimum (no wobbles — any flat or rising reading breaks the fall); everything else = burning.',
+    hotChangeMin: 'Min drop',
+    hotChangeMinHint:
+      'Minimum hot-water drop that counts as a cooling interval.',
     intervals: 'cycles',
     hideIntervals: 'Hide intervals',
     showIntervals: 'Show intervals',
@@ -606,7 +606,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     burning: 'Burning',
     cooling: 'Cooling',
     noIntervalsFound:
-      'No continuous cold-water drop of at least the selected minimum found after 3 consecutive falls.',
+      'No continuous hot-water drop of at least the selected minimum found.',
     thType: 'Type',
     thStart: 'Start',
     thEnd: 'End',

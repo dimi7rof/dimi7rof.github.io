@@ -1,65 +1,46 @@
 import { ClimatePoint } from '../models';
 
-/** A cold-water fall of at least this many degrees marks a cooling interval. */
-export const COLD_CHANGE_MIN = 8;
+/** A hot-water fall of at least this many degrees marks a cooling interval. */
+export const HOT_CHANGE_MIN = 6;
 
-/**
- * How far cold water may wobble back up during a cooling before the cooling is
- * considered over. Small upward steps (up to this many degrees above the run's
- * lowest reading) are treated as noise and ignored.
- */
-export const COLD_RISE_TOLERANCE = 2;
-
-/** A cooling only starts after this many consecutive falls in cold water. */
-export const COOLING_START_FALLS = 3;
-
-/** A climate reading whose cold-water value is known. */
-export type ColdPoint = ClimatePoint & { cold: number };
+/** A climate reading whose hot-water value is known. */
+export type HotPoint = ClimatePoint & { hot: number };
 
 export interface WaterInterval {
   type: 'burning' | 'cooling';
-  from: ColdPoint;
-  to: ColdPoint;
+  from: HotPoint;
+  to: HotPoint;
   durationMs: number;
-  coldChange: number;
+  hotChange: number;
 }
 
 /**
- * Split the cold-water readings into burning and cooling intervals.
+ * Split the hot-water readings into burning and cooling intervals.
  *
- * A cooling interval starts at a peak followed by `COOLING_START_FALLS`
- * consecutive falling cold-water readings, then continues as a maximal run
- * that stays within `coldRiseTolerance` degrees of its lowest reading: the
- * water may wobble back up a little without ending the cooling, but a rise
- * above that is a burn. The run ends at its trough, so small upward wiggles do
- * not cut the cooling short or shrink its cold change, and the run loses at
- * least `coldChangeMin` degrees in total from its starting peak. Every other
- * part is burning, and adjacent burning legs are merged.
+ * A cooling interval is a maximal run of strictly falling hot-water readings
+ * whose total fall from peak to trough is at least `hotChangeMin` degrees.
+ * There is no wobble tolerance: any flat or rising reading ends the fall, and
+ * the remaining part after that can only start a new cooling from its own
+ * peak. Every other part is burning, and adjacent burning legs are merged.
  *
- * `coldChangeMin` defaults to `COLD_CHANGE_MIN` (8°C); the climate page lets
- * the user pick 6, 8 or 10 instead. `coldRiseTolerance` defaults to
- * `COLD_RISE_TOLERANCE` (2°C).
+ * `hotChangeMin` defaults to `HOT_CHANGE_MIN` (6°C); the climate page lets
+ * the user pick 4, 6 or 8 instead.
  */
 export function computeWaterIntervals(
-  points: ColdPoint[],
-  coldChangeMin = COLD_CHANGE_MIN,
-  coldRiseTolerance = COLD_RISE_TOLERANCE,
+  points: HotPoint[],
+  hotChangeMin = HOT_CHANGE_MIN,
 ): WaterInterval[] {
   if (points.length < 2) return [];
 
   const intervals: WaterInterval[] = [];
 
-  const push = (
-    type: WaterInterval['type'],
-    from: ColdPoint,
-    to: ColdPoint,
-  ) => {
+  const push = (type: WaterInterval['type'], from: HotPoint, to: HotPoint) => {
     if (to.t === from.t) return;
     const last = intervals[intervals.length - 1];
     if (type === 'burning' && last?.type === 'burning') {
       last.to = to;
       last.durationMs = to.t - last.from.t;
-      last.coldChange = to.cold - last.from.cold;
+      last.hotChange = to.hot - last.from.hot;
       return;
     }
     intervals.push({
@@ -67,37 +48,31 @@ export function computeWaterIntervals(
       from,
       to,
       durationMs: to.t - from.t,
-      coldChange: to.cold - from.cold,
+      hotChange: to.hot - from.hot,
     });
   };
 
-  const startsCooling = (start: number) => {
-    for (let step = 0; step < COOLING_START_FALLS; step++) {
-      const current = points[start + step];
-      const next = points[start + step + 1];
-      if (!current || !next || next.cold >= current.cold) return false;
-    }
-    return true;
-  };
-
-  // Coolings: runs that begin with `COOLING_START_FALLS` consecutive falls
-  // and never rise more than `coldRiseTolerance` above their own trough. Each
-  // run is reported at that trough.
+  // Coolings: maximal runs where each reading is strictly lower than the
+  // previous one, provided the whole run falls by at least `hotChangeMin`.
   const coolings: { start: number; end: number }[] = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    if (!startsCooling(i)) continue;
-    let last = i + 1;
-    let trough = last;
-    while (last + 1 < points.length) {
-      const next = points[last + 1].cold;
-      if (next > points[trough].cold + coldRiseTolerance) break;
-      last++;
-      if (next < points[trough].cold) trough = last;
+  let runStart = 0;
+  for (let i = 1; i < points.length; i++) {
+    if (points[i].hot < points[i - 1].hot) continue;
+    const runEnd = i - 1;
+    if (
+      runStart < runEnd &&
+      points[runStart].hot - points[runEnd].hot >= hotChangeMin
+    ) {
+      coolings.push({ start: runStart, end: runEnd });
     }
-    if (points[i].cold - points[trough].cold >= coldChangeMin) {
-      coolings.push({ start: i, end: trough });
-    }
-    i = last - 1;
+    runStart = i;
+  }
+  const lastEnd = points.length - 1;
+  if (
+    runStart < lastEnd &&
+    points[runStart].hot - points[lastEnd].hot >= hotChangeMin
+  ) {
+    coolings.push({ start: runStart, end: lastEnd });
   }
 
   let cursor = 0;

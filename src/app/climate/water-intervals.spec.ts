@@ -1,37 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLD_CHANGE_MIN,
-  ColdPoint,
+  HOT_CHANGE_MIN,
+  HotPoint,
   computeWaterIntervals,
 } from './water-intervals';
 
 const MINUTE = 60_000;
 const BASE = Date.UTC(2026, 0, 1);
 
-function readings(colds: number[]): ColdPoint[] {
-  return colds.map((cold, index) => ({
+function readings(hots: number[]): HotPoint[] {
+  return hots.map((hot, index) => ({
     t: BASE + index * MINUTE,
     floor0: null,
     floor1: null,
     floor2: null,
     out: null,
-    hot: null,
-    cold,
+    hot,
+    cold: null,
     pressure: null,
     humidity: null,
   }));
 }
 
-const coolings = (colds: number[]) =>
-  computeWaterIntervals(readings(colds)).filter((i) => i.type === 'cooling');
+const coolings = (hots: number[]) =>
+  computeWaterIntervals(readings(hots)).filter((i) => i.type === 'cooling');
 
-const coolingsWith = (colds: number[], min: number) =>
-  computeWaterIntervals(readings(colds), min).filter(
-    (i) => i.type === 'cooling',
-  );
-
-const coolingsWithTolerance = (colds: number[], tolerance: number) =>
-  computeWaterIntervals(readings(colds), COLD_CHANGE_MIN, tolerance).filter(
+const coolingsWith = (hots: number[], min: number) =>
+  computeWaterIntervals(readings(hots), min).filter(
     (i) => i.type === 'cooling',
   );
 
@@ -52,50 +47,60 @@ describe('computeWaterIntervals', () => {
     // The high of 50 is 9° above 41, but the water recovered to 49 first. The
     // cooling therefore starts at 49 and lasts the final 8° fall.
     const [cooling] = coolings([40, 50, 48, 47, 49, 47, 46, 45, 44, 41]);
-    expect(cooling?.from.cold).toBe(49);
-    expect(cooling?.to.cold).toBe(41);
-    expect(cooling?.coldChange).toBe(-8);
+    expect(cooling?.from.hot).toBe(49);
+    expect(cooling?.to.hot).toBe(41);
+    expect(cooling?.hotChange).toBe(-8);
   });
 
   it('detects a continuous fall of the minimum swing', () => {
-    const [cooling] = coolings([40, 50, 49, 48, 47, 46, 45, 44, 42]);
-    expect(cooling?.coldChange).toBe(-COLD_CHANGE_MIN);
+    const [cooling] = coolings([40, 50, 49, 48, 47, 46, 45, 44]);
+    expect(cooling?.hotChange).toBe(-HOT_CHANGE_MIN);
   });
 
   it('honours a custom minimum drop', () => {
-    // A 6° fall is not a cooling at the 8°C default, but is one at 6°C.
-    expect(coolings([40, 50, 49, 48, 47, 46, 45, 44])).toHaveLength(0);
-    expect(coolingsWith([40, 50, 49, 48, 47, 46, 45, 44], 8)).toHaveLength(0);
-    expect(coolingsWith([40, 50, 49, 48, 47, 46, 45, 44], 6)).toHaveLength(1);
-    // A 5° fall never counts, whatever the minimum.
-    expect(coolingsWith([40, 50, 49, 48, 47, 46, 45], 6)).toHaveLength(0);
+    // A 4° fall is not a cooling at the 6°C default, but is one at 4°C.
+    expect(coolings([40, 50, 49, 48, 47, 46])).toHaveLength(0);
+    expect(coolingsWith([40, 50, 49, 48, 47, 46], 6)).toHaveLength(0);
+    expect(coolingsWith([40, 50, 49, 48, 47, 46], 4)).toHaveLength(1);
+    expect(coolingsWith([40, 50, 49, 48, 47], 4)).toHaveLength(0);
   });
 
-  it('requires three consecutive falls before a cooling starts', () => {
-    // The sharp 50 -> 46 -> 40 drop reverses before a third consecutive fall,
-    // so it is not a cooling even though the total fall exceeds 8°. The later
-    // three-step fall is only 3°, below the minimum.
-    expect(coolings([50, 46, 40, 41, 40, 39, 38])).toEqual([]);
+  it('breaks a fall on any upward wobble, with no tolerance', () => {
+    // Both strictly falling legs are only 3°, and the intervening rise breaks
+    // the continuity so the 50 -> 46 total is not a single 4° fall.
+    expect(coolingsWith([40, 50, 49, 48, 47, 49, 48, 47, 46], 4)).toEqual([]);
   });
 
-  it('ignores upward wiggles within the default two-degree tolerance inside a cooling', () => {
-    // Three consecutive falls start the cooling; two small recoveries (+0.7
-    // and +0.8 above the trough) stay within the 2° tolerance and do not end
-    // it. It keeps running down to 42 and reports that trough.
-    const [cooling] = coolings([40, 50, 49, 48, 47, 47.7, 46, 46.8, 44, 42]);
-    expect(cooling?.from.cold).toBe(50);
-    expect(cooling?.to.cold).toBe(42);
-    expect(cooling?.coldChange).toBe(-8);
+  it('breaks a fall on a flat reading', () => {
+    // The plateau splits 50 -> 46 into a 1° leg and a 4° leg; only the second
+    // qualifies, starting from the plateau.
+    const [cooling] = coolingsWith([50, 49, 49, 48, 47, 46, 45], 4);
+    expect(cooling?.from.hot).toBe(49);
+    expect(cooling?.to.hot).toBe(45);
+    expect(cooling?.hotChange).toBe(-4);
   });
 
-  it('ends a cooling when the water rises more than the tolerance', () => {
-    // 46 -> 47.5 is a 1.5° recovery, more than the explicit 1° tolerance, so
-    // the fall is split and neither half reaches 8°. A 2° tolerance keeps it whole.
-    const colds = [40, 52, 50, 47, 46, 47.5, 45, 44, 43, 42];
-    expect(coolingsWithTolerance(colds, 1)).toEqual([]);
-    const [cooling] = coolingsWithTolerance(colds, 2);
-    expect(cooling?.from.cold).toBe(52);
-    expect(cooling?.to.cold).toBe(42);
+  it('ends a cooling at the first non-falling reading and starts a new one later', () => {
+    // 50 -> 44 is a 6° cooling; the rise to 46 ends it. A later uninterrupted
+    // 46 -> 40 fall is another cooling.
+    const intervals = computeWaterIntervals(
+      readings([50, 49, 48, 47, 46, 45, 44, 46, 45, 44, 43, 42, 41, 40]),
+    );
+    expect(intervals.map((i) => i.type)).toEqual([
+      'cooling',
+      'burning',
+      'cooling',
+    ]);
+    expect(intervals[0]).toMatchObject({
+      from: { hot: 46 },
+      to: { hot: 40 },
+      hotChange: -6,
+    });
+    expect(intervals[2]).toMatchObject({
+      from: { hot: 50 },
+      to: { hot: 44 },
+      hotChange: -6,
+    });
   });
 
   it('merges adjacent burning legs into a single interval', () => {
@@ -103,12 +108,12 @@ describe('computeWaterIntervals', () => {
     expect(intervals).toHaveLength(1);
     expect(intervals[0]).toMatchObject({
       type: 'burning',
-      from: { cold: 40 },
-      to: { cold: 48 },
+      from: { hot: 40 },
+      to: { hot: 48 },
     });
   });
 
-  it('detects cooling in cold-temperature readings', () => {
+  it('detects cooling in hot-temperature readings', () => {
     const intervals = computeWaterIntervals(
       readings([
         40.61, 40.74, 39.11, 38.24, 38.99, 39.05, 39.74, 39.17, 39.24, 39.36,
@@ -123,12 +128,12 @@ describe('computeWaterIntervals', () => {
       'burning',
     ]);
     const [, cooling] = intervals;
-    // The noisy 39–40° plateau only falls once before rising again, so the
-    // cooling starts at the 39.99° peak where three consecutive falls begin.
-    expect(cooling?.from.cold).toBe(39.99);
-    expect(cooling?.to.cold).toBe(25.49);
+    // The noisy 39.99° plateau is flat, so the cooling starts at the last
+    // 39.99° reading where the strictly falling run begins.
+    expect(cooling?.from.hot).toBe(39.99);
+    expect(cooling?.to.hot).toBe(25.49);
     expect(cooling?.durationMs).toBe(12 * MINUTE);
-    expect(cooling?.coldChange).toBeCloseTo(-14.5, 10);
+    expect(cooling?.hotChange).toBeCloseTo(-14.5, 10);
   });
 
   it('fills the time around a cooling with burning intervals', () => {
@@ -140,7 +145,7 @@ describe('computeWaterIntervals', () => {
       'cooling',
       'burning',
     ]);
-    expect(intervals[1].from.cold).toBe(50);
-    expect(intervals[1].to.cold).toBe(42);
+    expect(intervals[1].from.hot).toBe(50);
+    expect(intervals[1].to.hot).toBe(42);
   });
 });

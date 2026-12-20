@@ -18,8 +18,8 @@ import { ClimatePoint } from '../models';
 import { ClimateStore } from './climate.store';
 import { PelletApiService } from '../services/pellet-api.service';
 import {
-  COLD_CHANGE_MIN,
-  ColdPoint,
+  HOT_CHANGE_MIN,
+  HotPoint,
   WaterInterval,
   computeWaterIntervals,
 } from './water-intervals';
@@ -78,7 +78,10 @@ const HOUR = 3_600_000;
 const CHART_MA_WINDOW = 5;
 /** localStorage key for the selected time period (hours). */
 const HOURS_STORAGE_KEY = 'climateHours';
-const COLD_CHANGE_STORAGE_KEY = 'climateColdChangeMin';
+/** localStorage key for the selected minimum hot-water drop (degrees). */
+const HOT_CHANGE_STORAGE_KEY = 'climateHotChangeMin';
+/** Legacy key storing the old cold-water drop preference. */
+const LEGACY_CHANGE_STORAGE_KEY = 'climateColdChangeMin';
 /** localStorage key for the water-intervals table visibility. */
 const WATER_INTERVALS_STORAGE_KEY = 'climateHideWaterIntervals';
 /** localStorage key for the auto-renew toggle. */
@@ -131,8 +134,8 @@ export class ClimateComponent implements OnInit, OnDestroy {
   atmRef!: ElementRef<HTMLCanvasElement>;
 
   readonly ranges = [3, 6, 12, 24, 48, 72];
-  /** Minimum cold-water drop that counts as a cooling interval. */
-  readonly coldChangeOptions = [6, 8, 10];
+  /** Minimum hot-water drop that counts as a cooling interval. */
+  readonly hotChangeOptions = [4, 6, 8];
   readonly colors = {
     hot: colorOf('hot'),
     cold: colorOf('cold'),
@@ -146,7 +149,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
   /** Loaded readings; kept in `ClimateStore` so they survive navigation. */
   readonly points = this.store.points;
   hours = signal(this.restoreHours());
-  coldChangeMin = signal(this.restoreColdChangeMin());
+  hotChangeMin = signal(this.restoreHotChangeMin());
 
   /** Whether the water-intervals table is hidden. */
   readonly hideWaterIntervals = signal(this.restoreHideWaterIntervals());
@@ -393,18 +396,20 @@ export class ClimateComponent implements OnInit, OnDestroy {
       : DEFAULT_HOURS;
   }
 
-  setColdChangeMin(value: number) {
-    this.coldChangeMin.set(value);
+  setHotChangeMin(value: number) {
+    this.hotChangeMin.set(value);
     // Persist the selected minimum drop across sessions.
-    writeStoredNumber(COLD_CHANGE_STORAGE_KEY, value);
+    writeStoredNumber(HOT_CHANGE_STORAGE_KEY, value);
   }
 
-  /** Restore the last selected minimum drop from localStorage; default 8°C. */
-  private restoreColdChangeMin(): number {
-    const saved = readStoredNumber(COLD_CHANGE_STORAGE_KEY);
-    return saved !== null && this.coldChangeOptions.includes(saved)
+  /** Restore the last selected minimum drop from localStorage; default 6°C. */
+  private restoreHotChangeMin(): number {
+    const saved =
+      readStoredNumber(HOT_CHANGE_STORAGE_KEY) ??
+      readStoredNumber(LEGACY_CHANGE_STORAGE_KEY);
+    return saved !== null && this.hotChangeOptions.includes(saved)
       ? saved
-      : COLD_CHANGE_MIN;
+      : HOT_CHANGE_MIN;
   }
   rangeTitle(hours: number) {
     return this.t('lastHours').replace('{n}', String(hours));
@@ -745,16 +750,16 @@ export class ClimateComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Burning / cooling intervals from the cold-water trend. A cooling interval
-   * is a continuous fall of at least the minimum cold-water swing; every other
-   * part of the range is burning.
+   * Burning / cooling intervals from the hot-water trend. A cooling interval
+   * is a continuous strictly falling hot-water run of at least the selected
+   * minimum swing; every other part of the range is burning.
    */
   readonly waterIntervals = computed<WaterInterval[]>(() => {
     const points = this.windowPoints().filter(
-      (point): point is ColdPoint =>
-        point.cold != null && Number.isFinite(point.cold),
+      (point): point is HotPoint =>
+        point.hot != null && Number.isFinite(point.hot),
     );
-    return computeWaterIntervals(points, this.coldChangeMin());
+    return computeWaterIntervals(points, this.hotChangeMin());
   });
 
   formatIntervalDate(t: number): string {

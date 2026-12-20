@@ -122,12 +122,12 @@
 
       <div class="card-side">
         <div class="clim-cold-change">
-          <span>{{ t('coldChangeMin') }}</span>
-          <div class="period-range" role="group" [attr.aria-label]="t('coldChangeMin')">
-            @for (v of coldChangeOptions; track v) {
-            <button type="button" class="period-range-btn" [class.active]="coldChangeMin() === v"
-              [attr.aria-pressed]="coldChangeMin() === v" [title]="t('coldChangeMinHint')"
-              (click)="setColdChangeMin(v)">{{ v }}°C</button>
+          <span>{{ t('hotChangeMin') }}</span>
+          <div class="period-range" role="group" [attr.aria-label]="t('hotChangeMin')">
+            @for (v of hotChangeOptions; track v) {
+            <button type="button" class="period-range-btn" [class.active]="hotChangeMin() === v"
+              [attr.aria-pressed]="hotChangeMin() === v" [title]="t('hotChangeMinHint')"
+              (click)="setHotChangeMin(v)">{{ v }}°C</button>
             }
           </div>
         </div>
@@ -189,9 +189,11 @@
             <td>{{ formatInterval(interval.durationMs) }}</td>
             <td>
               {{ formatTemps(interval.from.cold, interval.to.cold) }}
-              <small>{{ interval.coldChange > 0 ? '+' : '' }}{{ interval.coldChange.toFixed(1) }}°C</small>
             </td>
-            <td>{{ formatTemps(interval.from.hot, interval.to.hot) }}</td>
+            <td>
+              {{ formatTemps(interval.from.hot, interval.to.hot) }}
+              <small>{{ interval.hotChange > 0 ? '+' : '' }}{{ interval.hotChange.toFixed(1) }}°C</small>
+            </td>
           </tr>
           }
         </tbody>

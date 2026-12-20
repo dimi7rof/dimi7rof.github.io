@@ -206,11 +206,13 @@ Rules that matter:
 - UI ranges are 3/6/12/24/48/72 h (default 24). Four charts: hot+cold water,
   floors, outdoor, humidity+pressure (dual axis). Readings are nominally every
   5 min 30 s; the "new readings" badge is time-derived.
-- Water intervals (`water-intervals.ts`) are pure: a cooling run starts after
-  consecutive cold-water drops and is reported at its trough; everything between
-  coolings is "burning". The table/CSV uses the selected minimum drop (6/8/10 °C).
+- Water intervals (`water-intervals.ts`) are pure: a cooling is a maximal
+  strictly falling run of hot-water readings (no flat/rising wobble allowed)
+  whose total drop is at least the selected minimum (4/6/8 °C); everything
+  between coolings is "burning". The table/CSV uses the selected minimum drop.
 - Preferences persist via `readStored*`/`writeStored*` (never throw): `climateHours`,
-  `climateColdChangeMin`, `climateAutoRenew`, `climateHide*`.
+  `climateHotChangeMin` (legacy `climateColdChangeMin` fallback), `climateAutoRenew`,
+  `climateHide*`.
 - **Known security issue:** `temperatures.js` contains a real API key literal and
   the POST auth path only logs instead of rejecting. Rotate/remove it when
   touching that file; never copy the value into docs or commits.
