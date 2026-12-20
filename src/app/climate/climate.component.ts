@@ -303,7 +303,7 @@ export class ClimateComponent implements OnInit, OnDestroy {
     const all = this.points();
     if (!all.length) return this.t('noReadings');
     const last = all[all.length - 1].t;
-    return `${this.t('updated')} ${this.ago(this.now() - last)} (${new Date(last).toLocaleString(this.locale())})`;
+    return `${this.ago(this.now() - last)} (${new Date(last).toLocaleString(this.locale())})`;
   });
 
   /**

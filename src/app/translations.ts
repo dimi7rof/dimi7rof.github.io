@@ -166,9 +166,9 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Все още няма показания. Графиките се появяват, когато сензорът запише данни.',
     noReadings: 'Няма показания',
     agoNow: 'току-що',
-    agoMin: 'преди {n} мин.',
-    agoHour: 'преди {n} ч.',
-    agoDay: 'преди {n} д.',
+    agoMin: 'Преди {n} мин.',
+    agoHour: 'Преди {n} ч.',
+    agoDay: 'Преди {n} д.',
     newReadingsHint: 'Има нови измервания — обнови, за да ги заредиш.',
     autoRenew: 'Автоматично обновяване',
     autoRenewOnHint:
@@ -662,7 +662,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Monthly average indoor temperature (average of the two floor sensors) with the 20.5–23.5°C comfort band',
     attributionTitle: 'Weather vs. efficiency change',
     attributionDesc:
-      'Change in total consumption against the previous season split into the weather effect and the efficiency effect (efficiency change weighted by the smaller season\'s degree-days)',
+      "Change in total consumption against the previous season split into the weather effect and the efficiency effect (efficiency change weighted by the smaller season's degree-days)",
     weatherEffect: 'Weather effect',
     efficiencyEffect: 'Efficiency effect',
     efficiencyWorse: 'Efficiency: worse',
