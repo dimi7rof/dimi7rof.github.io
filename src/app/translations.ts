@@ -377,6 +377,41 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Данните идват от четири ESP32 устройства, разположени в къщата. Google Sheets служи едновременно като база данни и бекенд, а Google Apps Script публикува историята като JSON за интерфейса.',
     aboutFlow:
       '4× ESP32 сензора → Google Sheets → Google Apps Script JSON API → Angular табло',
+    homeNav: 'Начало',
+    homeBrandRole: 'Софтуерен разработчик',
+    homeEyebrow: 'Тодор Димитров · лично пространство',
+    homeHeroTitle: 'Едно място за всичко, което създавам.',
+    homeHeroSub:
+      'Живо табло за отоплението у дома, автобиография, аналитика на посетителите и няколко малки игри за разнообразие. Избери си нещо и се забавлявай.',
+    homeCtaDashboard: 'Отвори таблото',
+    homeCtaCv: 'Виж CV-то',
+    homeGridLabel: 'Приложения',
+    homeTagLive: 'На живо',
+    homeTagPortfolio: 'Портфолио',
+    homeTagAnalytics: 'Аналитика',
+    homeTagPuzzle: 'Пъзел',
+    homeTagArcade: 'Игра',
+    homeTagSeasonal: 'Сезонно',
+    homeOpen: 'Отвори',
+    navDashboard: 'Мониторинг на отоплението',
+    navDashboardDesc:
+      'Температури на живо, разход на пелети, цена и сравнение между сезони.',
+    navCv: 'Автобиография',
+    navCvDesc:
+      'Опит, умения, проекти и сертификати — в две визии на едно място.',
+    homeCvBlue: 'Синя визия на CV-то',
+    navVisitors: 'Посетители',
+    navVisitorsDesc:
+      'Кой е идвал, откъде и с какво устройство — подробна статистика.',
+    navRubiks: 'Кубът на Рубик',
+    navRubiksDesc:
+      'Интерактивен наръчник за начинаещи в седем стъпки с 3D анимация.',
+    navTetris: 'Тетрис',
+    navTetrisDesc:
+      'Класическа аркадна игра с рекорди и клавиатурно управление.',
+    navWishes: 'Новогодишен късмет',
+    navWishesDesc:
+      'Изтегли своята новогодишна късметлийска картичка и разбери какво ти носи годината.',
     aboutStackTitle: 'Технологии',
   },
   en: {
@@ -754,6 +789,41 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'The readings come from four ESP32 devices placed around the house. Google Sheets is used as both the database and the backend, and Google Apps Script exposes the history as JSON for the frontend.',
     aboutFlow:
       '4× ESP32 sensors → Google Sheets → Google Apps Script JSON API → Angular dashboard',
+    homeNav: 'Home',
+    homeBrandRole: 'Software developer',
+    homeEyebrow: 'Todor Dimitrov · personal hub',
+    homeHeroTitle: 'One place for everything I build.',
+    homeHeroSub:
+      'Live home-heating telemetry, my CV, visitor analytics, and a couple of small games for good measure. Pick something and dive in.',
+    homeCtaDashboard: 'Open the dashboard',
+    homeCtaCv: 'View my CV',
+    homeGridLabel: 'Applications',
+    homeTagLive: 'Live',
+    homeTagPortfolio: 'Portfolio',
+    homeTagAnalytics: 'Analytics',
+    homeTagPuzzle: 'Puzzle',
+    homeTagArcade: 'Arcade',
+    homeTagSeasonal: 'Seasonal',
+    homeOpen: 'Open',
+    navDashboard: 'Heating dashboard',
+    navDashboardDesc:
+      'Live temperatures, pellet consumption, cost, and season-by-season comparison.',
+    navCv: 'Curriculum Vitae',
+    navCvDesc:
+      'Experience, skills, projects, and certificates — in two themes.',
+    homeCvBlue: 'Blue edition of the CV',
+    navVisitors: 'Visitors',
+    navVisitorsDesc:
+      'Who stopped by, from where, and on what device — detailed analytics.',
+    navRubiks: "Rubik's Cube",
+    navRubiksDesc:
+      'Interactive beginner guide in seven steps with 3D animation.',
+    navTetris: 'Tetris',
+    navTetrisDesc:
+      'Classic arcade action with high scores and keyboard controls.',
+    navWishes: 'New Year fortune',
+    navWishesDesc:
+      'Draw your own New Year fortune card and see what the year has in store.',
     aboutStackTitle: 'Tech stack',
   },
 };

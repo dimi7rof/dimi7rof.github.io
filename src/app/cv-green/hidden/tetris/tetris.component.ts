@@ -555,7 +555,7 @@ export class TetrisComponent implements OnInit {
   }
 
   goBack(): void {
-    void this.router.navigate(['/']);
+    void this.router.navigate(['/cv-green']);
   }
 
   preview(type: Tetromino): string[][] {

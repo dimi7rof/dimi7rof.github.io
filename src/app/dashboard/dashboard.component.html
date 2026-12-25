@@ -1,12 +1,12 @@
 <main class="app">
   <header class="topbar">
-    <div class="brand">
+    <a class="brand" routerLink="/" [attr.aria-label]="t('homeNav')">
       <div class="brand-mark" aria-hidden="true">♨</div>
       <div>
         <div class="eyebrow">{{ t('eyebrow') }}</div>
         <h1>{{ t('appTitle') }}</h1>
       </div>
-    </div>
+    </a>
     <div class="top-meta">
       <span role="status" aria-live="polite">
         <i

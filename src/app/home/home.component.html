@@ -1,0 +1,264 @@
+<main class="home">
+  <div class="home-bg" aria-hidden="true">
+    <span class="orb orb-cyan"></span>
+    <span class="orb orb-violet"></span>
+    <span class="orb orb-amber"></span>
+  </div>
+
+  <div class="home-shell">
+    <header class="home-nav">
+      <a class="home-brand" routerLink="/" aria-label="Todor Dimitrov">
+        <span class="home-mark" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="23"
+            height="23"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 11.5 12 4l8 7.5" />
+            <path d="M6.5 10v9h11v-9" />
+            <path d="M10 14.5h4" />
+          </svg>
+        </span>
+        <span class="home-brand-text">
+          <span class="home-brand-name">Todor Dimitrov</span>
+          <span class="home-brand-role">{{ t('homeBrandRole') }}</span>
+        </span>
+      </a>
+
+      <div
+        class="period-range lang-switch"
+        role="group"
+        [attr.aria-label]="t('languageLabel')"
+      >
+        <button
+          type="button"
+          class="period-range-btn"
+          [class.active]="i18n.lang() === 'bg'"
+          [attr.aria-pressed]="i18n.lang() === 'bg'"
+          (click)="i18n.set('bg')"
+        >
+          БГ
+        </button>
+        <button
+          type="button"
+          class="period-range-btn"
+          [class.active]="i18n.lang() === 'en'"
+          [attr.aria-pressed]="i18n.lang() === 'en'"
+          (click)="i18n.set('en')"
+        >
+          EN
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <p class="hero-eyebrow">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        {{ t('homeEyebrow') }}
+      </p>
+      <h1>{{ t('homeHeroTitle') }}</h1>
+      <p class="hero-sub">{{ t('homeHeroSub') }}</p>
+      <div class="hero-actions">
+        <a class="hero-cta" routerLink="/dashboard">
+          {{ t('homeCtaDashboard') }}
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="hero-ghost" routerLink="/cv-green">{{ t('homeCtaCv') }}</a>
+        <a class="hero-festive" routerLink="/wishes">
+          <span aria-hidden="true">✦</span>
+          {{ t('navWishes') }}
+        </a>
+      </div>
+    </section>
+
+    <section class="app-grid" [attr.aria-label]="t('homeGridLabel')">
+      <article class="app-card card-dashboard card-featured">
+        <a class="card-main" routerLink="/dashboard">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 12h4l3 8 4-16 3 8h4" />
+              </svg>
+            </span>
+            <span class="card-tag">{{ t('homeTagLive') }}</span>
+          </div>
+          <div class="card-body">
+            <h2>{{ t('navDashboard') }}</h2>
+            <p>{{ t('navDashboardDesc') }}</p>
+            <span class="card-go">
+              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
+            </span>
+          </div>
+        </a>
+        <svg
+          class="card-spark"
+          viewBox="0 0 220 60"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 46 C20 40 28 22 46 28 S76 50 96 34 130 8 156 20 190 36 220 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+        </svg>
+      </article>
+
+      <article class="app-card card-cv">
+        <a class="card-main" routerLink="/cv-green">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <circle cx="8.5" cy="11" r="2" />
+                <path d="M5.5 16c.5-1.4 1.6-2.1 3-2.1s2.5.7 3 2.1" />
+                <path d="M13.5 10h4M13.5 14h3" />
+              </svg>
+            </span>
+            <span class="card-tag">{{ t('homeTagPortfolio') }}</span>
+          </div>
+          <div class="card-body">
+            <h2>{{ t('navCv') }}</h2>
+            <p>{{ t('navCvDesc') }}</p>
+            <span class="card-go">
+              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
+            </span>
+          </div>
+        </a>
+        <div class="card-extra">
+          <a routerLink="/cv-blue">
+            {{ t('homeCvBlue') }} <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="app-card card-visitors">
+        <a class="card-main" routerLink="/visitors">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3c3 3.3 3 14.7 0 18-3-3.3-3-14.7 0-18Z" />
+              </svg>
+            </span>
+            <span class="card-tag">{{ t('homeTagAnalytics') }}</span>
+          </div>
+          <div class="card-body">
+            <h2>{{ t('navVisitors') }}</h2>
+            <p>{{ t('navVisitorsDesc') }}</p>
+            <span class="card-go">
+              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
+            </span>
+          </div>
+        </a>
+      </article>
+
+      <article class="app-card card-rubiks">
+        <a class="card-main" routerLink="/rubiks">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="4" y="4" width="16" height="16" rx="2.5" />
+                <path d="M4 9.4h16M4 14.6h16M9.4 4v16M14.6 4v16" />
+              </svg>
+            </span>
+            <span class="card-tag">{{ t('homeTagPuzzle') }}</span>
+          </div>
+          <div class="card-body">
+            <h2>{{ t('navRubiks') }}</h2>
+            <p>{{ t('navRubiksDesc') }}</p>
+            <span class="card-go">
+              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
+            </span>
+          </div>
+        </a>
+      </article>
+
+      <article class="app-card card-tetris">
+        <a class="card-main" routerLink="/tetris">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3.5" y="4" width="5.4" height="5.4" rx="1.3" />
+                <rect x="9.3" y="4" width="5.4" height="5.4" rx="1.3" />
+                <rect x="15.1" y="4" width="5.4" height="5.4" rx="1.3" />
+                <rect x="9.3" y="9.8" width="5.4" height="5.4" rx="1.3" />
+                <rect x="9.3" y="15.6" width="5.4" height="5.4" rx="1.3" />
+              </svg>
+            </span>
+            <span class="card-tag">{{ t('homeTagArcade') }}</span>
+          </div>
+          <div class="card-body">
+            <h2>{{ t('navTetris') }}</h2>
+            <p>{{ t('navTetrisDesc') }}</p>
+            <span class="card-go">
+              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
+            </span>
+          </div>
+        </a>
+      </article>
+
+      <article class="app-card card-wishes">
+        <a class="card-main" routerLink="/wishes">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2.8l1.9 5.1 5.1 1.9-5.1 1.9L12 16.8l-1.9-5.1L5 9.8l5.1-1.9z"
+                />
+                <path
+                  d="M18.6 15.2l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8zM5.3 16l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5L3.2 18l1.5-.6z"
+                />
+              </svg>
+            </span>
+            <span class="card-tag">{{ t('homeTagSeasonal') }}</span>
+          </div>
+          <div class="card-body">
+            <h2>{{ t('navWishes') }}</h2>
+            <p>{{ t('navWishesDesc') }}</p>
+            <span class="card-go">
+              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
+            </span>
+          </div>
+        </a>
+      </article>
+    </section>
+
+    <footer class="home-footer">Todor Dimitrov · Angular · GitHub Pages</footer>
+  </div>
+</main>

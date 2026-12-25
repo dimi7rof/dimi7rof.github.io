@@ -157,6 +157,6 @@ export class SudokuComponent implements OnInit {
     return true;
   }
   back() {
-    this.router.navigate(['/']);
+    this.router.navigate(['/cv-green']);
   }
 }

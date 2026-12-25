@@ -4,9 +4,19 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
+      import('./home/home.component').then((m) => m.HomeComponent),
+  },
+  {
+    path: 'dashboard',
+    loadComponent: () =>
       import('./dashboard/dashboard.component').then(
         (m) => m.DashboardComponent,
       ),
+  },
+  {
+    path: 'wishes',
+    loadComponent: () =>
+      import('./wishes/wishes.component').then((m) => m.WishesComponent),
   },
   {
     path: 'cv-green',

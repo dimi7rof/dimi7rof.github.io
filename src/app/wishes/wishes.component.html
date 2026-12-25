@@ -1,0 +1,103 @@
+<main class="wishes">
+  <div class="wishes-sky" aria-hidden="true">
+    <span class="glow glow-gold"></span>
+    <span class="glow glow-rose"></span>
+    <span class="glow glow-violet"></span>
+    @for (flake of snowflakes; track $index) {
+      <span
+        class="snow"
+        [style.left.%]="flake.left"
+        [style.animation-delay.s]="flake.delay"
+        [style.animation-duration.s]="flake.duration"
+        [style.width.px]="flake.size"
+        [style.height.px]="flake.size"
+        [style.opacity]="flake.opacity"
+      ></span>
+    }
+  </div>
+
+  <div class="wishes-shell">
+    <header class="wishes-nav">
+      <a class="wishes-back" routerLink="/">
+        <span aria-hidden="true">←</span> Начало
+      </a>
+      <span class="wishes-nav-badge">New Year Wishes</span>
+    </header>
+
+    <section class="wishes-hero">
+      <p class="wishes-kicker">
+        <span aria-hidden="true">✦</span> Празнично издание
+        <span aria-hidden="true">✦</span>
+      </p>
+      <h1>Новогодишен късмет</h1>
+      <p class="wishes-sub">
+        Избери малко за себе си и дръпни картичка — съдбата вече е подредила
+        късмета ти.
+      </p>
+    </section>
+
+    <section class="wishes-card" aria-labelledby="wishFormTitle">
+      <div class="wishes-step">
+        <h2 id="wishFormTitle">Кой си ти?</h2>
+        <div class="choice-row" role="group" aria-label="Пол">
+          @for (option of genders; track option.value) {
+            <button
+              type="button"
+              class="choice"
+              [class.active]="gender() === option.value"
+              [attr.aria-pressed]="gender() === option.value"
+              (click)="selectGender(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="wishes-step">
+        <h2>Семейно положение</h2>
+        <div class="choice-row" role="group" aria-label="Статус">
+          @for (option of statuses; track option.value) {
+            <button
+              type="button"
+              class="choice"
+              [class.active]="status() === option.value"
+              [attr.aria-pressed]="status() === option.value"
+              (click)="selectStatus(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <button type="button" class="draw-btn" (click)="generate()">
+        <span aria-hidden="true">✦</span>
+        {{ roll() > 0 ? 'Изтегли отново' : 'Изтегли' }}
+        <span aria-hidden="true">✦</span>
+      </button>
+
+      @if (message()) {
+        <p class="wishes-message" role="alert">{{ message() }}</p>
+      }
+
+      <div class="fortune-stage" aria-live="polite">
+        @if (roll() > 0 && fortune()) {
+          @for (r of [roll()]; track r) {
+            <blockquote class="fortune">
+              <span class="fortune-mark" aria-hidden="true">“</span>
+              <p>{{ fortune() }}</p>
+            </blockquote>
+          }
+        } @else {
+          <div class="fortune-placeholder">
+            <span class="placeholder-stars" aria-hidden="true">✦ ✧ ✦</span>
+            <p>Твоят късмет ще се появи тук.</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <footer class="wishes-footer">Новогодишен късмет · v2.0</footer>
+  </div>
+</main>
