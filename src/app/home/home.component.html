@@ -62,18 +62,6 @@
         {{ t('homeEyebrow') }}
       </p>
       <h1>{{ t('homeHeroTitle') }}</h1>
-      <p class="hero-sub">{{ t('homeHeroSub') }}</p>
-      <div class="hero-actions">
-        <a class="hero-cta" routerLink="/dashboard">
-          {{ t('homeCtaDashboard') }}
-          <span aria-hidden="true">→</span>
-        </a>
-        <a class="hero-ghost" routerLink="/cv-green">{{ t('homeCtaCv') }}</a>
-        <a class="hero-festive" routerLink="/wishes">
-          <span aria-hidden="true">✦</span>
-          {{ t('navWishes') }}
-        </a>
-      </div>
     </section>
 
     <section class="app-grid" [attr.aria-label]="t('homeGridLabel')">
@@ -119,7 +107,7 @@
       </article>
 
       <article class="app-card card-cv">
-        <a class="card-main" routerLink="/cv-green">
+        <div class="card-main">
           <div class="card-head">
             <span class="card-icon" aria-hidden="true">
               <svg
@@ -141,14 +129,14 @@
           <div class="card-body">
             <h2>{{ t('navCv') }}</h2>
             <p>{{ t('navCvDesc') }}</p>
-            <span class="card-go">
-              {{ t('homeOpen') }} <b aria-hidden="true">→</b>
-            </span>
           </div>
-        </a>
-        <div class="card-extra">
-          <a routerLink="/cv-blue">
-            {{ t('homeCvBlue') }} <span aria-hidden="true">↗</span>
+        </div>
+        <div class="card-extra cv-links">
+          <a class="cv-link-blue" routerLink="/cv-blue">
+            {{ t('homeCvOpenBlue') }} <span aria-hidden="true">→</span>
+          </a>
+          <a class="cv-link-green" routerLink="/cv-green">
+            {{ t('homeCvOpenGreen') }} <span aria-hidden="true">→</span>
           </a>
         </div>
       </article>

@@ -380,11 +380,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     homeNav: 'Начало',
     homeBrandRole: 'Софтуерен разработчик',
     homeEyebrow: 'Тодор Димитров · лично пространство',
-    homeHeroTitle: 'Едно място за всичко, което създавам.',
-    homeHeroSub:
-      'Живо табло за отоплението у дома, автобиография, аналитика на посетителите и няколко малки игри за разнообразие. Избери си нещо и се забавлявай.',
-    homeCtaDashboard: 'Отвори таблото',
-    homeCtaCv: 'Виж CV-то',
+    homeHeroTitle: 'Манджа с грозде',
     homeGridLabel: 'Приложения',
     homeTagLive: 'На живо',
     homeTagPortfolio: 'Портфолио',
@@ -399,7 +395,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     navCv: 'Автобиография',
     navCvDesc:
       'Опит, умения, проекти и сертификати — в две визии на едно място.',
-    homeCvBlue: 'Синя визия на CV-то',
+    homeCvOpenBlue: 'Отвори синьото CV',
+    homeCvOpenGreen: 'Отвори зеленото CV',
     navVisitors: 'Посетители',
     navVisitorsDesc:
       'Кой е идвал, откъде и с какво устройство — подробна статистика.',
@@ -792,11 +789,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     homeNav: 'Home',
     homeBrandRole: 'Software developer',
     homeEyebrow: 'Todor Dimitrov · personal hub',
-    homeHeroTitle: 'One place for everything I build.',
-    homeHeroSub:
-      'Live home-heating telemetry, my CV, visitor analytics, and a couple of small games for good measure. Pick something and dive in.',
-    homeCtaDashboard: 'Open the dashboard',
-    homeCtaCv: 'View my CV',
+    homeHeroTitle: 'A mixed bag',
     homeGridLabel: 'Applications',
     homeTagLive: 'Live',
     homeTagPortfolio: 'Portfolio',
@@ -811,7 +804,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     navCv: 'Curriculum Vitae',
     navCvDesc:
       'Experience, skills, projects, and certificates — in two themes.',
-    homeCvBlue: 'Blue edition of the CV',
+    homeCvOpenBlue: 'Open blue CV',
+    homeCvOpenGreen: 'Open green CV',
     navVisitors: 'Visitors',
     navVisitorsDesc:
       'Who stopped by, from where, and on what device — detailed analytics.',
