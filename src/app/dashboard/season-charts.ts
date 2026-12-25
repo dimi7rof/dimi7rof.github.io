@@ -440,8 +440,34 @@ function renderTempScatterChart(
 
   const t = store.t;
   const fit = store.tempFit();
-  const latestPoint = points[points.length - 1];
-  const earlierPoints = points.slice(0, -1);
+  const recentStyles = [
+    {
+      role: 'latest',
+      labelKey: 'latestRecord',
+      color: cssVar('--green'),
+      pointStyle: 'rectRot',
+    },
+    {
+      role: 'previous',
+      labelKey: 'secondLatestRecord',
+      color: cssVar('--blue'),
+      pointStyle: 'triangle',
+    },
+    {
+      role: 'thirdLatest',
+      labelKey: 'thirdLatestRecord',
+      color: cssVar('--purple'),
+      pointStyle: 'rect',
+    },
+  ] as const;
+  const recentEntries = points
+    .slice(-recentStyles.length)
+    .reverse()
+    .map((point, age) => ({ ...recentStyles[age], point }));
+  const earlierPoints = points.slice(
+    0,
+    Math.max(0, points.length - recentStyles.length),
+  );
   const datasets: any[] = [];
 
   if (earlierPoints.length) {
@@ -456,15 +482,17 @@ function renderTempScatterChart(
     });
   }
 
-  datasets.push({
-    label: t('latestRecord'),
-    data: [{ x: latestPoint.x, y: latestPoint.y }],
-    backgroundColor: cssVar('--green'),
-    borderColor: cssVar('--green'),
-    pointStyle: 'rectRot',
-    pointRadius: 6,
-    pointHoverRadius: 8,
-    role: 'latest',
+  recentEntries.forEach((entry) => {
+    datasets.push({
+      label: t(entry.labelKey),
+      data: [{ x: entry.point.x, y: entry.point.y }],
+      backgroundColor: entry.color,
+      borderColor: entry.color,
+      pointStyle: entry.pointStyle,
+      pointRadius: 6,
+      pointHoverRadius: 8,
+      role: entry.role,
+    });
   });
 
   if (fit) {
@@ -504,8 +532,11 @@ function renderTempScatterChart(
               const item = items[0];
               if (!item) return '';
               if (item.dataset.role === 'fit') return t('trendLine');
-              if (item.dataset.role === 'latest') {
-                return `${latestPoint.record.dateLabel} · ${t('latestRecord')}`;
+              const recent = recentEntries.find(
+                (entry) => entry.role === item.dataset.role,
+              );
+              if (recent) {
+                return `${recent.point.record.dateLabel} · ${t(recent.labelKey)}`;
               }
               return earlierPoints[item.dataIndex]?.record.dateLabel ?? '';
             },
@@ -515,11 +546,11 @@ function renderTempScatterChart(
                 : `${store.fmt(context.parsed.y, 2)} ${t('bagsPerDay')} @ ${store.fmt(context.parsed.x, 1)} °C`,
             afterLabel: (context: any) => {
               const point =
-                context.dataset.role === 'latest'
-                  ? latestPoint
-                  : context.dataset.role === 'points'
-                    ? earlierPoints[context.dataIndex]
-                    : undefined;
+                context.dataset.role === 'points'
+                  ? earlierPoints[context.dataIndex]
+                  : recentEntries.find(
+                      (entry) => entry.role === context.dataset.role,
+                    )?.point;
               return point
                 ? `${store.fmt(point.record.kgPerDay, 1)} kg/${t('perDay')}`
                 : '';
