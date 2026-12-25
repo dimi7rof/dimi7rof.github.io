@@ -39,7 +39,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Средни температури и отчетени количества пелети по дни за избрания сезон',
     tempScatter: 'Разход спрямо външна температура',
     tempScatterDesc:
-      'Всяка точка е един ден; пунктирът е линейната зависимост между външната температура и разхода.',
+      'Всяка точка е един ден; последният запис е отбелязан с диамант, а пунктирът е линейната зависимост между външната температура и разхода.',
+    latestRecord: 'Последен запис',
     outsideTemperature: 'Външна температура',
     trendLine: 'Тренд',
     kgPerDegree: 'кг/°C/ден',
@@ -431,7 +432,8 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
       'Average temperatures and recorded pellet quantities by day for the selected season',
     tempScatter: 'Consumption vs. outside temperature',
     tempScatterDesc:
-      'Each point is one day; the dashed line is the linear relationship between outside temperature and consumption.',
+      'Each point is one day; the latest record is marked with a diamond and the dashed line is the linear relationship between outside temperature and consumption.',
+    latestRecord: 'Latest record',
     outsideTemperature: 'Outside temperature',
     trendLine: 'Trend',
     kgPerDegree: 'kg/°C/day',

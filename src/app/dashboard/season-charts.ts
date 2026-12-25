@@ -440,16 +440,32 @@ function renderTempScatterChart(
 
   const t = store.t;
   const fit = store.tempFit();
-  const datasets: any[] = [
-    {
+  const latestPoint = points[points.length - 1];
+  const earlierPoints = points.slice(0, -1);
+  const datasets: any[] = [];
+
+  if (earlierPoints.length) {
+    datasets.push({
       label: t('bagsPerDay'),
-      data: points.map((point) => ({ x: point.x, y: point.y })),
+      data: earlierPoints.map((point) => ({ x: point.x, y: point.y })),
       backgroundColor: `${cssVar('--orange')}cc`,
       borderColor: cssVar('--orange'),
       pointRadius: 4,
       pointHoverRadius: 6,
-    },
-  ];
+      role: 'points',
+    });
+  }
+
+  datasets.push({
+    label: t('latestRecord'),
+    data: [{ x: latestPoint.x, y: latestPoint.y }],
+    backgroundColor: cssVar('--green'),
+    borderColor: cssVar('--green'),
+    pointStyle: 'rectRot',
+    pointRadius: 6,
+    pointHoverRadius: 8,
+    role: 'latest',
+  });
 
   if (fit) {
     const xs = points.map((point) => point.x);
@@ -469,6 +485,7 @@ function renderTempScatterChart(
       pointRadius: 0,
       pointHoverRadius: 0,
       fill: false,
+      role: 'fit',
     });
   }
 
@@ -486,18 +503,25 @@ function renderTempScatterChart(
             title: (items: any[]) => {
               const item = items[0];
               if (!item) return '';
-              if (item.datasetIndex !== 0) return t('trendLine');
-              return points[item.dataIndex]?.record.dateLabel ?? '';
+              if (item.dataset.role === 'fit') return t('trendLine');
+              if (item.dataset.role === 'latest') {
+                return `${latestPoint.record.dateLabel} · ${t('latestRecord')}`;
+              }
+              return earlierPoints[item.dataIndex]?.record.dateLabel ?? '';
             },
             label: (context: any) =>
-              context.datasetIndex === 0
-                ? `${store.fmt(context.parsed.y, 2)} ${t('bagsPerDay')} @ ${store.fmt(context.parsed.x, 1)} °C`
-                : `${t('trendLine')}: ${store.fmt(context.parsed.x, 1)} °C → ${store.fmt(context.parsed.y, 2)} ${t('bagsPerDay')}`,
+              context.dataset.role === 'fit'
+                ? `${t('trendLine')}: ${store.fmt(context.parsed.x, 1)} °C → ${store.fmt(context.parsed.y, 2)} ${t('bagsPerDay')}`
+                : `${store.fmt(context.parsed.y, 2)} ${t('bagsPerDay')} @ ${store.fmt(context.parsed.x, 1)} °C`,
             afterLabel: (context: any) => {
-              if (context.datasetIndex !== 0) return '';
-              const record = points[context.dataIndex]?.record;
-              return record
-                ? `${store.fmt(record.kgPerDay, 1)} kg/${t('perDay')}`
+              const point =
+                context.dataset.role === 'latest'
+                  ? latestPoint
+                  : context.dataset.role === 'points'
+                    ? earlierPoints[context.dataIndex]
+                    : undefined;
+              return point
+                ? `${store.fmt(point.record.kgPerDay, 1)} kg/${t('perDay')}`
                 : '';
             },
           },
