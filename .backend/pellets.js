@@ -1145,6 +1145,19 @@ function syncEditedSeasonRow(e) {
 
   try {
     const ss = e.source || SpreadsheetApp.getActiveSpreadsheet();
+
+    // Check whether the edit intersects columns C or D on a layout whose date
+    // column is C (23-24 and newer). Older layouts use column D for dates.
+    const firstColumn = e.range.getColumn();
+    const lastColumn = e.range.getLastColumn();
+    const schema = getSeasonSchema_(season);
+    const editsRefillData =
+      schema.date === 2 && firstColumn <= 4 && lastColumn >= 3;
+
+    if (editsRefillData) {
+      updateHistoricalStatsForEdit_(ss, sheet, firstRow, lastRow);
+    }
+
     const logSheet = ss.getSheetByName(SEASON_LOG_TAB);
     if (!logSheet) return;
 
@@ -1349,4 +1362,151 @@ function findExistingLogRow_(logValues, col, record, season, tz) {
   }
 
   return null;
+}
+
+/**
+ * Recomputes columns K:T for the edited refill rows from the `temp` and
+ * `temps` tabs. Reads the sheets once for the whole edited range.
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss Spreadsheet.
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet Season sheet.
+ * @param {number} firstRow First edited row.
+ * @param {number} lastRow Last edited row.
+ */
+function updateHistoricalStatsForEdit_(ss, sheet, firstRow, lastRow) {
+  const tempSheet = ss.getSheetByName('temp');
+  const tempsSheet = ss.getSheetByName('temps');
+  if (!tempSheet || !tempsSheet) return;
+
+  const readData = (sourceSheet, columns) => {
+    const lastRow = sourceSheet.getLastRow();
+    if (lastRow < 1) return [];
+    return sourceSheet.getRange(1, 1, lastRow, columns).getValues();
+  };
+
+  const tempData = readData(tempSheet, 4);
+  const tempsData = readData(tempsSheet, 6);
+
+  // Read the previous row's date and every edited row's date in one call.
+  const dateStartRow = Math.max(firstRow - 1, 1);
+  const dates = sheet
+    .getRange(dateStartRow, 3, lastRow - dateStartRow + 1, 1)
+    .getValues();
+
+  const output = [];
+  for (let row = firstRow; row <= lastRow; row++) {
+    const startDate = parseSheetDate_(dates[row - 1 - dateStartRow][0]);
+    const endDate = parseSheetDate_(dates[row - dateStartRow][0]);
+    output.push(
+      calculateHistoricalStats_(startDate, endDate, tempData, tempsData),
+    );
+  }
+
+  sheet.getRange(firstRow, 11, output.length, 10).setValues(output);
+}
+
+/**
+ * Calculates historical statistics for one refill interval.
+ *
+ * Output columns:
+ * K: Minimum outdoor temperature (temp!C)
+ * L: Maximum outdoor temperature (temp!C)
+ * M: Average outdoor temperature (temp!C)
+ * N: Most frequent weather condition (temp!D)
+ * O: Minimum temperature (temps!E)
+ * P: Maximum temperature (temps!E)
+ * Q: Average temperature (temps!E)
+ * R: Maximum temperature (temps!F)
+ * S: Average temperature (temps!C)
+ * T: Average temperature (temps!D)
+ *
+ * @param {Date|null} startDate Previous refill date (row above).
+ * @param {Date|null} endDate Current refill date.
+ * @param {Array<Array<*>>} tempData Data from temp!A:D.
+ * @param {Array<Array<*>>} tempsData Data from temps!A:F.
+ * @return {Array<*>} Values for columns K:T.
+ */
+function calculateHistoricalStats_(startDate, endDate, tempData, tempsData) {
+  const emptyResult = ['', '', '', '', '', '', '', '', '', ''];
+
+  if (!startDate || !endDate || endDate < startDate) {
+    return emptyResult;
+  }
+
+  // Match the sheet formulas exactly: >= previous date and <= current date.
+  const startTime = startDate.getTime();
+  const endTime = endDate.getTime();
+
+  const isInRange = (value) => {
+    const date = parseSheetDate_(value);
+    if (!date) return false;
+
+    const timestamp = date.getTime();
+    return timestamp >= startTime && timestamp <= endTime;
+  };
+
+  const getNumbers = (data, dateColumn, valueColumn) =>
+    data
+      .filter((item) => isInRange(item[dateColumn]))
+      .map((item) => toNumber_(item[valueColumn]))
+      .filter((value) => value !== null);
+
+  const min = (values) =>
+    values.length ? values.reduce((a, b) => Math.min(a, b)) : '';
+
+  const max = (values) =>
+    values.length ? values.reduce((a, b) => Math.max(a, b)) : '';
+
+  const round1 = (value) =>
+    typeof value === 'number' ? Math.round(value * 10) / 10 : '';
+
+  const average = (values) =>
+    values.length
+      ? round1(values.reduce((sum, value) => sum + value, 0) / values.length)
+      : '';
+
+  // temp!C — outdoor temperature.
+  const outdoorTemperatures = getNumbers(tempData, 0, 2);
+
+  // temp!D — weather condition.
+  const weatherCounts = new Map();
+
+  tempData.forEach((item) => {
+    if (!isInRange(item[0])) return;
+
+    const condition = safeString_(item[3]);
+    if (!condition) return;
+
+    weatherCounts.set(condition, (weatherCounts.get(condition) || 0) + 1);
+  });
+
+  // Select the first most frequent condition.
+  const mostCommonWeather = weatherCounts.size
+    ? [...weatherCounts.entries()].reduce((best, current) =>
+        current[1] > best[1] ? current : best,
+      )[0]
+    : '';
+
+  // temps!E — temperature statistics.
+  const temperatureE = getNumbers(tempsData, 0, 4);
+
+  // temps!F — maximum temperature.
+  const temperatureF = getNumbers(tempsData, 0, 5);
+
+  // temps!C and temps!D — average temperatures.
+  const temperatureC = getNumbers(tempsData, 0, 2);
+  const temperatureD = getNumbers(tempsData, 0, 3);
+
+  return [
+    min(outdoorTemperatures), // K
+    max(outdoorTemperatures), // L
+    average(outdoorTemperatures), // M
+    mostCommonWeather, // N
+    min(temperatureE), // O
+    max(temperatureE), // P
+    average(temperatureE), // Q
+    round1(max(temperatureF)), // R
+    average(temperatureC), // S
+    average(temperatureD), // T
+  ];
 }
